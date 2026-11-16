@@ -6,7 +6,7 @@ Backend: Node.js + TypeScript (authoritative sim)
 Target: TikTok LIVE (adapter contract only — chưa kết nối thật)  
 Screen: Portrait 9:16 (+ OBS `?obs=1`)
 
-**Phase:** Client/server đã triển khai; build thành công, server cục bộ đã khởi động; chưa kiểm thử nghiệm thu.
+**Phase:** Client/server đã triển khai; **MAP 02 MOBA** (curved lanes, graph navigation, terrain/heroes refresh). Build chưa chạy lại trong pass này — kiểm thử nghiệm thu deferred.
 
 ## Current Progress
 

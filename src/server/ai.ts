@@ -1,23 +1,26 @@
-import { CLASS_STATS, FIELD, SIM_DT_MS } from "../shared/config.js";
-import type { Lane, PlayerState, StructureState, Team } from "../shared/types.js";
+import { CLASS_STATS, SIM_DT_MS } from "../shared/config.js";
+import type { Lane, PlayerState, StructureState } from "../shared/types.js";
 import {
   damageToStructure,
   effectiveAttack,
   tryBasicAttack,
 } from "./combat.js";
 import type { AssistRecord } from "./combat.js";
+import {
+  canEngageRanged,
+  clearNavigationMeta,
+  ensureRoute,
+  meleeChaseAllowed,
+  replanOnLaneSwitch,
+  stepAlongRoute,
+  type UnitIntent,
+} from "./navigation.js";
 import { pickStructureTarget } from "./structures.js";
 import type { SpatialGrid } from "./spatial.js";
 
-export type UnitIntent = "attack" | "defend" | "lane" | "gate" | "core";
+export type { UnitIntent };
 
 const metaByUnit = new Map<string, { intent: UnitIntent; lane: Lane }>();
-
-const GATE_APPROACH_X = 42;
-
-function laneZ(lane: Lane): number {
-  return FIELD.laneZ[lane];
-}
 
 function initMeta(id: string, lane: Lane): void {
   const roll = Math.random();
@@ -28,10 +31,7 @@ function initMeta(id: string, lane: Lane): void {
 
 export function clearUnitMeta(): void {
   metaByUnit.clear();
-}
-
-function enemyBaseX(team: Team): number {
-  return team === "BLUE" ? FIELD.redBaseX : FIELD.blueBaseX;
+  clearNavigationMeta();
 }
 
 function applyIntentOverride(
@@ -48,12 +48,12 @@ function applyIntentOverride(
   meta.lane = player.lane;
 }
 
-function moveToward(
+function moveTowardDirect(
   player: PlayerState,
   tx: number,
   tz: number,
   moveSpeed: number,
-): void {
+): { fx: number; fz: number } {
   const dx = tx - player.position.x;
   const dz = tz - player.position.z;
   const dist = Math.hypot(dx, dz) || 1;
@@ -65,8 +65,7 @@ function moveToward(
     player.position.x += (dx / dist) * step;
     player.position.z += (dz / dist) * step;
   }
-  player.position.x = Math.max(FIELD.minX, Math.min(FIELD.maxX, player.position.x));
-  player.position.z = Math.max(FIELD.minZ, Math.min(FIELD.maxZ, player.position.z));
+  return { fx: dx / dist, fz: dz / dist };
 }
 
 /** Unified movement, targeting, and combat for all alive units (bots and audience). */
@@ -87,16 +86,23 @@ export function tickUnit(
     initMeta(player.id, player.lane);
   }
   const meta = metaByUnit.get(player.id)!;
+  const prevLane = meta.lane;
   applyIntentOverride(meta, overrideIntent, player);
-  if (player.lane !== meta.lane) {
+  if (player.lane !== prevLane) {
     meta.lane = player.lane;
+    replanOnLaneSwitch(player, meta.intent);
   }
 
   const stats = CLASS_STATS[player.class];
+  const isRanged = stats.range > 8;
+
   const enemiesInRange = grid
-    .queryEnemies(player.position, player.team, stats.range)
+    .queryEnemies(player.position, player.team, stats.range + 2)
     .map((e) => players.get(e.id))
-    .filter((p): p is PlayerState => !!p && p.status === "alive");
+    .filter((p): p is PlayerState => !!p && p.status === "alive")
+    .filter((p) =>
+      isRanged ? canEngageRanged(player, p, stats.range) : meleeChaseAllowed(player, p.position, meta.lane),
+    );
 
   if (enemiesInRange.length > 0) {
     enemiesInRange.sort((a, b) => {
@@ -111,17 +117,11 @@ export function tickUnit(
     );
     if (dist <= stats.range) {
       tryBasicAttack(player, target, players, assistTrack, now, vfx);
+    } else if (meleeChaseAllowed(player, target.position, meta.lane)) {
+      moveTowardDirect(player, target.position.x, target.position.z, stats.moveSpeed);
     } else {
-      moveToward(player, target.position.x, target.position.z, stats.moveSpeed);
-    }
-    return;
-  }
-
-  if (meta.intent === "defend") {
-    const homeX = player.team === "BLUE" ? FIELD.blueBaseX : FIELD.redBaseX;
-    const homeZ = laneZ(meta.lane);
-    if (Math.hypot(player.position.x - homeX, player.position.z - homeZ) > 8) {
-      moveToward(player, homeX + (player.team === "BLUE" ? 20 : -20), homeZ, stats.moveSpeed);
+      const route = ensureRoute(player, meta.intent, structures, null);
+      stepAlongRoute(player, route, stats.moveSpeed);
     }
     return;
   }
@@ -131,6 +131,7 @@ export function tickUnit(
   else if (meta.intent === "core") prefer = "core";
 
   const structTarget = pickStructureTarget(structures, player.team, prefer, meta.lane);
+  const route = ensureRoute(player, meta.intent, structures, structTarget);
 
   if (structTarget) {
     const dx = structTarget.position.x - player.position.x;
@@ -153,28 +154,12 @@ export function tickUnit(
         });
       }
     } else {
-      const enemyGateX = enemyBaseX(player.team) + (player.team === "BLUE" ? -GATE_APPROACH_X : GATE_APPROACH_X);
-      const progressX = player.team === "BLUE" ? player.position.x : -player.position.x;
-      const nearEnemyHalf = progressX > Math.abs(enemyGateX) - 15;
-      const targetZ = nearEnemyHalf ? structTarget.position.z : laneZ(meta.lane);
-      const targetX = nearEnemyHalf ? structTarget.position.x : player.position.x +
-        Math.sign(enemyBaseX(player.team) - player.position.x) * stats.moveSpeed * (SIM_DT_MS / 1000);
-      moveToward(
-        player,
-        nearEnemyHalf ? structTarget.position.x : targetX,
-        targetZ,
-        stats.moveSpeed,
-      );
+      stepAlongRoute(player, route, stats.moveSpeed);
     }
     return;
   }
 
-  const advanceX =
-    player.position.x +
-    Math.sign(enemyBaseX(player.team) - player.position.x) *
-      stats.moveSpeed *
-      (SIM_DT_MS / 1000);
-  moveToward(player, advanceX, laneZ(meta.lane), stats.moveSpeed * 0.6);
+  stepAlongRoute(player, route, stats.moveSpeed);
 }
 
 export function clearBotIntents(): void {

@@ -221,6 +221,42 @@ select {
   flex-shrink: 0;
 }
 
+.hud-minimap-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  margin-top: 8px;
+}
+
+.map-minimap {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.route-legend {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+}
+
+.legend-mid {
+  color: var(--gold);
+}
+
+.badge.map-ver {
+  background: #1e2d22;
+  color: #b8d4a8;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
 .hud-top {
   display: flex;
   justify-content: space-between;

@@ -3,7 +3,6 @@ import {
   BOT_POPULATION_OPTIONS,
   CLASS_STATS,
   DEMO_BOT_COUNT,
-  FIELD,
   LANES,
   LIVE_EVENT_LIMITS,
   MATCH_DURATION_MS,
@@ -45,6 +44,8 @@ import {
 import { RateLimiter } from "./rate-limit.js";
 import { RATE_LIMITS } from "../shared/config.js";
 import { SpatialGrid } from "./spatial.js";
+import { spawnPosition } from "../shared/battlefield.js";
+import { resetUnitAtSpawn } from "./navigation.js";
 import {
   applyStructureDamageBatch as batchApply,
   createInitialStructures,
@@ -110,8 +111,9 @@ export class MatchEngine {
         giftBuffRemainingMs: 0,
         giftBuffCooldownMs: 0,
       };
-      const baseX = p.team === "BLUE" ? FIELD.blueBaseX : FIELD.redBaseX;
-      p.position = { x: baseX, z: FIELD.laneZ[p.lane] };
+      const sp = spawnPosition(p.team, p.lane);
+      p.position = { x: sp.x, z: sp.z };
+      resetUnitAtSpawn(p);
       this.players.set(p.id, p);
       if (p.audienceKey) {
         this.audienceKeyToPlayer.set(p.audienceKey, p.id);
@@ -212,19 +214,9 @@ export class MatchEngine {
         const i = teamBots;
         const lane = LANES[i % LANES.length]!;
         const cls = rollClass();
-        const toward =
-          team === "BLUE"
-            ? FIELD.blueBaseX + 22
-            : FIELD.redBaseX - 22;
+        const sp = spawnPosition(team, lane);
         const id = `bot-${team}-${i}-${randomBytes(2).toString("hex")}`;
-        const bot = createBotPlayer(
-          id,
-          team,
-          cls,
-          lane,
-          toward + (i % 3) * 2,
-          FIELD.laneZ[lane],
-        );
+        const bot = createBotPlayer(id, team, cls, lane, sp.x, sp.z);
         this.players.set(id, bot);
         teamBots += 1;
       }
@@ -290,8 +282,7 @@ export class MatchEngine {
         if (now >= at) {
           player.status = "alive";
           player.hp = player.maxHp;
-          const baseX = player.team === "BLUE" ? FIELD.blueBaseX : FIELD.redBaseX;
-          player.position = { x: baseX, z: FIELD.laneZ[player.lane] };
+          resetUnitAtSpawn(player);
           this.respawnAt.delete(player.id);
         }
       }
@@ -635,8 +626,8 @@ export class MatchEngine {
     const id = `aud-${team.toLowerCase()}-${this.audienceCounter}`;
     const lane = opts?.lane ?? LANES[this.audienceCounter % LANES.length]!;
     const unitClass: UnitClass = opts?.unitClass ?? rollClass();
-    const baseX = team === "BLUE" ? FIELD.blueBaseX : FIELD.redBaseX;
-    const player = createBotPlayer(id, team, unitClass, lane, baseX, FIELD.laneZ[lane]);
+    const sp = spawnPosition(team, lane);
+    const player = createBotPlayer(id, team, unitClass, lane, sp.x, sp.z);
     player.isBot = false;
     player.displayName = displayName.slice(0, 48);
     player.externalUserId = userId;

@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 const CAM_POS = new THREE.Vector3(0, 32, 18);
 const LOOK = new THREE.Vector3(0, 0, 0);
-const FIT_WIDTH = 24;
+const FIT_WIDTH = 26;
 
 export function FixedBattleCamera() {
   const { camera, size } = useThree();

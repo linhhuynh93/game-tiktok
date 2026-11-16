@@ -1,6 +1,6 @@
 # Castle War
 
-Trò chơi mô phỏng trận **Castle War** portrait 9:16: hai đội **LAM (Blue)** và **Đỏ (Red)**, ba làn ngang, server Node authoritative, client React + React Three Fiber.
+Trò chơi mô phỏng trận **Castle War** portrait 9:16: hai đội **LAM (Blue)** và **Đỏ (Red)**, bản đồ **MOBA ba làn cong** (MAP 02), server Node authoritative, client React + React Three Fiber.
 
 **Trạng thái:** đã triển khai client/server, tạo build thành công và khởi động cục bộ. **Chưa kiểm thử nghiệm thu** theo yêu cầu người dùng.
 
@@ -70,6 +70,16 @@ Các `kind`: `comment`, `like`, `follow`, `gift` (xem `src/shared/types.ts`). Da
 
 Giới hạn 100–500 người: thiết kế hướng tới capacity shared config; **không** benchmark FPS/QA trong repo.
 
+## Điều khiển / lệnh khán giả
+
+- `ATTACK` — đẩy theo làn hiện tại, ưu tiên trụ địch phía trước
+- `DEFEND` — về trụ trong của làn, đánh xâm nhập
+- `GATE` / `CORE` — tiến theo MID tới cổng/lõi địch (sau khi cổng gãy với lõi)
+- `TOP` / `MID` / `BOT` — đổi làn qua đường rừng/sông (graph chung, không dịch chuyển tức thì)
+- `SKILL` — ép dùng kỹ năng lớp khi đủ năng lượng
+
+Bản đồ MOBA cong: xem minimap trên HUD và `docs/MAP_DESIGN.md`.
+
 ## Scripts
 
 | Script | Mô tả |
@@ -82,6 +92,7 @@ Giới hạn 100–500 người: thiết kế hướng tới capacity shared con
 
 ## Tài liệu
 
+- `docs/MAP_DESIGN.md` — MAP 02 MOBA lanes & navigation
 - `docs/PROJECT_STATUS.md` — tiến độ
 - `docs/TASKS.md` — việc còn lại
 - `docs/QA_REPORT.md` — chưa chạy QA

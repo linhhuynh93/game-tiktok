@@ -29,6 +29,7 @@ export function GameFrame({
         connectionLabel={live ? "Trực tiếp" : "Ngoại tuyến"}
         demo={demo}
         selectedName={selectedName}
+        selectedId={selectedId}
       />
       <div className="canvas-shell">
         <BattlefieldScene
@@ -37,7 +38,6 @@ export function GameFrame({
           onSelect={onSelect}
           population={snapshot?.players.length ?? 0}
         />
-        <div className="lane-labels" aria-label="Ba tuyến chiến đấu"><span>TOP <small>TIỀN TUYẾN</small></span><span>MID <small>CÔNG THÀNH</small></span><span>BOT <small>HẬU CẦN</small></span></div>
         <MatchOverlays
           phase={phase}
           winner={snapshot?.winner}
@@ -45,7 +45,7 @@ export function GameFrame({
         />
       </div>
       <footer className="frame-footer">
-        <span>ATTACK · DEFEND · TOP · MID · BOT · SKILL</span>
+        <span>ATTACK · DEFEND · GATE · CORE · TOP/MID/BOT · SKILL — làn cong MOBA</span>
         {!obsMode && (
           <a
             className="obs-link"

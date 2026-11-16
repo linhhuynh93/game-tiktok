@@ -2,6 +2,7 @@ import type { MatchSnapshot } from "../../shared/types.js";
 import { MAX_PLAYERS, STRUCTURE_MAX_HP } from "../../shared/config.js";
 import { formatTimeMs } from "../utils/coords.js";
 import { IconWifi } from "./Icons.js";
+import { MapMinimap } from "./MapMinimap.js";
 
 function structHp(
   structures: MatchSnapshot["structures"],
@@ -21,12 +22,14 @@ export function BattleHud({
   connectionLabel,
   demo,
   selectedName,
+  selectedId,
 }: {
   snapshot: MatchSnapshot | null;
   live: boolean;
   connectionLabel: string;
   demo: boolean;
   selectedName: string | null;
+  selectedId?: string | null;
 }) {
   const phase = snapshot?.phase ?? "lobby";
   const remaining = snapshot?.remainingMs ?? 0;
@@ -51,6 +54,7 @@ export function BattleHud({
       <header className="hud-top">
         <button type="button" className="title-chip" aria-label="Castle War">
           <span className="title-main">CASTLE WAR</span>
+          <span className="badge map-ver">MAP 02 · MOBA</span>
           <span className={`badge ${live ? "live" : "off"}`}>
             <IconWifi size={14} connected={live} />
             {connectionLabel}
@@ -90,6 +94,15 @@ export function BattleHud({
           gate={redGate}
           totals={redTot}
         />
+      </div>
+
+      <div className="hud-minimap-row">
+        <MapMinimap players={snapshot?.players ?? []} selectedId={selectedId} />
+        <div className="route-legend">
+          <span className="legend-top">TOP — tiền tuyến (trên trái)</span>
+          <span className="legend-mid">MID — chéo căn cứ</span>
+          <span className="legend-bot">BOT — hậu cần (dưới phải)</span>
+        </div>
       </div>
 
       {selectedName && (

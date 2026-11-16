@@ -1,5 +1,7 @@
 /** Castle War shared simulation and server defaults (Phase 1). */
 
+import { BASE, BF } from "./battlefield.js";
+
 export const PROTOCOL_VERSION = 1 as const;
 
 export const SERVER_HOST = "127.0.0.1" as const;
@@ -25,15 +27,16 @@ export const TEAMS = ["BLUE", "RED"] as const;
 export const LANES = ["TOP", "MID", "BOT"] as const;
 export const CLASSES = ["WARRIOR", "ARCHER", "MAGE", "ENGINEER"] as const;
 
-/** Battlefield: BLUE on -X, RED on +X; movement primarily on X/Z. */
+/** Battlefield bounds and legacy base X (geometry in `battlefield.ts`). */
 export const FIELD = {
-  minX: -120,
-  maxX: 120,
-  minZ: -60,
-  maxZ: 60,
-  laneZ: { TOP: 40, MID: 0, BOT: -40 } as const,
-  blueBaseX: -100,
-  redBaseX: 100,
+  minX: BF.minX,
+  maxX: BF.maxX,
+  minZ: BF.minZ,
+  maxZ: BF.maxZ,
+  blueBaseX: BASE.BLUE.x,
+  redBaseX: BASE.RED.x,
+  blueBaseZ: BASE.BLUE.z,
+  redBaseZ: BASE.RED.z,
 } as const;
 
 export const CLASS_STATS = {
@@ -104,10 +107,10 @@ export const MAGE_NOVA_STRUCTURE_RANGE = 20;
 export const STRUCTURE_MAX_HP = {
   gate: 800,
   core: 1200,
-  tower: 400,
+  tower: 480,
 } as const;
 
-export const TOWERS_PER_LANE = 1;
+export const TOWERS_PER_LANE = 2;
 
 export const RESPAWN_MS = 5000;
 

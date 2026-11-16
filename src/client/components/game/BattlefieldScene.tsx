@@ -64,6 +64,7 @@ export function BattlefieldScene({
       <CombatVfxLayer
         events={snapshot?.combatVfx ?? []}
         playerPos={playerPos}
+        structures={structures}
       />
     </Canvas>
   );

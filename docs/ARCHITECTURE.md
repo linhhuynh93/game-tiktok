@@ -29,7 +29,7 @@ Phase 1 delivers an **authoritative local game server** and **shared TypeScript 
 | BLUE | −100 | −86 | −65 |
 | RED | +100 | +86 | +65 |
 
-Lanes use `FIELD.laneZ`: `TOP` 40, `MID` 0, `BOT` −40.
+Lanes use curved polylines in `src/shared/battlefield.ts` (TOP outer arc, MID diagonal, BOT mirrored bottom arc). Legacy flat `laneZ` removed.
 
 **Gate rule:** enemy **core** is not damageable until that team’s **gate** HP is 0 (`core.vulnerable === false` until then).
 
