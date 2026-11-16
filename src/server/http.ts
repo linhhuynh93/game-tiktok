@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { LiveEventProcessor } from "./events.js";
+import { isLocalHostHeader, isLocalOrigin } from "./ws.js";
 import { parseLiveEvent } from "./validate.js";
 
 function readBody(req: IncomingMessage): Promise<string> {
@@ -26,6 +27,10 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
+/**
+ * HTTP event ingest is a trusted local adapter (mock/TikTok bridge).
+ * Browsers should not POST directly — origin/content-type are restricted.
+ */
 export function createHttpHandler(events: LiveEventProcessor) {
   const ingestToken = process.env.EVENT_INGEST_TOKEN;
 
@@ -38,6 +43,21 @@ export function createHttpHandler(events: LiveEventProcessor) {
     }
 
     if (req.method === "POST" && url === "/api/events") {
+      const origin = req.headers.origin;
+      if (origin && !isLocalOrigin(origin)) {
+        sendJson(res, 403, { error: "origin_forbidden" });
+        return;
+      }
+      if (!isLocalHostHeader(req.headers.host)) {
+        sendJson(res, 403, { error: "host_forbidden" });
+        return;
+      }
+      const ct = req.headers["content-type"] ?? "";
+      if (!ct.includes("application/json")) {
+        sendJson(res, 415, { error: "content_type_required" });
+        return;
+      }
+
       if (ingestToken) {
         const auth = req.headers.authorization;
         if (auth !== `Bearer ${ingestToken}`) {

@@ -34,11 +34,27 @@ export interface PlayerState {
   status: PlayerStatus;
   position: Vec2;
   cooldowns: {
+    attackMs: number;
     skillMs: number;
-    giftBuffMs: number;
+    /** Remaining attack buff from gift (12s). */
+    giftBuffRemainingMs: number;
+    /** Cooldown before next gift buff (45s). */
+    giftBuffCooldownMs: number;
   };
   isBot: boolean;
+  /** Internal only — omitted from snapshots. */
   externalUserId?: string;
+  /** Stable `source:userId` for audience mapping — internal. */
+  audienceKey?: string;
+}
+
+export interface CombatVfxEvent {
+  id: string;
+  at: number;
+  kind: "hit" | "skill" | "tower" | "structure";
+  sourceId: string;
+  targetId?: string;
+  structureId?: string;
 }
 
 export interface StructureState {
@@ -80,6 +96,7 @@ export interface MatchSnapshot {
   structures: StructureState[];
   teamTotals: TeamTotals[];
   feed: FeedEvent[];
+  combatVfx: CombatVfxEvent[];
 }
 
 export type ServerMessage =
@@ -89,6 +106,8 @@ export type ServerMessage =
       sessionId: string;
       role: "spectator" | "admin";
       matchId: string;
+      /** Audience battle unit controlled by this connection (if any). */
+      playerId?: string;
     }
   | { type: "snapshot"; snapshot: MatchSnapshot }
   | { type: "error"; code: string; message: string }
@@ -108,21 +127,6 @@ export type SpectatorAction =
       playerId: string;
       text: string;
     };
-
-export type AdminAction =
-  | { action: "matchStart" }
-  | { action: "matchReset" }
-  | { action: "matchPause" }
-  | { action: "matchResume" }
-  | { action: "setBotPopulation"; count: BotPopulation }
-  | { action: "setDemoMode"; enabled: boolean }
-  | { action: "claimOwner" };
-
-export type ClientMessage =
-  | { type: "join"; displayName?: string; reconnectSessionId?: string }
-  | { type: "spectator"; payload: SpectatorAction }
-  | { type: "admin"; payload: AdminAction; ownerToken?: string }
-  | { type: "ping"; at?: number };
 
 /** Normalized live ingest (HTTP or adapter). */
 export type LiveEvent =
@@ -164,6 +168,30 @@ export type LiveEvent =
       diamondValue: number;
       at?: number;
     };
+
+export type AdminAction =
+  | { action: "matchStart" }
+  | { action: "matchReset" }
+  | { action: "matchPause" }
+  | { action: "matchResume" }
+  | { action: "setBotPopulation"; count: BotPopulation }
+  | { action: "setDemoMode"; enabled: boolean }
+  | { action: "claimOwner" }
+  | { action: "injectMockEvent"; event: LiveEvent };
+
+export type ClientMessage =
+  | {
+      type: "join";
+      displayName?: string;
+      observeOnly?: boolean;
+      reconnectSessionId?: string;
+      team?: Team;
+      unitClass?: UnitClass;
+      lane?: Lane;
+    }
+  | { type: "spectator"; payload: SpectatorAction }
+  | { type: "admin"; payload: AdminAction; ownerToken?: string }
+  | { type: "ping"; at?: number };
 
 export interface EventIngestResult {
   status: "accepted" | "ignored" | "pending" | "rejected";

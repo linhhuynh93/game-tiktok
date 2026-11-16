@@ -2,16 +2,27 @@ import {
   FIELD,
   LANES,
   STRUCTURE_MAX_HP,
+  STRUCTURE_OFFSETS,
   TOWERS_PER_LANE,
   TEAMS,
 } from "../shared/config.js";
 import type { StructureState, Team } from "../shared/types.js";
 
+/** X offset from base toward map center (gate/tower in front of core). */
+function towardCenterOffset(team: Team): number {
+  return team === "BLUE" ? STRUCTURE_OFFSETS.gateTowardCenter : -STRUCTURE_OFFSETS.gateTowardCenter;
+}
+
+function towerOffset(team: Team): number {
+  return team === "BLUE"
+    ? STRUCTURE_OFFSETS.towerTowardCenter
+    : -STRUCTURE_OFFSETS.towerTowardCenter;
+}
+
 export function createInitialStructures(): StructureState[] {
   const structures: StructureState[] = [];
 
   for (const team of TEAMS) {
-    const sign = team === "BLUE" ? -1 : 1;
     const baseX = team === "BLUE" ? FIELD.blueBaseX : FIELD.redBaseX;
 
     structures.push({
@@ -20,7 +31,7 @@ export function createInitialStructures(): StructureState[] {
       kind: "gate",
       hp: STRUCTURE_MAX_HP.gate,
       maxHp: STRUCTURE_MAX_HP.gate,
-      position: { x: baseX + sign * 8, z: 0 },
+      position: { x: baseX + towardCenterOffset(team), z: 0 },
       vulnerable: true,
     });
 
@@ -36,7 +47,6 @@ export function createInitialStructures(): StructureState[] {
 
     for (const lane of LANES) {
       for (let t = 0; t < TOWERS_PER_LANE; t++) {
-        const offset = (t + 1) * 15;
         structures.push({
           id: `${team}-tower-${lane}-${t}`,
           team,
@@ -45,7 +55,7 @@ export function createInitialStructures(): StructureState[] {
           hp: STRUCTURE_MAX_HP.tower,
           maxHp: STRUCTURE_MAX_HP.tower,
           position: {
-            x: baseX + sign * (20 + offset),
+            x: baseX + towerOffset(team),
             z: FIELD.laneZ[lane],
           },
           vulnerable: true,
@@ -72,6 +82,7 @@ export function refreshStructureVulnerability(structures: StructureState[]): voi
 export interface StructureDamageBatch {
   structureId: string;
   amount: number;
+  sourceId?: string;
 }
 
 /** Apply all structure damage for one tick; simultaneous core zero → both teams checked after batch. */
@@ -85,6 +96,7 @@ export function applyStructureDamageBatch(
     const s = byId.get(hit.structureId);
     if (!s || hit.amount <= 0) continue;
     if (!s.vulnerable && s.kind === "core") continue;
+    if (s.hp <= 0) continue;
     s.hp = Math.max(0, s.hp - hit.amount);
   }
 
@@ -107,14 +119,18 @@ export function pickStructureTarget(
 ): StructureState | null {
   const enemy = enemyStructuresForTeam(structures, attackingTeam);
   const gate = enemy.find((s) => s.kind === "gate");
-  if (prefer === "core" && gate && gate.hp > 0) {
-    prefer = "gate";
-  }
 
   if (prefer === "gate") {
-    return gate && gate.hp > 0 ? gate : null;
+    if (gate && gate.hp > 0) return gate;
+    const core = enemy.find((s) => s.kind === "core" && s.vulnerable);
+    if (core && core.hp > 0) return core;
+    return null;
   }
   if (prefer === "core") {
+    if (gate && gate.hp > 0) {
+      prefer = "gate";
+      return gate;
+    }
     const core = enemy.find((s) => s.kind === "core" && s.vulnerable);
     return core && core.hp > 0 ? core : null;
   }
@@ -122,5 +138,12 @@ export function pickStructureTarget(
     (s) => s.kind === "tower" && (!lane || s.lane === lane),
   );
   towers.sort((a, b) => a.hp - b.hp);
-  return towers[0] ?? null;
+  if (towers[0]) return towers[0];
+  if (gate && gate.hp > 0) return gate;
+  const core = enemy.find((s) => s.kind === "core" && s.vulnerable);
+  return core && core.hp > 0 ? core : null;
+}
+
+export function normalizeAudienceKey(source: string, userId: string): string {
+  return JSON.stringify([source, userId]);
 }

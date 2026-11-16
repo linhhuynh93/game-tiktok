@@ -13,7 +13,8 @@ export const SNAPSHOT_INTERVAL_MS = 1000 / SNAPSHOT_HZ;
 export const MATCH_DURATION_MS = 180_000;
 
 export const MAX_PLAYERS = 500;
-export const MAX_WS_CONNECTIONS = 256;
+export const MAX_WS_CONNECTIONS = 512;
+export const WS_MAX_PAYLOAD_BYTES = 65_536;
 export const MAX_SNAPSHOT_FEED_EVENTS = 32;
 export const MAX_TEAM_PLAYERS = 250;
 
@@ -42,6 +43,7 @@ export const CLASS_STATS = {
     defense: 8,
     range: 3.5,
     moveSpeed: 8,
+    attackMs: 800,
     skillCooldownMs: 8000,
     skillLabel: "CLEAVE",
   },
@@ -51,6 +53,7 @@ export const CLASS_STATS = {
     defense: 4,
     range: 22,
     moveSpeed: 9,
+    attackMs: 1000,
     skillCooldownMs: 6000,
     skillLabel: "VOLLEY",
   },
@@ -60,6 +63,7 @@ export const CLASS_STATS = {
     defense: 3,
     range: 18,
     moveSpeed: 7,
+    attackMs: 1300,
     skillCooldownMs: 10000,
     skillLabel: "NOVA",
   },
@@ -69,10 +73,33 @@ export const CLASS_STATS = {
     defense: 6,
     range: 12,
     moveSpeed: 7.5,
+    attackMs: 1100,
     skillCooldownMs: 7000,
     skillLabel: "REPAIR",
   },
 } as const;
+
+export const SKILL_ENERGY_THRESHOLD = 30;
+export const PASSIVE_ENERGY_PER_TICK = 0.15;
+export const MAX_ENERGY = 100;
+
+export const TOWER_ATTACK_RANGE = 28;
+export const TOWER_ATTACK_DAMAGE = 12;
+export const TOWER_ATTACK_COOLDOWN_MS = 1200;
+
+export const MAX_COMBAT_VFX_EVENTS = 24;
+export const SIM_CATCHUP_MAX_TICKS = 8;
+
+export const SESSION_TTL_MS = 3_600_000;
+export const SESSION_MAX_ENTRIES = 1024;
+
+export const STRUCTURE_OFFSETS = {
+  gateTowardCenter: 14,
+  towerTowardCenter: 35,
+} as const;
+
+export const ENGINEER_REPAIR_RADIUS = 14;
+export const MAGE_NOVA_STRUCTURE_RANGE = 20;
 
 export const STRUCTURE_MAX_HP = {
   gate: 800,

@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import {
   SERVER_HOST,
   SERVER_PORT,
+  SIM_CATCHUP_MAX_TICKS,
   SIM_DT_MS,
   SNAPSHOT_INTERVAL_MS,
 } from "../shared/config.js";
@@ -11,6 +12,16 @@ import { MatchEngine } from "./match.js";
 import { MockLiveEventAdapter } from "./mock-adapter.js";
 import { attachWebSocketServer } from "./ws.js";
 
+function resolvePort(): number {
+  const raw = process.env.PORT ?? process.env.SERVER_PORT;
+  if (!raw) return SERVER_PORT;
+  const n = Number.parseInt(raw, 10);
+  if (!Number.isFinite(n) || n < 1024 || n > 65535) {
+    return SERVER_PORT;
+  }
+  return n;
+}
+
 const match = new MatchEngine();
 match.initLobby();
 
@@ -18,9 +29,12 @@ const events = new LiveEventProcessor(match);
 const mockAdapter = new MockLiveEventAdapter();
 
 mockAdapter.start((event) => {
-  const result = events.ingest(event);
-  if (result.status === "accepted") {
-    /* optional: feed already updated in processor */
+  if (!match.demoMode) return;
+  if (match.phase === "paused" || match.phase === "finished") return;
+  try {
+    events.ingest(event);
+  } catch {
+    /* ingest must not crash process */
   }
 });
 
@@ -45,9 +59,14 @@ const loop = setInterval(() => {
   lastSim = now;
   simAccumulator += dt;
 
-  while (simAccumulator >= SIM_DT_MS) {
+  let catchUp = 0;
+  while (simAccumulator >= SIM_DT_MS && catchUp < SIM_CATCHUP_MAX_TICKS) {
     match.tick(now);
     simAccumulator -= SIM_DT_MS;
+    catchUp += 1;
+  }
+  if (simAccumulator >= SIM_DT_MS) {
+    simAccumulator = SIM_DT_MS - 1;
   }
 
   if (now - lastSnap >= SNAPSHOT_INTERVAL_MS) {
@@ -57,18 +76,32 @@ const loop = setInterval(() => {
       snapshot: match.buildSnapshot(now),
     });
   }
+
 }, Math.min(SIM_DT_MS, SNAPSHOT_INTERVAL_MS));
 
-httpServer.listen(SERVER_PORT, SERVER_HOST, () => {
-  console.log(`Castle War server listening on http://${SERVER_HOST}:${SERVER_PORT}`);
-  console.log(`WebSocket: ws://${SERVER_HOST}:${SERVER_PORT}/ws`);
+const port = resolvePort();
+
+httpServer.on("error", (err: NodeJS.ErrnoException) => {
+  if (err.code === "EADDRINUSE") {
+    console.error(`Port ${port} in use — stop the other process or set PORT.`);
+    process.exit(1);
+  }
+  throw err;
 });
 
-process.on("SIGINT", () => {
+httpServer.listen(port, SERVER_HOST, () => {
+  console.log(`Castle War server listening on http://${SERVER_HOST}:${port}`);
+  console.log(`WebSocket: ws://${SERVER_HOST}:${port}/ws`);
+  console.log("Match in lobby — claim owner via WS, then matchStart.");
+});
+
+function shutdown(): void {
   clearInterval(loop);
   mockAdapter.stop();
-  httpServer.close();
-  process.exit(0);
-});
+  httpServer.close(() => process.exit(0));
+}
+
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
 
 export { match, events, mockAdapter };

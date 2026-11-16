@@ -1,9 +1,11 @@
+import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { WebSocketServer, WebSocket } from "ws";
 import {
   MAX_WS_CONNECTIONS,
   PROTOCOL_VERSION,
   RATE_LIMITS,
+  WS_MAX_PAYLOAD_BYTES,
 } from "../shared/config.js";
 import type { ServerMessage } from "../shared/types.js";
 import type { LiveEventProcessor } from "./events.js";
@@ -15,7 +17,9 @@ import {
   createSession,
   getSessionForConnection,
   isOwner,
+  releaseOwnerIfSession,
   sessionCount,
+  touchSession,
   unbindConnection,
 } from "./sessions.js";
 import { parseClientMessage, validateAdminAction } from "./validate.js";
@@ -36,12 +40,40 @@ function safeSend(ws: WebSocket, msg: ServerMessage): void {
   }
 }
 
+export function isLocalOrigin(origin: string): boolean {
+  try {
+    const u = new URL(origin);
+    const host = u.hostname.toLowerCase();
+    if (host !== "localhost" && host !== "127.0.0.1" && host !== "[::1]") {
+      return false;
+    }
+    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function isLocalHostHeader(host: string | undefined): boolean {
+  if (!host) return true;
+  try { return isLocalOrigin(`http://${host}`); } catch { return false; }
+}
+
 export function attachWebSocketServer(
   server: import("node:http").Server,
   match: MatchEngine,
   liveEvents: LiveEventProcessor,
 ): WsBridge {
-  const wss = new WebSocketServer({ server, path: "/ws" });
+  const wss = new WebSocketServer({
+    server,
+    path: "/ws",
+    maxPayload: WS_MAX_PAYLOAD_BYTES,
+  });
+  const preJoinLimiter = new RateLimiter(
+    RATE_LIMITS.wsMessagesPerSecond,
+    1000,
+    MAX_WS_CONNECTIONS * 2,
+  );
   const msgLimiter = new RateLimiter(
     RATE_LIMITS.wsMessagesPerSecond,
     1000,
@@ -50,7 +82,12 @@ export function attachWebSocketServer(
   const clients = new Set<WebSocket>();
 
   wss.on("connection", (ws, req: IncomingMessage) => {
-    if (sessionCount() >= MAX_WS_CONNECTIONS) {
+    ws.on("error", () => {
+      unbindConnection(ws);
+      clients.delete(ws);
+    });
+
+    if (clients.size >= MAX_WS_CONNECTIONS) {
       safeSend(ws, {
         type: "error",
         code: "capacity",
@@ -70,13 +107,25 @@ export function attachWebSocketServer(
       ws.close();
       return;
     }
+    if (!isLocalHostHeader(req.headers.host)) {
+      safeSend(ws, {
+        type: "error",
+        code: "host",
+        message: "Host not allowed",
+      });
+      ws.close();
+      return;
+    }
 
     clients.add(ws);
+    const connectionKey = randomUUID();
 
     ws.on("message", (data) => {
+      try {
       const bound = getSessionForConnection(ws);
-      const key = bound?.sessionId ?? "anon";
-      if (!msgLimiter.allow(key)) {
+      const key = bound?.sessionId ?? `anon:${connectionKey}`;
+      const limiter = bound ? msgLimiter : preJoinLimiter;
+      if (!limiter.allow(key)) {
         safeSend(ws, {
           type: "error",
           code: "rate",
@@ -99,17 +148,34 @@ export function attachWebSocketServer(
       const now = Date.now();
 
       if (msg.type === "join") {
-        const session = createSession(
+        const session = bound ?? createSession(
           msg.displayName ?? "Spectator",
           msg.reconnectSessionId,
         );
         bindConnection(ws, session.sessionId);
+        touchSession(session.sessionId);
+
+        let playerId: string | undefined;
+        const audience = msg.observeOnly ? { ok: false as const } : match.createSessionAudiencePlayer(
+          session.sessionId,
+          session.displayName,
+          {
+            team: msg.team,
+            unitClass: msg.unitClass,
+            lane: msg.lane,
+          },
+        );
+        if (audience.ok) {
+          playerId = audience.player.id;
+        }
+
         const welcome: ServerMessage = {
           type: "welcome",
           protocolVersion: PROTOCOL_VERSION,
           sessionId: session.sessionId,
           role: session.role,
           matchId: match.matchId,
+          playerId,
         };
         safeSend(ws, welcome);
         safeSend(ws, {
@@ -128,6 +194,7 @@ export function attachWebSocketServer(
         });
         return;
       }
+      touchSession(session.sessionId);
 
       if (msg.type === "ping") {
         safeSend(ws, { type: "pong", at: now });
@@ -140,8 +207,21 @@ export function attachWebSocketServer(
           return;
         }
         if (msg.payload.action === "command") {
+          let targetId = msg.payload.playerId;
+          if (!isOwner(session.sessionId)) {
+            const own = match.getPlayerIdForSession(session.sessionId);
+            if (!own || own !== msg.payload.playerId) {
+              safeSend(ws, {
+                type: "error",
+                code: "forbidden_player",
+                message: "Command only allowed for your player",
+              });
+              return;
+            }
+            targetId = own;
+          }
           const err = match.applySpectatorCommand(
-            msg.payload.playerId,
+            targetId,
             msg.payload.text,
             now,
           );
@@ -160,10 +240,21 @@ export function attachWebSocketServer(
         if (!isOwner(session.sessionId)) {
           if (msg.payload.action === "claimOwner") {
             const ok = claimOwner(session.sessionId);
+            if (ok) {
+              session.role = "admin";
+            }
             safeSend(ws, {
               type: "adminAck",
               ok,
               message: ok ? "Owner claimed" : "Owner already assigned",
+            });
+            safeSend(ws, {
+              type: "welcome",
+              protocolVersion: PROTOCOL_VERSION,
+              sessionId: session.sessionId,
+              role: session.role,
+              matchId: match.matchId,
+              playerId: match.getPlayerIdForSession(session.sessionId),
             });
             return;
           }
@@ -175,7 +266,7 @@ export function attachWebSocketServer(
           return;
         }
 
-        const v = validateAdminAction(msg.payload);
+        const v = validateAdminAction(msg.payload, match.phase);
         if (v) {
           safeSend(ws, { type: "adminAck", ok: false, message: v });
           return;
@@ -188,7 +279,8 @@ export function attachWebSocketServer(
               break;
             case "matchReset":
               match.resetMatch();
-              liveEvents.reset();
+              match.clearEngineTransientState();
+              liveEvents.resetMatchCaches();
               break;
             case "matchPause":
               match.pauseMatch(now);
@@ -202,6 +294,12 @@ export function attachWebSocketServer(
             case "setDemoMode":
               match.setDemoMode(msg.payload.enabled);
               break;
+            case "injectMockEvent":
+              if (!match.demoMode) {
+                throw new Error("demo_mode_disabled");
+              }
+              safeSend(ws, { type: "eventAck", ...liveEvents.ingest(msg.payload.event, now) });
+              break;
             case "claimOwner":
               break;
           }
@@ -211,9 +309,16 @@ export function attachWebSocketServer(
           safeSend(ws, { type: "adminAck", ok: false, message });
         }
       }
+      } catch {
+        safeSend(ws, { type: "error", code: "request_failed", message: "Unable to process request" });
+      }
     });
 
     ws.on("close", () => {
+      const session = getSessionForConnection(ws);
+      if (session) {
+        releaseOwnerIfSession(session.sessionId);
+      }
       unbindConnection(ws);
       clients.delete(ws);
     });
@@ -221,20 +326,18 @@ export function attachWebSocketServer(
 
   return {
     broadcastSnapshot(snapshot) {
+      const payload = JSON.stringify(snapshot);
       for (const ws of clients) {
         if (ws.bufferedAmount > 256_000) {
           continue;
         }
-        safeSend(ws, snapshot);
+        if (ws.readyState !== WebSocket.OPEN) continue;
+        try {
+          ws.send(payload);
+        } catch {
+          /* closed */
+        }
       }
     },
   };
-}
-
-function isLocalOrigin(origin: string): boolean {
-  return (
-    origin.startsWith("http://127.0.0.1:") ||
-    origin.startsWith("http://localhost:") ||
-    origin.startsWith("http://[::1]:")
-  );
 }
