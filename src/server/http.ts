@@ -1,0 +1,87 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { LiveEventProcessor } from "./events.js";
+import { parseLiveEvent } from "./validate.js";
+
+function readBody(req: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let len = 0;
+    req.on("data", (chunk: Buffer) => {
+      len += chunk.length;
+      if (len > 64_000) {
+        reject(new Error("body_too_large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
+function sendJson(res: ServerResponse, status: number, body: unknown): void {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.end(JSON.stringify(body));
+}
+
+export function createHttpHandler(events: LiveEventProcessor) {
+  const ingestToken = process.env.EVENT_INGEST_TOKEN;
+
+  return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    const url = req.url?.split("?")[0] ?? "/";
+
+    if (req.method === "GET" && url === "/health") {
+      sendJson(res, 200, { ok: true, service: "castle-war" });
+      return;
+    }
+
+    if (req.method === "POST" && url === "/api/events") {
+      if (ingestToken) {
+        const auth = req.headers.authorization;
+        if (auth !== `Bearer ${ingestToken}`) {
+          sendJson(res, 401, { error: "unauthorized" });
+          return;
+        }
+      }
+
+      let raw: string;
+      try {
+        raw = await readBody(req);
+      } catch {
+        sendJson(res, 413, { error: "payload_too_large" });
+        return;
+      }
+
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        sendJson(res, 400, { error: "invalid_json" });
+        return;
+      }
+
+      const eventsList = Array.isArray(parsed) ? parsed : [parsed];
+      if (eventsList.length > 32) {
+        sendJson(res, 400, { error: "too_many_events" });
+        return;
+      }
+
+      const results = [];
+      for (const item of eventsList) {
+        const event = parseLiveEvent(item);
+        if (!event) {
+          results.push({ status: "rejected", reason: "invalid_event" });
+          continue;
+        }
+        results.push(events.ingest(event));
+      }
+
+      sendJson(res, 200, { results });
+      return;
+    }
+
+    sendJson(res, 404, { error: "not_found" });
+  };
+}

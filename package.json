@@ -1,11 +1,35 @@
 {
+  "name": "castle-war",
   "type": "module",
   "scripts": {
+    "dev:server": "tsx watch src/server/index.ts",
+    "dev:client": "vite",
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "start:server": "tsx src/server/index.ts",
+    "typecheck": "tsc --noEmit",
     "test:mcp": "node --test tools/castle-war-mcp/test/cursor-runner.test.mjs",
     "mcp:castle-war": "node tools/castle-war-mcp/src/index.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
+    "@react-three/drei": "^9.114.3",
+    "@react-three/fiber": "^8.17.10",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.169.0",
+    "ws": "^8.18.0",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.169.0",
+    "@types/ws": "^8.5.13",
+    "@vitejs/plugin-react": "^4.3.3",
+    "concurrently": "^9.1.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
   }
 }
