@@ -155,7 +155,7 @@ export function attachWebSocketServer(
         bindConnection(ws, session.sessionId);
         touchSession(session.sessionId);
 
-        let playerId: string | undefined;
+        let playerId: string | undefined = match.getPlayerIdForSession(session.sessionId);
         const audience = msg.observeOnly ? { ok: false as const } : match.createSessionAudiencePlayer(
           session.sessionId,
           session.displayName,
@@ -167,6 +167,8 @@ export function attachWebSocketServer(
         );
         if (audience.ok) {
           playerId = audience.player.id;
+        } else if (!msg.observeOnly) {
+          safeSend(ws, { type: "error", code: "capacity", message: "Trận đã đủ người hoặc đội đã đầy" });
         }
 
         const welcome: ServerMessage = {

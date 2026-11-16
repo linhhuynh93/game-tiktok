@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { LiveEventProcessor } from "./events.js";
+import { tryServeStatic } from "./static.js";
 import { isLocalHostHeader, isLocalOrigin } from "./ws.js";
 import { parseLiveEvent } from "./validate.js";
 
@@ -31,8 +32,12 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
  * HTTP event ingest is a trusted local adapter (mock/TikTok bridge).
  * Browsers should not POST directly — origin/content-type are restricted.
  */
-export function createHttpHandler(events: LiveEventProcessor) {
+export function createHttpHandler(
+  events: LiveEventProcessor,
+  options?: { clientRoot?: string },
+) {
   const ingestToken = process.env.EVENT_INGEST_TOKEN;
+  const clientRoot = options?.clientRoot;
 
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const url = req.url?.split("?")[0] ?? "/";
@@ -99,6 +104,10 @@ export function createHttpHandler(events: LiveEventProcessor) {
       }
 
       sendJson(res, 200, { results });
+      return;
+    }
+
+    if (clientRoot && tryServeStatic(req, res, clientRoot)) {
       return;
     }
 

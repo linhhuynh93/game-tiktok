@@ -1,3 +1,7 @@
+dist/
+*.tsbuildinfo
+.logs/
+.pids/
 node_modules/
 .DS_Store
 .env

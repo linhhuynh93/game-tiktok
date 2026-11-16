@@ -5,6 +5,8 @@
     "dev:server": "tsx watch src/server/index.ts",
     "dev:client": "vite",
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "build": "tsc --noEmit && vite build --outDir dist/client && tsc -p tsconfig.server.json",
+    "start": "node dist/node/server/index.js",
     "start:server": "tsx src/server/index.ts",
     "typecheck": "tsc --noEmit",
     "test:mcp": "node --test tools/castle-war-mcp/test/cursor-runner.test.mjs",

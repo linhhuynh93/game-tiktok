@@ -1,4 +1,6 @@
 import { createServer } from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   SERVER_HOST,
   SERVER_PORT,
@@ -38,7 +40,12 @@ mockAdapter.start((event) => {
   }
 });
 
-const httpHandler = createHttpHandler(events);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const clientRoot =
+  process.env.STATIC_CLIENT_ROOT ??
+  path.resolve(__dirname, "../../client");
+
+const httpHandler = createHttpHandler(events, { clientRoot });
 const httpServer = createServer((req, res) => {
   void httpHandler(req, res).catch(() => {
     res.statusCode = 500;
@@ -92,7 +99,10 @@ httpServer.on("error", (err: NodeJS.ErrnoException) => {
 httpServer.listen(port, SERVER_HOST, () => {
   console.log(`Castle War server listening on http://${SERVER_HOST}:${port}`);
   console.log(`WebSocket: ws://${SERVER_HOST}:${port}/ws`);
-  console.log("Match in lobby — claim owner via WS, then matchStart.");
+  console.log("Match in lobby — open client, claim owner via WS, matchStart.");
+  if (!process.env.EVENT_INGEST_TOKEN) {
+    console.log("EVENT_INGEST_TOKEN unset — POST /api/events open on localhost.");
+  }
 });
 
 function shutdown(): void {
