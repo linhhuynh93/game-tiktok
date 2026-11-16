@@ -11,19 +11,33 @@ import {
   MAX_TIMEOUT_SECONDS,
 } from "./config.mjs";
 import {
+  assertImplementGitReady,
   captureGitSnapshot,
   computeTaskDiff,
-  isWorkingTreeDirty,
 } from "./git-snapshot.mjs";
 import {
-  appendLog,
+  clearTaskLogChains,
+  enqueueLogWrite,
+  flushTaskLogs,
   loadAllTasks,
   readBoundedLog,
   readTask,
   writeTaskAtomic,
+  updateTask,
 } from "./task-store.mjs";
 
 let runner = null;
+
+const TERMINAL_STATUSES = new Set([
+  "completed",
+  "failed",
+  "cancelled",
+  "timed_out",
+  "interrupted",
+]);
+
+const FINAL_DIFF_BYTES = 1024 * 1024;
+const RESULT_DIFF_BYTES = 256 * 1024;
 
 function nowIso() {
   return new Date().toISOString();
@@ -33,6 +47,10 @@ function durationMs(startedAt, finishedAt) {
   if (!startedAt) return null;
   const end = finishedAt ? Date.parse(finishedAt) : Date.now();
   return end - Date.parse(startedAt);
+}
+
+function isTerminalStatus(status) {
+  return TERMINAL_STATUSES.has(status);
 }
 
 async function resolveAgentLaunch() {
@@ -91,6 +109,7 @@ export class CursorTaskRunner {
     this.killTimer = null;
     this.queue = [];
     this.processing = false;
+    this.cancelRequests = new Set();
   }
 
   async recoverInterruptedTasks() {
@@ -126,16 +145,9 @@ export class CursorTaskRunner {
           "Implementation tasks require authorizeChanges: true (explicit authorization to modify files).",
         );
       }
-      const dirty = await isWorkingTreeDirty();
-      if (dirty === null) {
-        throw new Error(
-          "Implementation tasks require a Git repository to track changes safely.",
-        );
-      }
-      if (dirty) {
-        throw new Error(
-          "Implementation tasks refused: working tree is dirty. Commit or stash changes, or use analyze mode.",
-        );
+      const ready = await assertImplementGitReady();
+      if (!ready.ok) {
+        throw new Error(ready.error);
       }
     }
 
@@ -165,6 +177,7 @@ export class CursorTaskRunner {
       gitSnapshot,
       agentResponse: null,
       changedFiles: [],
+      finalDiff: null,
       testResults: null,
       executionSummary: null,
     };
@@ -183,162 +196,278 @@ export class CursorTaskRunner {
     if (!next) return;
     this.processing = true;
     this.runTask(next)
+      .catch((err) => this.persistTerminalFailure(next, err.message))
       .catch(() => {})
       .finally(() => {
         this.processing = false;
+        this.cancelRequests.delete(next);
         this.pumpQueue();
       });
   }
 
+  async persistTerminalFailure(taskId, message, partial = {}) {
+    let task = await readTask(taskId).catch(() => null);
+    if (!task) return;
+    if (task.status === "cancelled" || this.cancelRequests.has(taskId)) return;
+    task.status = "failed";
+    task.finishedAt = nowIso();
+    task.error = message;
+    Object.assign(task, partial);
+    task.executionSummary = buildSummary(task);
+    await writeTaskAtomic(task);
+    clearTaskLogChains(taskId);
+  }
+
   async runTask(taskId) {
     let task = await readTask(taskId);
-    if (task.status === "cancelled") return;
+    if (task.status === "cancelled" || this.cancelRequests.has(taskId)) return;
+
+    if (task.mode === "analyze") {
+      task.gitSnapshot = await captureGitSnapshot();
+      await writeTaskAtomic(task);
+    }
+
+    if (task.mode === "implement") {
+      const ready = await assertImplementGitReady();
+      if (!ready.ok) {
+        const msg = ready.error.includes("dirty")
+          ? "Queued implement task rejected: working tree has uncommitted changes after a prior task. Review, commit, or discard changes before another implementation."
+          : ready.error;
+        await this.persistTerminalFailure(taskId, msg);
+        return;
+      }
+      task = await readTask(taskId);
+      if (task.status === "cancelled" || this.cancelRequests.has(taskId)) return;
+      task.gitSnapshot = ready.snapshot;
+      await writeTaskAtomic(task);
+    }
+
+    task = await readTask(taskId);
+    if (task.status === "cancelled" || this.cancelRequests.has(taskId)) return;
 
     task.status = "running";
     task.startedAt = nowIso();
     await writeTaskAtomic(task);
 
-    const launch = await resolveAgentLaunch();
-    const args = [...launch.argvPrefix, ...buildAgentArgs(task)];
+    task = await readTask(taskId);
+    if (task.status === "cancelled" || this.cancelRequests.has(taskId)) {
+      return;
+    }
+
+    let launch;
+    let args;
+    try {
+      launch = await resolveAgentLaunch();
+      args = [...launch.argvPrefix, ...buildAgentArgs(task)];
+    } catch (err) {
+      await this.persistTerminalFailure(taskId, err.message);
+      return;
+    }
+
+    task = await readTask(taskId);
+    if (task.status === "cancelled" || this.cancelRequests.has(taskId)) {
+      return;
+    }
 
     await new Promise((resolve) => {
-      const child = spawn(launch.command, args, {
-        cwd: getRoot(),
-        shell: false,
-        env: { ...process.env },
-        stdio: ["ignore", "pipe", "pipe"],
-      });
+      let child;
+      let settled = false;
+      let timedOut = false;
+      let launchError = null;
+      let finalizing = false;
+      let timer;
+      let killEscalationTimer;
+
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (killEscalationTimer) clearTimeout(killEscalationTimer);
+        if (this.killTimer) {
+          clearTimeout(this.killTimer);
+          this.killTimer = null;
+        }
+        this.activeChild = null;
+        this.activeTaskId = null;
+        this.cancelRequests.delete(taskId);
+        resolve();
+      };
+
+      try {
+        child = spawn(launch.command, args, {
+          cwd: getRoot(),
+          shell: false,
+          env: { ...process.env },
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+      } catch (err) {
+        this.persistTerminalFailure(taskId, err.message).finally(done);
+        return;
+      }
 
       this.activeChild = child;
       this.activeTaskId = taskId;
 
-      let timedOut = false;
-      const timer = setTimeout(() => {
+      timer = setTimeout(() => {
         timedOut = true;
-        this.terminateChild(child, "timeout");
+        this.terminateChild(child, (reason, escalationTimer) => {
+          killEscalationTimer = escalationTimer;
+        });
       }, task.timeoutSeconds * 1000);
 
       const onData =
         (stream) =>
-        async (buf) => {
-          const text = buf.toString();
-          await appendLog(taskId, stream, text, MAX_LOG_BYTES);
+        (buf) => {
+          enqueueLogWrite(taskId, stream, buf.toString(), MAX_LOG_BYTES);
         };
 
       child.stdout?.on("data", onData("stdout"));
       child.stderr?.on("data", onData("stderr"));
 
-      child.on("close", async (code, signal) => {
+      const finalize = async (code, signal) => {
+        if (finalizing) return;
+        finalizing = true;
         clearTimeout(timer);
-        this.activeChild = null;
-        this.activeTaskId = null;
-
         try {
-          task = await readTask(taskId);
-          if (task.status === "cancelled") {
-            resolve();
-            return;
-          }
+          await flushTaskLogs(taskId);
 
-          task.finishedAt = nowIso();
-          task.exitCode = code;
+          let current = await readTask(taskId);
+          const cancelled = current.status === "cancelled" || this.cancelRequests.has(taskId);
 
-          if (timedOut) {
-            task.status = "timed_out";
-            task.error = "Task exceeded timeout";
+          current.finishedAt = nowIso();
+          current.exitCode = code;
+
+          if (cancelled) {
+            current.status = "cancelled";
+            current.error = "Cancelled by client";
+          } else if (launchError) {
+            current.status = "failed";
+            current.error = launchError.message;
+          } else if (timedOut) {
+            current.status = "timed_out";
+            current.error = current.error || "Task exceeded timeout";
           } else if (code === 0) {
-            task.status = "completed";
+            current.status = "completed";
           } else {
-            task.status = "failed";
-            task.error = `Agent exited with code ${code}${signal ? ` (${signal})` : ""}`;
+            current.status = "failed";
+            current.error = `Agent exited with code ${code}${signal ? ` (${signal})` : ""}`;
           }
 
           const stdout = await readBoundedLog(taskId, "stdout", MAX_LOG_BYTES);
-          task.agentResponse = parseAgentJson(stdout);
+          current.agentResponse = parseAgentJson(stdout);
           const diffInfo = await computeTaskDiff(
-            task.gitSnapshot,
-            1024 * 1024,
+            current.gitSnapshot,
+            FINAL_DIFF_BYTES,
           );
-          task.changedFiles = diffInfo.changedFiles || [];
+          current.changedFiles = diffInfo.changedFiles || [];
+          current.finalDiff = diffInfo;
 
-          if (task.runTests) {
-            task.testResults = await runNpmTest();
+          if (current.runTests && current.status === "completed") {
+            current.testResults = await runNpmTest();
           }
 
-          task.executionSummary = buildSummary(task);
-          await writeTaskAtomic(task);
+          current.executionSummary = buildSummary(current);
+          await updateTask(taskId, (latest) => {
+            if (latest?.status === "cancelled" || this.cancelRequests.has(taskId)) {
+              current.status = "cancelled";
+              current.error = latest?.error || "Cancelled by client";
+              current.executionSummary = buildSummary(current);
+            }
+            return current;
+          });
         } catch (err) {
-          task = await readTask(taskId).catch(() => task);
-          task.status = task.status === "cancelled" ? "cancelled" : "failed";
-          task.finishedAt = nowIso();
-          task.error = err.message;
-          await writeTaskAtomic(task);
+          await this.persistTerminalFailure(taskId, err.message);
+        } finally {
+          clearTaskLogChains(taskId);
+          done();
         }
-        resolve();
+      };
+
+      child.on("close", (code, signal) => {
+        finalize(code, signal);
       });
 
-      child.on("error", async (err) => {
-        clearTimeout(timer);
-        this.activeChild = null;
-        this.activeTaskId = null;
-        task = await readTask(taskId);
-        task.status = "failed";
-        task.finishedAt = nowIso();
-        task.error = err.message;
-        await writeTaskAtomic(task);
-        resolve();
+      child.on("error", (err) => {
+        // Failed spawn also emits close. Finalize once, after streams close.
+        launchError = err;
       });
     });
   }
 
-  terminateChild(child, reason) {
-    if (!child || child.killed) return;
+  terminateChild(child, onEscalationTimer) {
+    if (!child) return;
+    if (child.exitCode !== null) return;
+
     try {
       child.kill("SIGTERM");
     } catch {
       // ignore
     }
-    if (this.killTimer) clearTimeout(this.killTimer);
-    this.killTimer = setTimeout(() => {
-      try {
-        if (!child.killed) child.kill("SIGKILL");
-      } catch {
-        // ignore
+
+    const escalation = setTimeout(() => {
+      if (child.exitCode === null) {
+        try {
+          child.kill("SIGKILL");
+        } catch {
+          // ignore
+        }
       }
     }, GRACEFUL_KILL_MS);
+
+    if (typeof onEscalationTimer === "function") {
+      onEscalationTimer("timeout", escalation);
+    } else {
+      if (this.killTimer) clearTimeout(this.killTimer);
+      this.killTimer = escalation;
+    }
   }
 
   async cancel(taskId) {
     const task = await readTask(taskId);
-    if (task.status === "completed" || task.status === "failed") {
+    if (isTerminalStatus(task.status)) {
       return { taskId, status: task.status, cancelled: false };
     }
-    if (task.status === "cancelled" || task.status === "interrupted") {
-      return { taskId, status: task.status, cancelled: false };
-    }
-
-    if (task.status === "queued") {
-      this.queue = this.queue.filter((id) => id !== taskId);
-      task.status = "cancelled";
-      task.finishedAt = nowIso();
-      task.error = "Cancelled while queued";
-      await writeTaskAtomic(task);
-      return { taskId, status: "cancelled", cancelled: true };
-    }
-
+    this.cancelRequests.add(taskId);
+    this.queue = this.queue.filter((id) => id !== taskId);
     if (this.activeTaskId === taskId && this.activeChild) {
-      this.terminateChild(this.activeChild, "cancel");
-      task.status = "cancelled";
-      task.finishedAt = nowIso();
-      task.error = "Cancelled by client";
-      await writeTaskAtomic(task);
-      return { taskId, status: "cancelled", cancelled: true };
+      this.terminateChild(this.activeChild);
+    }
+    const updated = await updateTask(taskId, (current) => {
+      if (isTerminalStatus(current.status)) return current;
+      return { ...current, status: "cancelled", finishedAt: nowIso(),
+        error: "Cancelled by client" };
+    });
+    return { taskId, status: updated.status, cancelled: updated.status === "cancelled" };
+  }
+
+  async resolveDiffForTask(task, maxBytes) {
+    if (isTerminalStatus(task.status)) {
+      if (task.finalDiff) {
+        if (
+          maxBytes < FINAL_DIFF_BYTES &&
+          task.finalDiff.diff &&
+          Buffer.byteLength(task.finalDiff.diff) > maxBytes
+        ) {
+          return {
+            ...task.finalDiff,
+            diff:
+              Buffer.from(task.finalDiff.diff).subarray(0, maxBytes).toString("utf8"),
+            truncated: true,
+          };
+        }
+        return task.finalDiff;
+      }
+      return {
+        available: false,
+        reason:
+          "No persisted diff for this finished task (legacy task or diff was not captured at completion). Re-run is not reflected here.",
+        diff: "",
+        changedFiles: [],
+        truncated: false,
+      };
     }
 
-    task.status = "cancelled";
-    task.finishedAt = nowIso();
-    await writeTaskAtomic(task);
-    return { taskId, status: "cancelled", cancelled: true };
+    return computeTaskDiff(task.gitSnapshot, maxBytes);
   }
 
   async getStatus(taskId) {
@@ -355,15 +484,22 @@ export class CursorTaskRunner {
 
   async getResult(taskId) {
     const task = await readTask(taskId);
+    await flushTaskLogs(taskId);
     const stdout = await readBoundedLog(taskId, "stdout", MAX_LOG_BYTES);
     const stderr = await readBoundedLog(taskId, "stderr", MAX_LOG_BYTES);
-    const diffInfo = await computeTaskDiff(task.gitSnapshot, 256 * 1024);
+    const diffInfo = await this.resolveDiffForTask(task, RESULT_DIFF_BYTES);
+
+    const changedFiles = isTerminalStatus(task.status)
+      ? (task.finalDiff?.changedFiles ?? task.changedFiles ?? [])
+      : (diffInfo.changedFiles ?? task.changedFiles);
 
     return {
       response: task.agentResponse ?? parseAgentJson(stdout),
       logs: { stdout, stderr },
       testResults: task.testResults,
-      changedFiles: diffInfo.changedFiles ?? task.changedFiles,
+      changedFiles,
+      diff: diffInfo.available ? diffInfo.diff : undefined,
+      diffUnavailableReason: diffInfo.available ? undefined : diffInfo.reason,
       executionSummary: task.executionSummary,
       status: task.status,
     };
@@ -371,11 +507,11 @@ export class CursorTaskRunner {
 
   async getDiff(taskId) {
     const task = await readTask(taskId);
-    return computeTaskDiff(task.gitSnapshot, 256 * 1024);
+    return this.resolveDiffForTask(task, RESULT_DIFF_BYTES);
   }
 
   hasActiveOrQueued() {
-    return Boolean(this.activeChild) || this.queue.length > 0;
+    return this.processing || Boolean(this.activeChild) || this.queue.length > 0;
   }
 }
 

@@ -19,17 +19,51 @@ function taskDir(taskId) {
   return path.join(getTasksDir(), taskId);
 }
 
+const logWriteChains = new Map();
+const taskWriteChains = new Map();
+const logWriteErrors = new Map();
+
+function logChainKey(taskId, stream) {
+  return `${taskId}:${stream}`;
+}
+
 export async function ensureTaskStorage() {
   await fs.mkdir(getTasksDir(), { recursive: true });
 }
 
-export async function writeTaskAtomic(task) {
+async function writeTaskFile(task) {
   assertValidTaskId(task.taskId);
   await ensureTaskStorage();
   const file = taskPath(task.taskId);
-  const tmp = `${file}.${process.pid}.tmp`;
+  const tmp = `${file}.${process.pid}.${crypto.randomUUID()}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(task, null, 2), "utf8");
   await fs.rename(tmp, file);
+}
+
+export function updateTask(taskId, updater) {
+  const previous = taskWriteChains.get(taskId) ?? Promise.resolve();
+  const next = previous.catch(() => {}).then(async () => {
+    const current = await readTask(taskId).catch((err) => {
+      if (err.code === "ENOENT") return null;
+      throw err;
+    });
+    const updated = await updater(current);
+    await writeTaskFile(updated);
+    return updated;
+  });
+  taskWriteChains.set(taskId, next);
+  next.finally(() => {
+    if (taskWriteChains.get(taskId) === next) taskWriteChains.delete(taskId);
+  }).catch(() => {});
+  return next;
+}
+
+export function writeTaskAtomic(task) {
+  return updateTask(task.taskId, (current) => {
+    // Cancellation may arrive while a worker is preparing its next write.
+    if (current?.status === "cancelled" && task.status !== "cancelled") return current;
+    return task;
+  });
 }
 
 export async function readTask(taskId) {
@@ -71,22 +105,50 @@ export async function appendLog(taskId, stream, chunk, maxBytes) {
   } catch {
     // new file
   }
-  const combined = existing + chunk;
+  const combined = Buffer.from(existing + chunk);
   const truncated =
     combined.length > maxBytes
-      ? combined.slice(combined.length - maxBytes)
+      ? combined.subarray(combined.length - maxBytes)
       : combined;
-  const tmp = `${file}.${process.pid}.tmp`;
+  const tmp = `${file}.${process.pid}.${crypto.randomUUID()}.tmp`;
   await fs.writeFile(tmp, truncated, "utf8");
   await fs.rename(tmp, file);
+}
+
+export function enqueueLogWrite(taskId, stream, chunk, maxBytes) {
+  const key = logChainKey(taskId, stream);
+  const prev = logWriteChains.get(key) ?? Promise.resolve();
+  const next = prev
+    .then(() => appendLog(taskId, stream, chunk, maxBytes))
+    .catch((err) => { logWriteErrors.set(taskId, err); });
+  logWriteChains.set(key, next);
+  return next;
+}
+
+export async function flushTaskLogs(taskId) {
+  const prefix = `${taskId}:`;
+  const waits = [];
+  for (const [key, chain] of logWriteChains) {
+    if (key.startsWith(prefix)) waits.push(chain);
+  }
+  await Promise.all(waits);
+  if (logWriteErrors.has(taskId)) throw logWriteErrors.get(taskId);
+}
+
+export function clearTaskLogChains(taskId) {
+  logWriteErrors.delete(taskId);
+  const prefix = `${taskId}:`;
+  for (const key of [...logWriteChains.keys()]) {
+    if (key.startsWith(prefix)) logWriteChains.delete(key);
+  }
 }
 
 export async function readBoundedLog(taskId, stream, maxBytes) {
   const file = path.join(taskDir(taskId), `${stream}.log`);
   try {
     const text = await fs.readFile(file, "utf8");
-    if (text.length <= maxBytes) return text;
-    return text.slice(text.length - maxBytes);
+    const bytes = Buffer.from(text);
+    return bytes.subarray(Math.max(0, bytes.length - maxBytes)).toString("utf8");
   } catch {
     return "";
   }
