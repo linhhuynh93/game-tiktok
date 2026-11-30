@@ -1,0 +1,40 @@
+{
+  "viewers": [
+    "Lan_99", "Hùng_vn", "Minh", "Trang Nguyễn", "Tuấn Anh", "Bé Na", "Phương Thảo", "Quốc Bảo",
+    "Đức Huy", "Ngọc Ánh", "Khánh Linh", "Hoàng Long", "Thu Hà", "Văn Tèo", "Bảo Ngọc", "Gia Huy",
+    "Mai Anh", "Thành Đạt", "Hải Yến", "Nhật Nam", "Kim Chi", "Duy Khánh", "Tiểu Long Nữ", "Anh Tú",
+    "Thanh Tâm", "Bơ Đậu", "Cún Con", "Mèo Mập", "Sóc Nâu", "Ông Ba Bị", "Chị Bảy", "Út Ráng",
+    "Rồng Lửa", "Kiếm Sĩ 9x", "Pháo Đài", "Ninja_Lead", "Bưởi Năm Roi", "Trà Sữa", "Gấu Mập", "Hiệp Sĩ"
+  ],
+  "comments": [
+    "join", "join", "join", "vào", "đánh đi", "phá thành!", "1", "2", "tay to quá",
+    "búng tui đi", "mày hả bưởi 😂", "xông lên anh em", "lâu đài sắp sập rồi", "haha",
+    "streamer gà", "cứu tui với", "tha cho tui", "trả thù!!!", "dcm tay", "đỉnh quá"
+  ],
+  "gifts": {
+    "small": [
+      { "id": "5655", "name": "Rose", "coins": 1 },
+      { "id": "5269", "name": "TikTok", "coins": 1 },
+      { "id": "5487", "name": "Finger Heart", "coins": 5 }
+    ],
+    "medium": [
+      { "id": "5879", "name": "Doughnut", "coins": 30 },
+      { "id": "6064", "name": "Hat and Mustache", "coins": 99 },
+      { "id": "6267", "name": "Corgi", "coins": 299 }
+    ],
+    "big": [
+      { "id": "5965", "name": "Galaxy", "coins": 1000 },
+      { "id": "6369", "name": "Lion", "coins": 29999 }
+    ]
+  },
+  "autoWeights": {
+    "join": 30,
+    "comment": 30,
+    "like": 25,
+    "giftSmall": 8,
+    "giftMedium": 3,
+    "giftBig": 0.5,
+    "follow": 2.5,
+    "share": 1
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "tiny-siege-bridge",
+  "version": "0.1.0",
+  "description": "TikTok Live -> WebSocket bridge for Tiny Siege Live",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "simulate": "node src/index.js --simulate",
+    "test": "node --test test/"
+  },
+  "type": "module",
+  "dependencies": {
+    "tiktok-live-connector": "2.5.0",
+    "ws": "^8.23.1"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,51 @@
+# Từ cấm cho tên người xem và comment. Mỗi dòng một từ, '#' là chú thích.
+# - Từ CÓ DẤU: so khớp đúng nguyên từ (tránh bắt nhầm "lớn", "các", "đít").
+# - Từ KHÔNG DẤU: so khớp sau khi bỏ dấu; từ >= 4 ký tự còn bắt cả khi viết dính/chèn dấu chấm.
+# Bổ sung thêm khi gặp trên live. Lưu ý: "bưởi" KHÔNG bị cấm (câu thoại "Mày hả bưởi").
+
+# --- Tiếng Việt có dấu ---
+địt
+đụ
+lồn
+cặc
+buồi
+đĩ
+đéo
+dái
+
+# --- Tiếng Việt không dấu / teencode ---
+dm
+dmm
+dcm
+dkm
+dmcs
+vcl
+vkl
+vl
+clm
+cmm
+cmnr
+ditme
+ditmemay
+ditconme
+dumemay
+dume
+duma
+conchomay
+occho
+
+# --- English ---
+fuck
+fucking
+fucker
+shit
+bitch
+cunt
+dick
+pussy
+asshole
+nigger
+nigga
+faggot
+whore
+slut
