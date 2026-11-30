@@ -368,11 +368,8 @@ namespace TinySiege.EditorTools
             Kit("tree-small", kit, kitMat, W(-5.6f, 12.6f), 70f);
             Kit("tree-large", kit, kitMat, W(6.2f, 12.2f), 130f);
             Kit("rocks-small", kit, kitMat, W(5.7f, 12.6f), 40f);
-            // Near corners and beside the castle.
-            Kit("tree-small", kit, kitMat, W(-6.3f, -7.8f), 10f);
-            Kit("rocks-large", kit, kitMat, W(-5.4f, -8.2f), 200f);
-            Kit("siege-catapult", kit, kitMat, W(-5.6f, -2.5f), 120f);
-            Kit("tree-log", kit, kitMat, W(5.6f, -6.5f), 35f);
+            // Nothing on the near half: it falls outside the portrait frame, and a parked
+            // catapult there reads as an enemy siege engine.
             foreach (var t in root.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
         }
 
