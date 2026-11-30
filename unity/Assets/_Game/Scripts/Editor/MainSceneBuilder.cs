@@ -4,6 +4,7 @@ using System.Reflection;
 using TinySiege.Bridge;
 using TinySiege.Castle;
 using TinySiege.Director;
+using TinySiege.Hand;
 using TinySiege.UI;
 using TinySiege.Units;
 using TMPro;
@@ -44,8 +45,10 @@ namespace TinySiege.EditorTools
             var mats = new Materials();
             string balancePath = $"{ConfigDir}/UnitBalance.asset";
             string matchPath = $"{ConfigDir}/MatchConfig.asset";
+            string handPath = $"{ConfigDir}/HandConfig.asset";
             LoadOrCreate<UnitBalance>(balancePath);
             LoadOrCreate<MatchConfig>(matchPath);
+            LoadOrCreate<HandConfig>(handPath);
             string unitPrefabPath = BuildUnitPrefab(mats);
             AssetDatabase.SaveAssets();
 
@@ -53,6 +56,7 @@ namespace TinySiege.EditorTools
             // NewScene unloads unused assets, so load references only after it.
             var balance = AssetDatabase.LoadAssetAtPath<UnitBalance>(balancePath);
             var matchConfig = AssetDatabase.LoadAssetAtPath<MatchConfig>(matchPath);
+            var handConfig = AssetDatabase.LoadAssetAtPath<HandConfig>(handPath);
             var unitPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(unitPrefabPath).GetComponent<Unit>();
             mats = new Materials();
 
@@ -96,8 +100,15 @@ namespace TinySiege.EditorTools
             var matchHud = systems.AddComponent<MatchHud>();
             Wire(matchHud, ("match", match));
 
+            var shake = cam.gameObject.AddComponent<CameraShake>();
+            var hand = BuildHand(mats, handConfig.restPosition);
+            var rig = hand.gameObject.AddComponent<HandRig>();
+            var handCtl = hand.gameObject.AddComponent<HandController>();
+            Wire(handCtl, ("config", handConfig), ("rig", rig), ("units", manager), ("castle", castle),
+                ("match", match), ("cameraShake", shake));
+
             var hud = systems.AddComponent<DebugHud>();
-            Wire(hud, ("bridge", bridge), ("units", manager), ("spawner", spawner), ("match", match));
+            Wire(hud, ("bridge", bridge), ("units", manager), ("spawner", spawner), ("match", match), ("hand", handCtl));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuild(ScenePath);
@@ -202,6 +213,69 @@ namespace TinySiege.EditorTools
             var ring = Make("Ring", PrimitiveType.Cylinder, go.transform, new Vector3(0f, -0.5f, 0f), new Vector3(1.12f, 0.5f, 1.12f), m.PortalRing);
             ring.transform.localPosition = new Vector3(0f, -0.2f, 0f);
             return go.AddComponent<SpawnPortal>();
+        }
+
+        // ------------------------------------------------------------------ hand
+
+        /// <summary>
+        /// Placeholder giant right hand from capsules. Hand space: wrist at origin, fingers +Z,
+        /// palm -Y, thumb -X. Joint names are what HandRig looks for.
+        /// </summary>
+        static Transform BuildHand(Materials m, Vector3 position)
+        {
+            var root = new GameObject("Hand").transform;
+            root.position = position;
+            var skin = m.HandSkin;
+
+            // Forearm goes back (-Z) and off the right edge of the screen.
+            var forearm = Bone("Forearm", root, Vector3.zero);
+            forearm.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            Segment(forearm, 10f, 0.34f, skin);
+            Make("Wrist", PrimitiveType.Sphere, root, new Vector3(0f, 0f, 0.02f), new Vector3(0.7f, 0.5f, 0.62f), skin);
+
+            // Palm: two overlapping flattened spheres (heel + knuckle line).
+            Make("Palm", PrimitiveType.Sphere, root, new Vector3(0f, 0f, 0.45f), new Vector3(0.92f, 0.32f, 1.0f), skin);
+            Make("Knuckles", PrimitiveType.Sphere, root, new Vector3(0f, 0.01f, 0.8f), new Vector3(0.88f, 0.27f, 0.42f), skin);
+            Bone("PalmCenter", root, new Vector3(0f, -0.16f, 0.55f));
+
+            // name, knuckle position, phalanx lengths, radius
+            Finger(root, "Index", new Vector3(-0.3f, 0.02f, 0.95f), new[] { 0.42f, 0.26f, 0.2f }, 0.085f, skin, tip: "Index_Tip");
+            Finger(root, "Middle", new Vector3(-0.1f, 0.03f, 0.98f), new[] { 0.46f, 0.3f, 0.22f }, 0.088f, skin);
+            Finger(root, "Ring", new Vector3(0.1f, 0.02f, 0.95f), new[] { 0.43f, 0.28f, 0.2f }, 0.083f, skin);
+            Finger(root, "Pinky", new Vector3(0.28f, 0f, 0.87f), new[] { 0.33f, 0.21f, 0.18f }, 0.072f, skin);
+            Finger(root, "Thumb", new Vector3(-0.4f, -0.06f, 0.22f), new[] { 0.36f, 0.3f, 0.24f }, 0.105f, skin, tip: "Thumb_Tip");
+            return root;
+        }
+
+        static void Finger(Transform root, string name, Vector3 knuckle, float[] lengths, float radius, Material mat, string tip = null)
+        {
+            var parent = root;
+            var pos = knuckle;
+            Transform joint = null;
+            for (int i = 0; i < lengths.Length; i++)
+            {
+                joint = Bone($"{name}_{i}", parent, pos);
+                Segment(joint, lengths[i], radius * (1f - i * 0.08f), mat);
+                parent = joint;
+                pos = new Vector3(0f, 0f, lengths[i]);
+            }
+            Bone(tip ?? $"{name}_End", joint, new Vector3(0f, 0f, lengths[lengths.Length - 1]));
+        }
+
+        static Transform Bone(string name, Transform parent, Vector3 localPos)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            t.localPosition = localPos;
+            return t;
+        }
+
+        /// <summary>Capsule mesh running along the joint's +Z for the given length.</summary>
+        static void Segment(Transform joint, float length, float radius, Material mat)
+        {
+            var go = Make("Mesh", PrimitiveType.Capsule, joint, new Vector3(0f, 0f, length * 0.5f),
+                new Vector3(radius * 2f, (length + radius) * 0.5f, radius * 2f), mat);
+            go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         }
 
         // ------------------------------------------------------------------ unit prefab
@@ -353,7 +427,7 @@ namespace TinySiege.EditorTools
 
         class Materials
         {
-            public readonly Material Wood, WoodDark, Floor, Stone, StoneDark, Roof, Flag, Portal, PortalRing, UnitRed, Skin, Metal;
+            public readonly Material Wood, WoodDark, Floor, Stone, StoneDark, Roof, Flag, Portal, PortalRing, UnitRed, Skin, Metal, HandSkin;
 
             public Materials()
             {
@@ -366,6 +440,7 @@ namespace TinySiege.EditorTools
                 Flag = Lit("Flag", new Color(0.85f, 0.08f, 0.08f), 0.2f);
                 UnitRed = Lit("UnitRed", new Color(0.8f, 0.12f, 0.1f), 0.3f);
                 Skin = Lit("Skin", new Color(0.95f, 0.78f, 0.62f), 0.3f);
+                HandSkin = Lit("HandSkin", new Color(0.93f, 0.74f, 0.6f), 0.45f);
                 Metal = Lit("Metal", new Color(0.55f, 0.57f, 0.6f), 0.6f, 0.8f);
                 Portal = Unlit("Portal", new Color(0.25f, 0.85f, 1f));
                 PortalRing = Unlit("PortalRing", new Color(0.05f, 0.35f, 0.6f));

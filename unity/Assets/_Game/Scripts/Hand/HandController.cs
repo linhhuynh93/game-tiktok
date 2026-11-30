@@ -1,0 +1,367 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using TinySiege.Castle;
+using TinySiege.Director;
+using TinySiege.Units;
+using UnityEngine;
+using Random = UnityEngine.Random;
+
+namespace TinySiege.Hand
+{
+    public enum HandAction { Flick, Pinch, Slam }
+
+    /// <summary>
+    /// The giant streamer hand. Plays one scripted action at a time (flick, pinch,
+    /// slam) as a coroutine and returns to its rest spot at the right edge.
+    /// The Director (step 6) decides what to do; for now an auto-demo picks randomly.
+    /// </summary>
+    public class HandController : MonoBehaviour
+    {
+        [SerializeField] HandConfig config;
+        [SerializeField] HandRig rig;
+        [SerializeField] UnitManager units;
+        [SerializeField] CastleController castle;
+        [SerializeField] MatchDirector match;
+        [SerializeField] CameraShake cameraShake;
+
+        public bool Busy { get; private set; }
+        public HandAction? CurrentAction { get; private set; }
+
+        /// <summary>Action begins (target may be null for slam).</summary>
+        public event Action<HandAction, Unit> ActionStarted;
+        /// <summary>Moment of contact: (action, main unit or null, units affected).</summary>
+        public event Action<HandAction, Unit, int> ActionImpact;
+
+        Unit target;
+        Unit held;
+        bool returning;
+        float autoTimer;
+        readonly List<Unit> hits = new();
+
+        Quaternion RestRotation => ArmRotation(config.restPosition, config.restPitchDeg);
+
+        /// <summary>Hand orientation with the forearm pointing back toward the virtual shoulder
+        /// (behind-right of the camera), fingers toward the point, pitched down by pitchDeg.</summary>
+        Quaternion ArmRotation(Vector3 point, float pitchDeg)
+        {
+            var dir = Flat(point - config.shoulderPosition);
+            if (dir.sqrMagnitude < 0.0001f) dir = Vector3.forward;
+            return Quaternion.LookRotation(dir.normalized, Vector3.up) * Quaternion.Euler(pitchDeg, 0f, 0f);
+        }
+
+        Vector3 AwayFromShoulder(Vector3 point)
+        {
+            var d = Flat(point - config.shoulderPosition);
+            return d.sqrMagnitude > 0.0001f ? d.normalized : Vector3.forward;
+        }
+
+        void Start()
+        {
+            transform.SetPositionAndRotation(config.restPosition, RestRotation);
+            rig.Apply(HandPose.Relaxed);
+            ResetAutoTimer();
+        }
+
+        void OnEnable()
+        {
+            if (match != null) match.StateChanged += OnMatchState;
+        }
+
+        void OnDisable()
+        {
+            if (match != null) match.StateChanged -= OnMatchState;
+        }
+
+        void OnMatchState(MatchState s)
+        {
+            if (s != MatchState.Playing) Abort();
+        }
+
+        // ------------------------------------------------------------------ public API
+
+        /// <summary>Start an action. Returns false if the hand is busy or there is no valid target.</summary>
+        public bool Perform(HandAction action, Unit unit = null)
+        {
+            if (Busy) return false;
+            if (action != HandAction.Slam)
+            {
+                unit ??= units.PickRandom(u => units.IsOverTable(u.transform.position));
+                if (unit == null || !unit.IsAlive || unit.Frozen) return false;
+            }
+            else unit ??= units.PickRandom();
+            if (action == HandAction.Slam && unit == null) return false;
+
+            StopAllCoroutines(); // cancels a return-to-rest in progress
+            returning = false;
+            Busy = true;
+            CurrentAction = action;
+            target = unit;
+            if (target != null && action != HandAction.Slam) target.Frozen = true;
+            ActionStarted?.Invoke(action, target);
+
+            IEnumerator routine = action switch
+            {
+                HandAction.Flick => FlickRoutine(unit),
+                HandAction.Pinch => PinchRoutine(unit),
+                _ => SlamRoutine(unit.transform.position),
+            };
+            StartCoroutine(Run(routine));
+            return true;
+        }
+
+        public void Abort()
+        {
+            if (!Busy) return;
+            StopAllCoroutines();
+            ReleaseTarget();
+            if (held != null)
+            {
+                units.Fling(held, Vector3.zero, Random.insideUnitSphere * 200f);
+                held = null;
+            }
+            Busy = false;
+            CurrentAction = null;
+            StartCoroutine(ReturnToRest());
+        }
+
+        // ------------------------------------------------------------------ loop
+
+        void Update()
+        {
+            if (!Busy && !returning) IdleBob();
+            AutoDemo();
+        }
+
+        void LateUpdate()
+        {
+            if (held == null) return;
+            // Dangle from the pinch by the head.
+            var pinch = rig.WorldPoint(HandPoint.Pinch);
+            held.transform.position = pinch + Vector3.down * 0.42f;
+            float swing = Mathf.Sin(Time.time * 11f) * 12f;
+            held.transform.rotation = Quaternion.Euler(swing, held.transform.eulerAngles.y, swing * 0.5f);
+        }
+
+        void IdleBob()
+        {
+            var p = config.restPosition + Vector3.up * (Mathf.Sin(Time.time * 1.3f) * config.idleBobAmount);
+            transform.position = Vector3.Lerp(transform.position, p, 1f - Mathf.Exp(-6f * Time.deltaTime));
+            transform.rotation = Quaternion.Slerp(transform.rotation, RestRotation, 1f - Mathf.Exp(-6f * Time.deltaTime));
+            float breathe = (Mathf.Sin(Time.time * 0.9f) + 1f) * 0.04f;
+            var pose = HandPose.Relaxed;
+            pose.index += breathe; pose.middle += breathe; pose.ring += breathe; pose.pinky += breathe;
+            rig.Apply(HandPose.Lerp(rig.Current, pose, 1f - Mathf.Exp(-5f * Time.deltaTime)));
+        }
+
+        void AutoDemo()
+        {
+            if (!config.autoDemo || Busy || match == null || match.State != MatchState.Playing) return;
+            autoTimer -= Time.deltaTime;
+            if (autoTimer > 0f) return;
+            ResetAutoTimer();
+            var action = (HandAction)Random.Range(0, 3);
+            Perform(action);
+        }
+
+        void ResetAutoTimer() =>
+            autoTimer = Random.Range(config.autoDemoIntervalSec.x, config.autoDemoIntervalSec.y);
+
+        // ------------------------------------------------------------------ actions
+
+        IEnumerator Run(IEnumerator action)
+        {
+            yield return action;
+            ReleaseTarget();
+            Busy = false;
+            CurrentAction = null;
+            yield return ReturnToRest();
+        }
+
+        IEnumerator FlickRoutine(Unit unit)
+        {
+            int gen = unit.Generation;
+            // Flick away from the viewer (the way the fingers point), bent away from the castle.
+            var away = AwayFromShoulder(unit.transform.position);
+            var outward = Flat(unit.transform.position - castle.Center).normalized;
+            var dir = Flat(away + outward * 0.9f).normalized;
+            if (Vector3.Dot(dir, away) < 0.2f) dir = Flat(away * 0.6f + dir).normalized; // keep it a forward flick
+
+            var rot = Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(35f, 0f, 0f);
+            var tipLocal = rig.LocalPoint(HandPose.FlickReady, HandPoint.IndexTip);
+            Vector3 Contact() => unit.transform.position + Vector3.up * 0.22f - dir * 0.2f;
+
+            yield return MoveTo(() => Contact() + Vector3.up * 1.1f - rot * tipLocal, rot, HandPose.FlickReady, config.approachSec, Ease.InOut);
+            if (!Valid(unit, gen)) yield break;
+            yield return MoveTo(() => Contact() - rot * tipLocal, rot, HandPose.FlickReady, 0.2f, Ease.Out);
+            if (!Valid(unit, gen)) yield break;
+
+            // Wind-up: tiny tremble while the finger is loaded.
+            float t = 0f;
+            var basePos = transform.position;
+            while (t < config.flickWindupSec)
+            {
+                t += Time.deltaTime;
+                transform.position = basePos + Random.insideUnitSphere * 0.012f;
+                yield return null;
+            }
+            transform.position = basePos;
+            if (!Valid(unit, gen)) yield break;
+
+            // Snap!
+            var vel = dir * config.flickSpeed + Vector3.up * config.flickUpSpeed;
+            var spin = new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), Random.Range(-1f, 1f)).normalized * config.flickSpinDeg;
+            yield return PoseTo(HandPose.FlickRelease, 0.035f);
+            ReleaseTarget();
+            units.Fling(unit, vel, spin, showName: true);
+            ActionImpact?.Invoke(HandAction.Flick, unit, 1);
+            cameraShake?.Shake(0.04f, 0.12f);
+            yield return PoseTo(HandPose.FlickRelease, 0.035f);
+            yield return Wait(0.3f);
+        }
+
+        IEnumerator PinchRoutine(Unit unit)
+        {
+            int gen = unit.Generation;
+            var rot = ArmRotation(unit.transform.position, 50f);
+            var pinchOpen = rig.LocalPoint(HandPose.PinchOpen, HandPoint.Pinch);
+            var pinchClosed = rig.LocalPoint(HandPose.PinchClosed, HandPoint.Pinch);
+            Vector3 Grip() => unit.transform.position + Vector3.up * 0.42f;
+
+            yield return MoveTo(() => Grip() + Vector3.up * 1.2f - rot * pinchOpen, rot, HandPose.PinchOpen, config.approachSec, Ease.InOut);
+            if (!Valid(unit, gen)) yield break;
+            yield return MoveTo(() => Grip() - rot * pinchClosed, rot, HandPose.PinchOpen, 0.22f, Ease.Out);
+            if (!Valid(unit, gen)) yield break;
+            yield return PoseTo(HandPose.PinchClosed, 0.1f);
+            if (!Valid(unit, gen)) yield break;
+
+            target = null;
+            if (!units.Hold(unit)) yield break;
+            held = unit;
+            ActionImpact?.Invoke(HandAction.Pinch, unit, 1);
+
+            // Lift up and bring it toward the camera.
+            var liftTo = transform.position + Vector3.up * config.pinchLiftHeight - AwayFromShoulder(transform.position) * 0.8f;
+            yield return MoveTo(() => liftTo, rot, HandPose.PinchClosed, 0.45f, Ease.Out);
+
+            // Shake it ("Mày hả bưởi?").
+            float t = 0f;
+            var baseRot = transform.rotation;
+            while (t < config.pinchHoldSec)
+            {
+                t += Time.deltaTime;
+                transform.rotation = baseRot * Quaternion.Euler(0f, 0f, Mathf.Sin(t * 22f) * config.pinchShakeDeg);
+                yield return null;
+            }
+            transform.rotation = baseRot;
+
+            // Toss it away (forward and to one side), off the table.
+            var tossAway = AwayFromShoulder(transform.position);
+            var side = Vector3.Cross(Vector3.up, tossAway) * (Random.value < 0.5f ? -1f : 1f);
+            var tossDir = (tossAway + side * Random.Range(0.3f, 0.9f)).normalized;
+            var start = transform.position;
+            yield return MoveTo(() => start + tossDir * 0.8f + Vector3.up * 0.3f, rot, HandPose.PinchClosed, 0.12f, Ease.In);
+            var thrown = held;
+            held = null;
+            units.Fling(thrown, tossDir * config.pinchThrowSpeed + Vector3.up * 4f, Random.insideUnitSphere * 720f, showName: true);
+            yield return PoseTo(HandPose.PinchOpen, 0.08f);
+            yield return Wait(0.25f);
+        }
+
+        IEnumerator SlamRoutine(Vector3 point)
+        {
+            // Never slam on top of the castle.
+            var fromCastle = Flat(point - castle.Center);
+            float minDist = castle.FootprintRadius + config.slamCastleClearance;
+            if (fromCastle.magnitude < minDist)
+                point = castle.Center + (fromCastle.sqrMagnitude > 0.001f ? fromCastle.normalized : Vector3.back) * minDist;
+            point.y = 0f;
+
+            var rot = ArmRotation(point, 4f);
+            var palm = rig.LocalPoint(HandPose.Flat, HandPoint.PalmCenter);
+
+            yield return MoveTo(() => point + Vector3.up * config.slamRaiseHeight - rot * palm, rot, HandPose.Flat, config.approachSec, Ease.InOut);
+            // Anticipation: rise a little more.
+            yield return MoveTo(() => point + Vector3.up * (config.slamRaiseHeight + 0.5f) - rot * palm, rot, HandPose.Flat, config.slamHoldSec, Ease.Out);
+            // Drop!
+            yield return MoveTo(() => point + Vector3.up * 0.2f - rot * palm, rot, HandPose.Flat, config.slamDropSec, Ease.In);
+
+            units.UnitsInRadius(point, config.slamRadius, hits);
+            foreach (var u in hits)
+            {
+                var away = Flat(u.transform.position - point);
+                away = away.sqrMagnitude > 0.0001f ? away.normalized : Random.insideUnitSphere;
+                var vel = away * config.slamOutSpeed * Random.Range(0.6f, 1.2f) + Vector3.up * config.slamUpSpeed * Random.Range(0.6f, 1.2f);
+                units.Fling(u, vel, Random.insideUnitSphere * 600f);
+            }
+            ActionImpact?.Invoke(HandAction.Slam, null, hits.Count);
+            cameraShake?.Shake(config.slamShake, 0.3f);
+            yield return Wait(0.4f);
+        }
+
+        IEnumerator ReturnToRest()
+        {
+            returning = true;
+            yield return MoveTo(() => config.restPosition, RestRotation, HandPose.Relaxed, config.returnSec, Ease.InOut);
+            returning = false;
+        }
+
+        // ------------------------------------------------------------------ helpers
+
+        static class Ease
+        {
+            public static float InOut(float k) => k * k * (3f - 2f * k);
+            public static float Out(float k) => 1f - (1f - k) * (1f - k);
+            public static float In(float k) => k * k * k;
+        }
+
+        IEnumerator MoveTo(Func<Vector3> position, Quaternion rotation, HandPose pose, float duration, Func<float, float> ease)
+        {
+            var p0 = transform.position;
+            var r0 = transform.rotation;
+            var pose0 = rig.Current;
+            float t = 0f;
+            while (t < duration)
+            {
+                t += Time.deltaTime;
+                float k = ease(Mathf.Clamp01(t / duration));
+                transform.position = Vector3.LerpUnclamped(p0, position(), k);
+                transform.rotation = Quaternion.Slerp(r0, rotation, k);
+                rig.Apply(HandPose.Lerp(pose0, pose, k));
+                yield return null;
+            }
+            transform.SetPositionAndRotation(position(), rotation);
+            rig.Apply(pose);
+        }
+
+        IEnumerator PoseTo(HandPose pose, float duration)
+        {
+            var pose0 = rig.Current;
+            float t = 0f;
+            while (t < duration)
+            {
+                t += Time.deltaTime;
+                rig.Apply(HandPose.Lerp(pose0, pose, Mathf.Clamp01(t / duration)));
+                yield return null;
+            }
+            rig.Apply(pose);
+        }
+
+        static IEnumerator Wait(float sec)
+        {
+            float t = 0f;
+            while (t < sec) { t += Time.deltaTime; yield return null; }
+        }
+
+        static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
+
+        static bool Valid(Unit u, int generation) =>
+            u != null && u.Generation == generation && u.IsAlive;
+
+        void ReleaseTarget()
+        {
+            if (target != null && target.IsAlive) target.Frozen = false;
+            target = null;
+        }
+    }
+}

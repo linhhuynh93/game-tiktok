@@ -63,7 +63,7 @@ namespace TinySiege.UI
             float w = Screen.width, h = Screen.height;
 
             // --- Top bar: wave / timer + castle HP ---
-            float top = h * 0.11f;
+            float top = h * 0.125f;
             string phase = match.State switch
             {
                 MatchState.Lobby => $"Chuẩn bị · {Clock(match.TimeLeft)}",
@@ -120,7 +120,7 @@ namespace TinySiege.UI
                 sb.Append($"{i + 1}. {top[i].name} — {top[i].damage}\n");
             var lost = s.MostLost();
             var spawned = s.MostSpawned();
-            if (lost != null) sb.Append($"\nBị bắn nhiều nhất: <b>{lost.name}</b> ({lost.unitsLost})");
+            if (lost != null) sb.Append($"\nBị hạ nhiều nhất: <b>{lost.name}</b> ({lost.unitsLost})");
             if (spawned != null) sb.Append($"\nĐông quân nhất: <b>{spawned.name}</b> ({spawned.unitsSpawned})");
             Shadowed(new Rect(panel.x + w * 0.03f, y, panel.width - w * 0.06f, h * 0.22f), sb.ToString(), center);
 

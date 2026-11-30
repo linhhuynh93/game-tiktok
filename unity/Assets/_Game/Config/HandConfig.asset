@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a75c8171d37245a0801c590cb5d5367, type: 3}
+  m_Name: HandConfig
+  m_EditorClassIdentifier: Assembly-CSharp::TinySiege.Hand.HandConfig
+  shoulderPosition: {x: 6.5, y: 7, z: -10}
+  restPosition: {x: 3.5, y: 1.9, z: -2.6}
+  restPitchDeg: 18
+  idleBobAmount: 0.06
+  approachSec: 0.55
+  returnSec: 0.7
+  flickSpeed: 11
+  flickUpSpeed: 6
+  flickSpinDeg: 900
+  flickWindupSec: 0.22
+  pinchLiftHeight: 2.4
+  pinchHoldSec: 1
+  pinchShakeDeg: 9
+  pinchThrowSpeed: 9
+  slamRadius: 1.5
+  slamRaiseHeight: 3
+  slamHoldSec: 0.3
+  slamDropSec: 0.09
+  slamUpSpeed: 5
+  slamOutSpeed: 3.5
+  slamShake: 0.18
+  slamCastleClearance: 1
+  autoDemo: 1
+  autoDemoIntervalSec: {x: 4, y: 8}

@@ -3,7 +3,16 @@ using UnityEngine;
 
 namespace TinySiege.Units
 {
-    public enum UnitState { Marching, AtCastle, Dying }
+    public enum UnitState
+    {
+        Marching,
+        AtCastle,
+        Dying,
+        /// <summary>Pinched by the hand; position driven by HandController.</summary>
+        Held,
+        /// <summary>Flicked/thrown/slammed: ballistic flight, then lies still.</summary>
+        Flung,
+    }
 
     /// <summary>
     /// One tiny soldier. No per-unit Update: UnitManager moves and animates all
@@ -32,7 +41,15 @@ namespace TinySiege.Units
         public float DeathDuration { get; set; }
         public float DeathSpin { get; set; }
 
-        public bool IsAlive => State != UnitState.Dying && gameObject.activeSelf;
+        /// <summary>Targeted by the hand: stops walking/attacking and towers ignore it.</summary>
+        public bool Frozen { get; set; }
+        public Vector3 Velocity { get; set; }
+        public Vector3 AngularVelocity { get; set; }
+        public float FlungTime { get; set; }
+        /// <summary>Name tag forced visible (e.g. while the hand plays with this unit).</summary>
+        public bool NameTagShown { get; private set; }
+
+        public bool IsAlive => (State == UnitState.Marching || State == UnitState.AtCastle) && gameObject.activeSelf;
         public Transform Body => body;
         public TextMeshPro Label => label;
 
@@ -51,6 +68,10 @@ namespace TinySiege.Units
             AttackTimer = Random.Range(0f, attackInterval); // desync swings
             LungeTimer = 0f;
             DeathTimer = 0f;
+            Frozen = false;
+            Velocity = Vector3.zero;
+            AngularVelocity = Vector3.zero;
+            FlungTime = 0f;
             if (body != null)
             {
                 body.localPosition = Vector3.zero;
@@ -65,9 +86,25 @@ namespace TinySiege.Units
         public void SetLeader(bool leader)
         {
             IsLeader = leader;
+            NameTagShown = false;
+            RefreshLabel();
+        }
+
+        /// <summary>Show the viewer's name on this unit regardless of leadership.</summary>
+        public void ShowNameTag(bool show)
+        {
+            NameTagShown = show;
+            RefreshLabel();
+        }
+
+        public bool LabelVisible => IsLeader || NameTagShown;
+
+        void RefreshLabel()
+        {
             if (label == null) return;
-            label.gameObject.SetActive(leader);
-            if (leader) label.text = DisplayName;
+            bool on = LabelVisible;
+            label.gameObject.SetActive(on);
+            if (on) label.text = DisplayName;
         }
 
         public void ConfigureLabel(TMP_FontAsset font, Material sharedMaterial, float height, float fontSize)

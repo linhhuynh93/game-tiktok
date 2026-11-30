@@ -17,6 +17,8 @@ namespace TinySiege.Units
         [SerializeField] Unit unitPrefab;
         [SerializeField] CastleController castle;
         [SerializeField] Transform unitRoot;
+        [Tooltip("Table top area (x, z, width, depth) at y = 0. Flung units bounce inside it, fall off outside.")]
+        [SerializeField] Rect tableArea = new(-5f, -7f, 10f, 16f);
 
         readonly List<Unit> active = new();          // includes dying units
         readonly Stack<Unit> pool = new();
@@ -78,13 +80,47 @@ namespace TinySiege.Units
         public void Kill(Unit unit, float extraDelay = 0f)
         {
             if (unit == null || !unit.IsAlive) return;
+            MarkDead(unit);
+            StartDeath(unit, extraDelay);
+        }
+
+        /// <summary>Hand pinches a unit: it stops being a soldier; HandController moves it.</summary>
+        public bool Hold(Unit unit)
+        {
+            if (unit == null || !unit.IsAlive) return false;
+            MarkDead(unit);
+            unit.State = UnitState.Held;
+            unit.ShowNameTag(true);
+            return true;
+        }
+
+        /// <summary>Launch a unit (alive or held) into a ballistic flight.</summary>
+        public void Fling(Unit unit, Vector3 velocity, Vector3 angularVelocityDeg, bool showName = false)
+        {
+            if (unit == null || !unit.gameObject.activeSelf) return;
+            if (unit.IsAlive) MarkDead(unit);
+            else if (unit.State != UnitState.Held) return;
+            unit.State = UnitState.Flung;
+            unit.Frozen = false;
+            unit.Velocity = velocity;
+            unit.AngularVelocity = angularVelocityDeg;
+            unit.FlungTime = 0f;
+            if (showName) unit.ShowNameTag(true);
+        }
+
+        void MarkDead(Unit unit)
+        {
+            aliveCount--;
+            ReleaseFromUser(unit);
+            UnitKilled?.Invoke(unit);
+        }
+
+        void StartDeath(Unit unit, float extraDelay)
+        {
             unit.State = UnitState.Dying;
             unit.DeathDuration = balance.deathDurationSec + extraDelay;
             unit.DeathTimer = 0f;
             unit.DeathSpin = Random.Range(-1f, 1f);
-            aliveCount--;
-            ReleaseFromUser(unit);
-            UnitKilled?.Invoke(unit);
         }
 
         /// <summary>Kill every unit with a staggered fall (streamer won).</summary>
@@ -143,7 +179,7 @@ namespace TinySiege.Units
             for (int i = 0; i < active.Count; i++)
             {
                 var u = active[i];
-                if (!u.IsAlive) continue;
+                if (!u.IsAlive || u.Frozen) continue;
                 var d = u.transform.position - from;
                 d.y = 0f;
                 float score = d.sqrMagnitude * (u.State == UnitState.AtCastle ? 0.5f : 1f);
@@ -151,6 +187,37 @@ namespace TinySiege.Units
             }
             return best;
         }
+
+        /// <summary>Uniformly random living, untargeted unit matching the filter (null if none).</summary>
+        public Unit PickRandom(Func<Unit, bool> filter = null)
+        {
+            Unit chosen = null;
+            int seen = 0;
+            for (int i = 0; i < active.Count; i++)
+            {
+                var u = active[i];
+                if (!u.IsAlive || u.Frozen || (filter != null && !filter(u))) continue;
+                if (Random.Range(0, ++seen) == 0) chosen = u; // reservoir sampling
+            }
+            return chosen;
+        }
+
+        /// <summary>Living units within a horizontal radius of a point.</summary>
+        public void UnitsInRadius(Vector3 point, float radius, List<Unit> result)
+        {
+            result.Clear();
+            float r2 = radius * radius;
+            for (int i = 0; i < active.Count; i++)
+            {
+                var u = active[i];
+                if (!u.IsAlive) continue;
+                var d = u.transform.position - point;
+                d.y = 0f;
+                if (d.sqrMagnitude <= r2) result.Add(u);
+            }
+        }
+
+        public bool IsOverTable(Vector3 p) => tableArea.Contains(new Vector2(p.x, p.z));
 
         /// <summary>Random point on a ring around the castle, on the side facing the unit.</summary>
         Vector3 PickCastleSlot(Vector3 from)
@@ -181,8 +248,23 @@ namespace TinySiege.Units
                 var u = active[i];
                 switch (u.State)
                 {
-                    case UnitState.Marching: Move(u, dt, turn); break;
-                    case UnitState.AtCastle: Attack(u, dt); break;
+                    case UnitState.Marching:
+                        if (!u.Frozen) Move(u, dt, turn);
+                        break;
+                    case UnitState.AtCastle:
+                        if (!u.Frozen) Attack(u, dt);
+                        break;
+                    case UnitState.Held:
+                        if (u.LabelVisible && u.Label != null) u.Label.transform.rotation = labelRotation;
+                        continue;
+                    case UnitState.Flung:
+                        if (u.LabelVisible && u.Label != null) u.Label.transform.rotation = labelRotation;
+                        if (UpdateFlight(u, dt))
+                        {
+                            active.RemoveAt(i);
+                            ReturnToPool(u);
+                        }
+                        continue;
                     case UnitState.Dying:
                         if (AnimateDeath(u, dt))
                         {
@@ -192,7 +274,7 @@ namespace TinySiege.Units
                         continue;
                 }
                 AnimateBody(u, t, dt);
-                if (u.IsLeader && u.Label != null) u.Label.transform.rotation = labelRotation;
+                if (u.LabelVisible && u.Label != null) u.Label.transform.rotation = labelRotation;
             }
         }
 
@@ -253,6 +335,41 @@ namespace TinySiege.Units
                 }
             }
             body.localPosition = lp;
+        }
+
+        /// <summary>Ballistic flight with bounces on the table. Returns true when the unit should be removed.</summary>
+        bool UpdateFlight(Unit u, float dt)
+        {
+            var tr = u.transform;
+            u.FlungTime += dt;
+            var v = u.Velocity;
+            v.y -= balance.flingGravity * dt;
+            var prev = tr.position;
+            var p = prev + v * dt;
+            bool overTable = IsOverTable(p);
+            if (overTable && p.y <= 0f && prev.y >= -0.05f)
+            {
+                p.y = 0f;
+                if (v.y < 0f)
+                {
+                    v.y = -v.y * balance.flingBounce;
+                    v.x *= balance.flingFriction;
+                    v.z *= balance.flingFriction;
+                    u.AngularVelocity *= balance.flingFriction;
+                }
+            }
+            tr.position = p;
+            u.Velocity = v;
+            tr.rotation = Quaternion.Euler(u.AngularVelocity * dt) * tr.rotation;
+
+            if (p.y < -6f || u.FlungTime > balance.flingMaxSec) return true;
+            if (overTable && p.y <= 0.001f && v.sqrMagnitude < 0.3f)
+            {
+                // Came to rest on the table: lie there briefly, then vanish.
+                u.ShowNameTag(false);
+                StartDeath(u, 0.8f);
+            }
+            return false;
         }
 
         /// <summary>Topple over and sink. Returns true when finished.</summary>

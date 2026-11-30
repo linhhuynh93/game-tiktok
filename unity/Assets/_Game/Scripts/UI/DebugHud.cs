@@ -1,5 +1,6 @@
 using TinySiege.Bridge;
 using TinySiege.Director;
+using TinySiege.Hand;
 using TinySiege.Units;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -17,6 +18,7 @@ namespace TinySiege.UI
         [SerializeField] UnitManager units;
         [SerializeField] ArmySpawner spawner;
         [SerializeField] MatchDirector match;
+        [SerializeField] HandController hand;
         [SerializeField] bool visible = true;
 
         float fps;
@@ -35,6 +37,12 @@ namespace TinySiege.UI
             if (kb.digit2Key.wasPressedThisFrame) InjectGift("Rose", 1, 5);
             if (kb.digit3Key.wasPressedThisFrame) InjectGift("Galaxy", 1000, 1);
             if (kb.digit0Key.wasPressedThisFrame) units.DespawnAll();
+            if (hand != null)
+            {
+                if (kb.fKey.wasPressedThisFrame) hand.Perform(HandAction.Flick);
+                if (kb.pKey.wasPressedThisFrame) hand.Perform(HandAction.Pinch);
+                if (kb.sKey.wasPressedThisFrame) hand.Perform(HandAction.Slam);
+            }
             if (match != null)
             {
                 if (kb.nKey.wasPressedThisFrame) match.SkipPhase();
@@ -74,9 +82,9 @@ namespace TinySiege.UI
                 $"Bridge: {conn} ({bridge.LiveStatus})  Xem: {bridge.Viewers}\n" +
                 $"Sự kiện: {bridge.EventsReceived}   Lính: {units.ActiveCount}/{units.Balance.maxUnitsAlive}" +
                 $"   Chờ: {spawner.Queued}\n" +
-                $"FPS: {fps:0}   [1] join  [2] Rose x5  [3] Galaxy  [0] xoá lính\n[N] qua pha  [W] chat thắng  [L] streamer thắng  [F1] ẩn";
+                $"FPS: {fps:0}   [1] join  [2] Rose x5  [3] Galaxy  [0] xoá lính\n[N] qua pha  [W] chat thắng  [L] streamer thắng\nTay: [F] búng  [P] nhón  [S] đập   [F1] ẩn";
             float w = Screen.width * 0.94f;
-            GUI.Box(new Rect(Screen.width * 0.03f, Screen.height * 0.01f, w, style.fontSize * 5.8f), text, style);
+            GUI.Box(new Rect(Screen.width * 0.03f, Screen.height * 0.01f, w, style.fontSize * 7f), text, style);
         }
     }
 }

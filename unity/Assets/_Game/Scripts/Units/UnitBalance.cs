@@ -48,6 +48,14 @@ namespace TinySiege.Units
         [Tooltip("Thời gian lính ngã trước khi biến mất.")]
         public float deathDurationSec = 0.6f;
 
+        [Header("Bị búng / ném")]
+        [Tooltip("Trọng lực khi lính bay (đơn vị/giây²; 1 đơn vị = 10cm).")]
+        public float flingGravity = 30f;
+        [Range(0f, 1f)] public float flingBounce = 0.35f;
+        [Range(0f, 1f)] public float flingFriction = 0.55f;
+        [Tooltip("Lính bay quá lâu thì xoá (giây).")]
+        public float flingMaxSec = 5f;
+
         [Header("Hiển thị")]
         [Tooltip("Chỉ hiện tên trên 1 lính 'đội trưởng' mỗi người xem (đỡ rối + nhẹ hơn).")]
         public bool labelLeaderOnly = true;
