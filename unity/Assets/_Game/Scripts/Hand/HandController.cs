@@ -58,6 +58,7 @@ namespace TinySiege.Hand
 
         void Start()
         {
+            transform.localScale = Vector3.one * config.handScale;
             transform.SetPositionAndRotation(config.restPosition, RestRotation);
             rig.Apply(HandPose.Relaxed);
             ResetAutoTimer();
@@ -149,7 +150,7 @@ namespace TinySiege.Hand
             if (held == null) return;
             // Dangle from the pinch by the head.
             var pinch = rig.WorldPoint(HandPoint.Pinch);
-            held.transform.position = pinch + Vector3.down * 0.42f;
+            held.transform.position = pinch + Vector3.down * 0.55f; // head height of a 0.7 soldier
             float swing = Mathf.Sin(Time.time * 11f) * 12f;
             held.transform.rotation = Quaternion.Euler(swing, held.transform.eulerAngles.y, swing * 0.5f);
         }
@@ -200,11 +201,11 @@ namespace TinySiege.Hand
 
             var rot = Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(35f, 0f, 0f);
             var tipLocal = rig.LocalPoint(HandPose.FlickReady, HandPoint.IndexTip);
-            Vector3 Contact() => unit.transform.position + Vector3.up * 0.22f - dir * 0.2f;
+            Vector3 Contact() => unit.transform.position + Vector3.up * 0.28f - dir * 0.25f;
 
-            yield return MoveTo(() => Contact() + Vector3.up * 1.1f - rot * tipLocal, rot, HandPose.FlickReady, config.approachSec, Ease.InOut);
+            yield return MoveTo(() => Contact() + Vector3.up * 1.1f - Off(rot, tipLocal), rot, HandPose.FlickReady, config.approachSec, Ease.InOut);
             if (!Valid(unit, gen)) yield break;
-            yield return MoveTo(() => Contact() - rot * tipLocal, rot, HandPose.FlickReady, 0.2f, Ease.Out);
+            yield return MoveTo(() => Contact() - Off(rot, tipLocal), rot, HandPose.FlickReady, 0.2f, Ease.Out);
             if (!Valid(unit, gen)) yield break;
 
             // Wind-up: tiny tremble while the finger is loaded.
@@ -238,11 +239,11 @@ namespace TinySiege.Hand
             var rot = ArmRotation(unit.transform.position, 50f);
             var pinchOpen = rig.LocalPoint(HandPose.PinchOpen, HandPoint.Pinch);
             var pinchClosed = rig.LocalPoint(HandPose.PinchClosed, HandPoint.Pinch);
-            Vector3 Grip() => unit.transform.position + Vector3.up * 0.42f;
+            Vector3 Grip() => unit.transform.position + Vector3.up * 0.55f;
 
-            yield return MoveTo(() => Grip() + Vector3.up * 1.2f - rot * pinchOpen, rot, HandPose.PinchOpen, config.approachSec, Ease.InOut);
+            yield return MoveTo(() => Grip() + Vector3.up * 1.2f - Off(rot, pinchOpen), rot, HandPose.PinchOpen, config.approachSec, Ease.InOut);
             if (!Valid(unit, gen)) yield break;
-            yield return MoveTo(() => Grip() - rot * pinchClosed, rot, HandPose.PinchOpen, 0.22f, Ease.Out);
+            yield return MoveTo(() => Grip() - Off(rot, pinchClosed), rot, HandPose.PinchOpen, 0.22f, Ease.Out);
             if (!Valid(unit, gen)) yield break;
             yield return PoseTo(HandPose.PinchClosed, 0.1f);
             if (!Valid(unit, gen)) yield break;
@@ -294,11 +295,11 @@ namespace TinySiege.Hand
             var rot = ArmRotation(point, 4f);
             var palm = rig.LocalPoint(HandPose.Flat, HandPoint.PalmCenter);
 
-            yield return MoveTo(() => point + Vector3.up * config.slamRaiseHeight - rot * palm, rot, HandPose.Flat, config.approachSec, Ease.InOut);
+            yield return MoveTo(() => point + Vector3.up * config.slamRaiseHeight - Off(rot, palm), rot, HandPose.Flat, config.approachSec, Ease.InOut);
             // Anticipation: rise a little more.
-            yield return MoveTo(() => point + Vector3.up * (config.slamRaiseHeight + 0.5f) - rot * palm, rot, HandPose.Flat, config.slamHoldSec, Ease.Out);
+            yield return MoveTo(() => point + Vector3.up * (config.slamRaiseHeight + 0.5f) - Off(rot, palm), rot, HandPose.Flat, config.slamHoldSec, Ease.Out);
             // Drop!
-            yield return MoveTo(() => point + Vector3.up * 0.2f - rot * palm, rot, HandPose.Flat, config.slamDropSec, Ease.In);
+            yield return MoveTo(() => point + Vector3.up * 0.2f - Off(rot, palm), rot, HandPose.Flat, config.slamDropSec, Ease.In);
 
             units.UnitsInRadius(point, config.slamRadius, hits);
             foreach (var u in hits)
@@ -371,6 +372,9 @@ namespace TinySiege.Hand
         }
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
+
+        /// <summary>World offset of a hand-space point for a given orientation (respects hand scale).</summary>
+        Vector3 Off(Quaternion rot, Vector3 local) => rot * (local * transform.localScale.x);
 
         static bool CanGrab(Unit u) => u.Type == null || u.Type.handCanGrab;
 

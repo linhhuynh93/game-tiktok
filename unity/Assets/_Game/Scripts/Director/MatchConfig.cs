@@ -24,7 +24,7 @@ namespace TinySiege.Director
         public float towerFireIntervalSec = 0.8f;
         [Tooltip("Mỗi đợt sau, tốc độ bắn tăng thêm chừng này (0.25 = +25%).")]
         public float towerRatePerWave = 0.25f;
-        public float towerRange = 8f;
+        public float towerRange = 10f;
         [Tooltip("Sát thương mỗi mũi tên của tháp (bộ binh 20 máu = 2 mũi).")]
         public int arrowDamage = 10;
         public float arrowSpeed = 10f;

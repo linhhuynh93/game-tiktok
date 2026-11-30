@@ -20,10 +20,10 @@ namespace TinySiege.Units
         [Header("Di chuyển")]
         public float moveSpeedJitter = 0.25f;
         [Tooltip("Lính đánh gần dừng cách tâm lâu đài khoảng này (+ ngẫu nhiên).")]
-        public float stopRadius = 1.9f;
+        public float stopRadius = 2.4f;
         public float stopRadiusJitter = 0.8f;
         [Tooltip("Mép lâu đài tính từ tâm (lính đánh xa đứng ở mép + tầm bắn).")]
-        public float castleEdgeRadius = 1.3f;
+        public float castleEdgeRadius = 1.8f;
         public float turnSpeedDeg = 540f;
 
         [Header("Trèo lên bàn")]
@@ -55,7 +55,7 @@ namespace TinySiege.Units
         [Header("Hiển thị")]
         [Tooltip("Chỉ hiện tên trên 1 lính 'đội trưởng' mỗi người xem (đỡ rối + nhẹ hơn).")]
         public bool labelLeaderOnly = true;
-        public float labelHeight = 0.9f;
-        public float labelFontSize = 2.6f;
+        public float labelHeight = 1.05f;
+        public float labelFontSize = 3.6f;
     }
 }

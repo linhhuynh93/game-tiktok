@@ -26,9 +26,9 @@ namespace TinySiege.EditorTools
         const string EnvDir = ArtDir + "/Environment";
         const string ShaderDir = ArtDir + "/Shaders";
 
-        const float UnitHeight = 0.55f;   // soldier height in world units (5.5 cm)
-        const float CastleCell = 0.75f;   // one castle-kit cell in world units
-        const float DecorCell = 0.7f;
+        const float UnitHeight = 0.7f;    // soldier height in world units (7 cm)
+        const float CastleCell = 1.0f;    // one castle-kit cell in world units (castle ≈ 3 x 3)
+        const float DecorCell = 0.95f;
 
         // ------------------------------------------------------------------ import
 
@@ -93,8 +93,8 @@ namespace TinySiege.EditorTools
             }
             m.SetFloat("_Smoothness", 0.8f); // scales the map's smoothness
             m.SetFloat("_Metallic", 0f);
-            // Table top is 1 m x 1.6 m; one texture repeat ≈ 1 m.
-            m.SetTextureScale("_BaseMap", new Vector2(1f, 1.6f));
+            // Table top is 1.4 m x 2.2 m; one texture repeat ≈ 1 m.
+            m.SetTextureScale("_BaseMap", new Vector2(1.4f, 2.2f));
             return m;
         }
 
@@ -164,12 +164,12 @@ namespace TinySiege.EditorTools
             cam.clearFlags = CameraClearFlags.Skybox;
 
             var probeGo = new GameObject("ReflectionProbe");
-            probeGo.transform.position = new Vector3(0f, 2f, 1f);
+            probeGo.transform.position = new Vector3(0f, 3f, 2f);
             var probe = probeGo.AddComponent<ReflectionProbe>();
             probe.mode = ReflectionProbeMode.Realtime;
             probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
             probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
-            probe.size = new Vector3(40f, 30f, 50f);
+            probe.size = new Vector3(60f, 40f, 70f);
             probe.resolution = 256;
             probe.hdr = true;
 
@@ -228,9 +228,9 @@ namespace TinySiege.EditorTools
 
             var dof = Add<DepthOfField>();
             dof.mode.Override(DepthOfFieldMode.Gaussian);
-            // Far table edge is ~21 units away: keep it sharp (units climb up there), blur the room behind.
-            dof.gaussianStart.Override(23f);
-            dof.gaussianEnd.Override(45f);
+            // Far table edge is ~31 units away: keep it sharp (units climb up there), blur the room behind.
+            dof.gaussianStart.Override(33f);
+            dof.gaussianEnd.Override(70f);
             dof.gaussianMaxRadius.Override(1.4f);
             dof.highQualitySampling.Override(true);
 
@@ -363,16 +363,16 @@ namespace TinySiege.EditorTools
             kit.localScale = Vector3.one * k;
             Vector3 W(float x, float z) => new Vector3(x, 0f, z) / k; // world xz → kit local
 
-            // Far corners (outside the climb-in stretches: far edge |x| < 3.4, sides z 2.5..7.5).
-            Kit("tree-large", kit, kitMat, W(-4.3f, 8.4f), 20f);
-            Kit("tree-small", kit, kitMat, W(-3.75f, 8.75f), 70f);
-            Kit("tree-large", kit, kitMat, W(4.3f, 8.4f), 130f);
-            Kit("rocks-small", kit, kitMat, W(3.85f, 8.7f), 40f);
-            Kit("tree-small", kit, kitMat, W(-4.4f, -6.0f), 10f);
-            Kit("rocks-large", kit, kitMat, W(-3.6f, -6.5f), 200f);
-            // Near half, beside the castle.
-            Kit("siege-catapult", kit, kitMat, W(-3.9f, -1.2f), 120f);
-            Kit("tree-log", kit, kitMat, W(4.1f, -1.4f), 35f);
+            // Far corners (outside the climb-in stretches: far edge |x| < 5.2, sides z 2.5..10.5).
+            Kit("tree-large", kit, kitMat, W(-6.2f, 12.2f), 20f);
+            Kit("tree-small", kit, kitMat, W(-5.6f, 12.6f), 70f);
+            Kit("tree-large", kit, kitMat, W(6.2f, 12.2f), 130f);
+            Kit("rocks-small", kit, kitMat, W(5.7f, 12.6f), 40f);
+            // Near corners and beside the castle.
+            Kit("tree-small", kit, kitMat, W(-6.3f, -7.8f), 10f);
+            Kit("rocks-large", kit, kitMat, W(-5.4f, -8.2f), 200f);
+            Kit("siege-catapult", kit, kitMat, W(-5.6f, -2.5f), 120f);
+            Kit("tree-log", kit, kitMat, W(5.6f, -6.5f), 35f);
             foreach (var t in root.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
         }
 
@@ -453,7 +453,7 @@ namespace TinySiege.EditorTools
             if (armR != null && rightItem != null) Attach(rightItem, armR, root.transform, +1, reach, charMat);
             if (armL != null && leftItem != null) Attach(leftItem, armL, root.transform, -1, reach, charMat);
 
-            AddLabel(root.transform, height + 0.3f, 2.6f);
+            AddLabel(root.transform, height + 0.35f, 3.6f);
             var unit = root.AddComponent<Unit>();
             Wire(unit, ("label", root.GetComponentInChildren<TextMeshPro>()), ("body", body), ("animator", animator));
             return SavePrefab(root, $"{PrefabDir}/Unit_{name}.prefab");
@@ -514,7 +514,7 @@ namespace TinySiege.EditorTools
             m.transform.localPosition += new Vector3(-b.center.x, -b.min.y, -b.center.z);
             foreach (var r in m.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
 
-            AddLabel(root.transform, labelHeight, 3.2f);
+            AddLabel(root.transform, labelHeight, 4.2f);
             var unit = root.AddComponent<Unit>();
             Wire(unit, ("label", root.GetComponentInChildren<TextMeshPro>()), ("body", body));
             return SavePrefab(root, $"{PrefabDir}/Unit_{name}.prefab");
@@ -558,9 +558,9 @@ namespace TinySiege.EditorTools
                 ["Spearman"] = new[] { BuildCharacterPrefab("Spearman", "character-soldier", "weapon-spear", null, 1f, charMat, ctrl) },
                 ["ShieldKnight"] = new[] { BuildCharacterPrefab("ShieldKnight", "character-knight", "weapon-sword", "shield-rectangle", 1.2f, charMat, ctrl) },
                 ["Archer"] = new[] { BuildCharacterPrefab("Archer", "character-soldier", null, "weapon-bow", 1f, charMat, ctrl) },
-                ["Catapult"] = new[] { BuildSiegePrefab("Catapult", "siege-catapult", 1.2f, 1.25f, kitMat, xs) },
-                ["Ram"] = new[] { BuildSiegePrefab("Ram", "siege-ram", 1.4f, 1.1f, kitMat, xs) },
-                ["Trebuchet"] = new[] { BuildSiegePrefab("Trebuchet", "siege-trebuchet", 1.8f, 2.2f, kitMat, xs) },
+                ["Catapult"] = new[] { BuildSiegePrefab("Catapult", "siege-catapult", 1.6f, 1.7f, kitMat, xs) },
+                ["Ram"] = new[] { BuildSiegePrefab("Ram", "siege-ram", 1.8f, 1.5f, kitMat, xs) },
+                ["Trebuchet"] = new[] { BuildSiegePrefab("Trebuchet", "siege-trebuchet", 2.4f, 2.9f, kitMat, xs) },
             };
         }
 

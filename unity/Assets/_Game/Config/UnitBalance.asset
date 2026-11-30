@@ -30,13 +30,14 @@ MonoBehaviour:
   shareUnits: 0
   moveSpeed: 1.2
   moveSpeedJitter: 0.25
-  stopRadius: 1.9
+  stopRadius: 2.4
   stopRadiusJitter: 0.8
+  castleEdgeRadius: 1.8
   turnSpeedDeg: 540
   unitHp: 1
   attackDamage: 1
   attackIntervalSec: 1.5
   deathDurationSec: 1.1
   labelLeaderOnly: 1
-  labelHeight: 0.9
-  labelFontSize: 2.6
+  labelHeight: 1.05
+  labelFontSize: 3.6

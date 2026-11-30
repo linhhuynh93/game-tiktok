@@ -9,7 +9,7 @@ namespace TinySiege.Castle
     /// </summary>
     public class CastleController : MonoBehaviour
     {
-        [SerializeField] float footprintRadius = 1.4f;
+        [SerializeField] float footprintRadius = 1.9f; // 3 x 3 kit cells of 1.0
         [Tooltip("Child holding all castle meshes; shaken and collapsed instead of the root.")]
         [SerializeField] Transform visual;
         [SerializeField] float shakeAmount = 0.025f;

@@ -177,8 +177,8 @@ namespace TinySiege.Units
             {
                 bool siege = u.Type != null && u.Type.isSiege;
                 // Just under the name label; siege engines get a longer, thicker bar.
-                float y = u.Label != null ? u.Label.transform.localPosition.y - (siege ? 0.3f : 0.22f) : 0.75f;
-                u.Bar = HealthBar.Create(u.transform, y, siege ? 0.9f : 0.42f, siege ? 0.07f : 0.045f,
+                float y = u.Label != null ? u.Label.transform.localPosition.y - (siege ? 0.38f : 0.28f) : 0.9f;
+                u.Bar = HealthBar.Create(u.transform, y, siege ? 1.2f : 0.56f, siege ? 0.09f : 0.06f,
                     barBack, barGreen, barYellow, barRed);
             }
             u.Bar.Set((float)u.Hp / u.MaxHp);

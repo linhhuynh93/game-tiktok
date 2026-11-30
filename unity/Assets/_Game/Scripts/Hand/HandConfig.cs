@@ -18,11 +18,14 @@ namespace TinySiege.Hand
     [CreateAssetMenu(menuName = "TinySiege/Hand Config", fileName = "HandConfig")]
     public class HandConfig : ScriptableObject
     {
+        [Tooltip("Độ to của bàn tay (1 = bàn tay người thật so với bàn 1.4 x 2.2 m).")]
+        public float handScale = 1.25f;
+
         [Header("Vai ảo: cánh tay luôn chĩa từ đây (sau-phải camera) tới bàn tay")]
-        public Vector3 shoulderPosition = new(6.5f, 7f, -10f);
+        public Vector3 shoulderPosition = new(8f, 12f, -16f);
 
         [Header("Chỗ nghỉ (tay thò vào từ góc dưới-phải)")]
-        public Vector3 restPosition = new(3.5f, 1.9f, -2.6f);
+        public Vector3 restPosition = new(4.3f, 3f, -4.8f);
         public float restPitchDeg = 18f;
         public float idleBobAmount = 0.06f;
 
@@ -53,8 +56,8 @@ namespace TinySiege.Hand
         public float pinchThrowSpeed = 9f;
 
         [Header("Đập (slam)")]
-        public float slamRadius = 1.5f;
-        public float slamRaiseHeight = 3f;
+        public float slamRadius = 2.0f;
+        public float slamRaiseHeight = 3.5f;
         public float slamHoldSec = 0.3f;
         public float slamDropSec = 0.09f;
         public float slamUpSpeed = 5f;

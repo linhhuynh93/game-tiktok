@@ -35,7 +35,9 @@ namespace TinySiege.EditorTools
 
         // Castle sits centred horizontally in the lower half of the screen (near the hand);
         // its gate (built on local -Z) faces the far edge where attackers climb in.
-        static readonly Vector3 CastlePos = new(0f, 0f, -3.6f);
+        static readonly Vector3 CastlePos = new(0f, 0f, -2.5f);
+        // Table top 1.4 m x 2.2 m (14 x 22 units): x -7..7, z -9..13.
+        static readonly Rect TableArea = new(-7f, -9f, 14f, 22f);
         static readonly Quaternion CastleRot = Quaternion.Euler(0f, 180f, 0f);
 
         [MenuItem("Tiny Siege/Build Main Scene", priority = 1)]
@@ -83,11 +85,11 @@ namespace TinySiege.EditorTools
             // Attackers climb onto the table from underneath: far edge + upper halves of the side edges.
             // (Table top spans x -5..5, z -7..9.) Portals are kept in code for the "share opens a portal" idea.
             // Corners are left free for decor (trees/rocks).
-            var edgeFar = BuildEdgeSpawn("Edge_Far", new Vector3(0f, 0f, 9f), 0f, 3.4f);
-            var edgeLeft = BuildEdgeSpawn("Edge_Left", new Vector3(-5f, 0f, 5f), -90f, 2.5f);
-            var edgeRight = BuildEdgeSpawn("Edge_Right", new Vector3(5f, 0f, 5f), 90f, 2.5f);
+            var edgeFar = BuildEdgeSpawn("Edge_Far", new Vector3(0f, 0f, TableArea.yMax), 0f, 5.2f);
+            var edgeLeft = BuildEdgeSpawn("Edge_Left", new Vector3(TableArea.xMin, 0f, 6.5f), -90f, 4f);
+            var edgeRight = BuildEdgeSpawn("Edge_Right", new Vector3(TableArea.xMax, 0f, 6.5f), 90f, 4f);
             // Siege engines are too heavy to climb: they roll out of a swirling gate at the far middle.
-            var siegeGate = BuildPortal("SiegeGate", new Vector3(0f, 0.01f, 7.4f), PortalMaterial(), new Vector3(2.6f, 0.004f, 1.5f));
+            var siegeGate = BuildPortal("SiegeGate", new Vector3(0f, 0.01f, 10.8f), PortalMaterial(), new Vector3(3.4f, 0.004f, 1.9f));
 
             // --- Systems ---
             var systems = new GameObject("_Systems");
@@ -103,6 +105,9 @@ namespace TinySiege.EditorTools
             var bars = HealthBarMaterials();
             Wire(manager, ("balance", balance), ("castle", castle), ("projectiles", arrows), ("unitRoot", unitsGo.transform),
                 ("barBack", bars[0]), ("barGreen", bars[1]), ("barYellow", bars[2]), ("barRed", bars[3]));
+            var mso = new SerializedObject(manager);
+            mso.FindProperty("tableArea").rectValue = TableArea;
+            mso.ApplyModifiedPropertiesWithoutUndo();
 
             var spawner = systems.AddComponent<ArmySpawner>();
             Wire(spawner, ("bridge", bridge), ("units", manager), ("rules", armyRules));
@@ -148,11 +153,13 @@ namespace TinySiege.EditorTools
             var cam = go.AddComponent<Camera>();
             go.AddComponent<AudioListener>();
             // Eye of a person standing at the near end of the table, looking down at it.
-            go.transform.position = new Vector3(0f, 7.2f, -10.5f);
-            go.transform.LookAt(new Vector3(0f, 0f, 1.8f));
-            cam.fieldOfView = 58f;
+            // High and back like someone standing at the end of a long table: the whole
+            // tabletop reads as a trapezoid with the room behind it (as in the reference video).
+            go.transform.position = new Vector3(0f, 13f, -16f);
+            go.transform.LookAt(new Vector3(0f, 0f, 4f));
+            cam.fieldOfView = 62f;
             cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = 200f;
+            cam.farClipPlane = 300f;
             cam.clearFlags = CameraClearFlags.Skybox;
             return cam;
         }
@@ -172,7 +179,8 @@ namespace TinySiege.EditorTools
 
         static void BuildTable(Material wood)
         {
-            var table = Make("Table", PrimitiveType.Cube, null, new Vector3(0f, -0.2f, 1f), new Vector3(10f, 0.4f, 16f), wood, keepCollider: true);
+            var table = Make("Table", PrimitiveType.Cube, null, new Vector3(TableArea.center.x, -0.2f, TableArea.center.y),
+                new Vector3(TableArea.width, 0.4f, TableArea.height), wood, keepCollider: true);
             table.isStatic = true;
         }
 

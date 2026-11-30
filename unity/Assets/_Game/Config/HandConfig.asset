@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5a75c8171d37245a0801c590cb5d5367, type: 3}
   m_Name: HandConfig
   m_EditorClassIdentifier: Assembly-CSharp::TinySiege.Hand.HandConfig
-  shoulderPosition: {x: 6.5, y: 7, z: -10}
-  restPosition: {x: 3.5, y: 1.9, z: -2.6}
+  handScale: 1.25
+  shoulderPosition: {x: 8, y: 12, z: -16}
+  restPosition: {x: 4.3, y: 3, z: -4.8}
   restPitchDeg: 18
   idleBobAmount: 0.06
   approachSec: 0.55
@@ -26,8 +27,8 @@ MonoBehaviour:
   pinchHoldSec: 1
   pinchShakeDeg: 9
   pinchThrowSpeed: 9
-  slamRadius: 1.5
-  slamRaiseHeight: 3
+  slamRadius: 2
+  slamRaiseHeight: 3.5
   slamHoldSec: 0.3
   slamDropSec: 0.09
   slamUpSpeed: 5
