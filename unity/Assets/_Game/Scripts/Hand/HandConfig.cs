@@ -2,6 +2,18 @@ using UnityEngine;
 
 namespace TinySiege.Hand
 {
+    /// <summary>Hand damage scales with the target so it matters against everything
+    /// but never one-shots siege engines.</summary>
+    [System.Serializable]
+    public struct HandDamage
+    {
+        public int flat;
+        [Range(0f, 1f)] public float percentMaxHp;
+
+        public int For(int maxHp, float multiplier = 1f) =>
+            Mathf.Max(0, Mathf.RoundToInt((flat + percentMaxHp * maxHp) * multiplier));
+    }
+
     /// <summary>Hand timing, reach and force tuning. 1 world unit = 10 cm.</summary>
     [CreateAssetMenu(menuName = "TinySiege/Hand Config", fileName = "HandConfig")]
     public class HandConfig : ScriptableObject
@@ -18,15 +30,15 @@ namespace TinySiege.Hand
         public float approachSec = 0.55f;
         public float returnSec = 0.7f;
 
-        [Header("Sát thương của bàn tay (lính 15-60 máu, xe công thành 400-1500)")]
-        [Tooltip("Búng: 0 = không mất máu, chỉ bay đi rồi quay lại với máu cũ.")]
-        public int flickDamage = 0;
-        [Tooltip("Nhón: bóp mất chừng này máu rồi ném (bộ binh/giáo/cung chết, hiệp sĩ khiên sống).")]
-        public int pinchDamage = 30;
-        [Tooltip("Đập: sát thương ở tâm lòng bàn tay.")]
-        public int slamDamage = 150;
+        [Header("Sát thương của bàn tay = cố định + % máu tối đa của mục tiêu")]
+        [Tooltip("Búng: nhanh, 1 mục tiêu. Mặc định 10 + 5%: bộ binh còn 9, hiệp sĩ còn 47, máy bắn đá lớn -85.")]
+        public HandDamage flick = new() { flat = 10, percentMaxHp = 0.05f };
+        [Tooltip("Nhón (chỉ lính bộ): bóp rồi ném. Mặc định 25 + 25%: lính mỏng chết, hiệp sĩ khiên còn 20.")]
+        public HandDamage pinch = new() { flat = 25, percentMaxHp = 0.25f };
+        [Tooltip("Đập: diện rộng, mạnh nhất. Mặc định 40 + 15% ở tâm: máy bắn đá cần 4 lần, máy bắn đá lớn 6 lần.")]
+        public HandDamage slam = new() { flat = 40, percentMaxHp = 0.15f };
         [Tooltip("Ở rìa vùng đập còn chừng này phần sát thương.")]
-        [Range(0f, 1f)] public float slamEdgeDamageFactor = 0.4f;
+        [Range(0f, 1f)] public float slamEdgeDamageFactor = 0.5f;
 
         [Header("Búng (flick)")]
         public float flickSpeed = 11f;

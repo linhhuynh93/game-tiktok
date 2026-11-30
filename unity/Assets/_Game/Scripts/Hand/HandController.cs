@@ -224,8 +224,8 @@ namespace TinySiege.Hand
             var spin = new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), Random.Range(-1f, 1f)).normalized * config.flickSpinDeg;
             yield return PoseTo(HandPose.FlickRelease, 0.035f);
             ReleaseTarget();
-            // Flick sends it flying but doesn't hurt: it comes back later with the HP it had.
-            units.Impact(unit, config.flickDamage, vel, spin, showName: true);
+            // Flick hurts a little and sends it flying: it loses time (dazed or climbing back) too.
+            units.Impact(unit, config.flick.For(unit.MaxHp), vel, spin, showName: true);
             ActionImpact?.Invoke(HandAction.Flick, unit, 1);
             cameraShake?.Shake(0.04f, 0.12f);
             yield return PoseTo(HandPose.FlickRelease, 0.035f);
@@ -276,7 +276,7 @@ namespace TinySiege.Hand
             var thrown = held;
             held = null;
             // The squeeze hurts: weak soldiers die, tough ones are tossed away and come back.
-            units.Impact(thrown, config.pinchDamage, tossDir * config.pinchThrowSpeed + Vector3.up * 4f,
+            units.Impact(thrown, config.pinch.For(thrown.MaxHp), tossDir * config.pinchThrowSpeed + Vector3.up * 4f,
                 Random.insideUnitSphere * 720f, showName: true);
             yield return PoseTo(HandPose.PinchOpen, 0.08f);
             yield return Wait(0.25f);
@@ -309,7 +309,7 @@ namespace TinySiege.Hand
                 // Full damage under the palm, less toward the fingertips' reach.
                 float dist = Flat(u.transform.position - point).magnitude;
                 float falloff = Mathf.Lerp(1f, config.slamEdgeDamageFactor, Mathf.Clamp01(dist / config.slamRadius));
-                units.Impact(u, Mathf.RoundToInt(config.slamDamage * falloff), vel, Random.insideUnitSphere * 600f);
+                units.Impact(u, config.slam.For(u.MaxHp, falloff), vel, Random.insideUnitSphere * 600f);
             }
             ActionImpact?.Invoke(HandAction.Slam, null, hits.Count);
             cameraShake?.Shake(config.slamShake, 0.3f);
