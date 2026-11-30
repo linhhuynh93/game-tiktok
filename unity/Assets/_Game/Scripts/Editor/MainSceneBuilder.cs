@@ -35,7 +35,8 @@ namespace TinySiege.EditorTools
 
         // Castle sits centred horizontally in the lower half of the screen (near the hand);
         // its gate (built on local -Z) faces the far edge where attackers climb in.
-        static readonly Vector3 CastlePos = new(0f, 0f, -2.5f);
+        // Low in the frame (near edge of the view is z ≈ -9.7) so the battlefield in front of it is long.
+        static readonly Vector3 CastlePos = new(0f, 0f, -4.8f);
         // Table top 1.4 m x 2.2 m (14 x 22 units): x -7..7, z -9..13.
         static readonly Rect TableArea = new(-7f, -9f, 14f, 22f);
         static readonly Quaternion CastleRot = Quaternion.Euler(0f, 180f, 0f);
