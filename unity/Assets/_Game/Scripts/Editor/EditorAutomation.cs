@@ -19,7 +19,7 @@ namespace TinySiege.EditorTools
     ///   write  command.txt  – one command per line (see Run below), processed then deleted
     ///   read   result.txt   – "done <id>" + output, written when all lines finished
     /// Commands: refresh | build | play | stop | wait &lt;sec&gt; | screenshot &lt;path&gt; |
-    ///           hand flick|pinch|slam|demo on|demo off | match skip|chatwin|streamerwin | status | errors
+    ///           hand flick|pinch|slam|demo on|demo off | match skip|chatwin|streamerwin | scenario <id> | status | errors
     /// </summary>
     [InitializeOnLoad]
     public static class EditorAutomation
@@ -151,6 +151,12 @@ namespace TinySiege.EditorTools
                     return Hand(arg);
                 case "match":
                     return Match(arg);
+                case "scenario":
+                {
+                    if (!EditorApplication.isPlaying) return "ERROR not playing";
+                    var d = UnityEngine.Object.FindAnyObjectByType<HandDirector>();
+                    return d != null && d.Fire(arg) ? $"queued {arg}" : $"ERROR no scenario '{arg}'";
+                }
                 case "status":
                     return Status();
                 case "errors":
@@ -230,6 +236,10 @@ namespace TinySiege.EditorTools
                 sb.AppendLine($"match={m.State} wave={m.Wave}/{m.WaveCount} timeLeft={m.TimeLeft:0} castle={m.Castle.Hp}/{m.Castle.MaxHp}");
             var hand = UnityEngine.Object.FindAnyObjectByType<HandController>();
             if (hand != null) sb.AppendLine($"hand busy={hand.Busy} action={hand.CurrentAction}");
+            var director = UnityEngine.Object.FindAnyObjectByType<HandDirector>();
+            if (director != null) sb.AppendLine($"director last={director.LastFired} scenarios={director.Library.Scenarios.Count}");
+            var speech = UnityEngine.Object.FindAnyObjectByType<TinySiege.UI.SpeechBubble>();
+            if (speech != null && speech.Current != null) sb.AppendLine($"speech=\"{speech.Current}\"");
             return sb.ToString().TrimEnd();
         }
     }

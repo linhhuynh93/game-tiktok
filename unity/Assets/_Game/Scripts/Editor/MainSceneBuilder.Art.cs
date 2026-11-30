@@ -118,7 +118,15 @@ namespace TinySiege.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(outPath);
         }
 
-        static Material HandMaterial() => Mat("HandQuest", "TinySiege/HandSkin");
+        static Material HandMaterial()
+        {
+            var m = Mat("HandQuest", "TinySiege/HandSkin");
+            // A thin rim, not a glowing pole: the forearm is long and Bloom amplifies HDR edges.
+            m.SetFloat("_OutlineIntensity", 1.3f);
+            m.SetFloat("_OutlineWidth", 0.012f);
+            m.SetFloat("_RimIntensity", 0.9f);
+            return m;
+        }
 
         /// <summary>Unlit bar colours: back, green, yellow, red.</summary>
         static Material[] HealthBarMaterials()

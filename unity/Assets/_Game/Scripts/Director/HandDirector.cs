@@ -192,7 +192,7 @@ namespace TinySiege.Director
 
         void Enqueue(Scenario sc, string userId, string userName, string gift, int count, Unit eventUnit, bool force = false)
         {
-            if (!force && !Ready(sc)) return;
+            // Events arriving during a cooldown wait (up to waitSec) instead of being dropped.
             // One pending copy per scenario+viewer.
             foreach (var p in pending)
                 if (p.scenario == sc && p.userId == userId) return;
@@ -277,6 +277,7 @@ namespace TinySiege.Director
         bool TryRun(Pending p)
         {
             var sc = p.scenario;
+            if (!Ready(sc)) return false;
             var action = ParseAction(sc.action);
             if (actionReady.TryGetValue(action, out var ready) && Time.time < ready) return false;
             bool combat = !HandController.IsGesture(action);
@@ -291,12 +292,9 @@ namespace TinySiege.Director
             else
             {
                 var unit = ResolveTarget(sc.target, p, action);
-                bool needsUnit = combat || sc.target != "none";
-                if (needsUnit && unit == null && sc.target != "none")
-                {
-                    // Not there yet (still climbing/rolling in): keep waiting until it expires.
-                    if (action != HandAction.Point) return false;
-                }
+                // A named target that isn't on the table yet (still climbing / rolling in):
+                // keep the scenario pending until it shows up or the wait expires.
+                if (sc.target != "none" && unit == null) return false;
                 started = hand.Perform(action, unit);
             }
             if (!started) return false;

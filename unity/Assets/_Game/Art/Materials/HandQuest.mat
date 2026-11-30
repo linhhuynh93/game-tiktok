@@ -25,9 +25,9 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _OutlineIntensity: 2.5
-    - _OutlineWidth: 0.016
-    - _RimIntensity: 1.6
+    - _OutlineIntensity: 1.3
+    - _OutlineWidth: 0.012
+    - _RimIntensity: 0.9
     - _RimPower: 3.5
     - _Smoothness: 0.45
     - _Wrap: 0.4

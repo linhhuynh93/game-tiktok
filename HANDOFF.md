@@ -99,7 +99,7 @@ Màn kết thúc: "Thủ thành thành công", "Đợt 5 · streamer thắng", T
 
 ---
 
-## 7. Tình trạng hiện tại (01/12/2026) – đã xong bước 1–5 + nâng cấp đồ hoạ
+## 7. Tình trạng hiện tại (01/12/2026) – đã xong bước 1–6 + nâng cấp đồ hoạ
 
 Unity 6000.6.9f1 (URP) tại `unity/`. Scene dựng hoàn toàn bằng code: menu **Tiny Siege → Build Main Scene**
 (`Scripts/Editor/MainSceneBuilder*.cs`). Không chỉnh scene bằng tay; sửa builder rồi dựng lại.
@@ -121,7 +121,15 @@ Phím test (DebugHud, F1 ẩn): `1` join, `2` 20 tim, `3` follow, `4` share, `5`
 - Bàn tay (procedural, shader viền sáng kiểu Quest, to 1.25×): sát thương = cố định + % máu tối đa
   (búng 10+5% và hất văng; nhón 25+25% chỉ lính bộ; đập 40+15% ở tâm, 50% ở rìa). Sống sót thì choáng
   hoặc văng khỏi bàn rồi trèo lại với máu còn lại. Xe công thành chỉ bị đẩy lùi. Thanh máu chỉ hiện khi bị thương.
-- Hiện tay chạy "auto demo" ngẫu nhiên (`HandConfig.autoDemo`) – bước 6 thay bằng Director.
+- **Director (bước 6):** `Scripts/Director/HandDirector.cs` đọc `scenarios/*.json` (mỗi file 1 kịch bản) +
+  `scenarios/_lines.json` (id câu thoại → chữ, chèn {name}/{gift}/{count}). Trigger người xem: comment (khớp nguyên từ),
+  gift (minCoins/maxCoins theo tổng xu), like (minCount), follow, share, join. Trigger trận: siege_arrived (unitType),
+  castle_hp_below (value), crowd (minCount), idle (seconds), wave_start, match_won, match_lost.
+  Target: event_user_unit, event_unit, random_unit, random_infantry, biggest_siege, crowd, top_damage_user, none.
+  Action: flick, pinch, slam, point, wave, thumbs_up (grab_to_tower = pinch tới khi có tù binh ở bước 7).
+  Hồi chiêu theo kịch bản + theo hành động (`Config/DirectorConfig.asset`); sự kiện đến lúc đang hồi chiêu thì chờ (waitSec).
+  Thoại hiện bằng bong bóng (IMGUI tạm), hiệu ứng `HandVfx` (dust_poof, sparkle, shake).
+  Sửa JSON lúc đang chạy: lệnh automation `scenario <id>` để bắn thử; nạp lại bằng cách Play lại.
 
 **Asset tải về (CC0):** xem `unity/Assets/_Game/Art/CREDITS.md` (Poly Haven, Kenney Castle Kit, Kenney Mini Characters).
 
@@ -133,7 +141,7 @@ Play, đọc Console, chụp Game view để tự kiểm tra – không cần ng
 không cần được chọn). Từ terminal:
 `tools/unity-cmd.sh "stop" "refresh" "build" "play" "wait 4" "hand demo off" "match skip" "wait 10" "screenshot /đường/dẫn.png" "status" "errors"`
 Lệnh: refresh, build, play, stop, wait <giây>, screenshot <png>, hand flick|pinch|slam|demo on|demo off,
-match skip|chatwin|streamerwin, status, errors. Bắn sự kiện thử: `node bridge/src/tail.js --inject '<json>'`.
+match skip|chatwin|streamerwin, scenario <id>, status (có kịch bản vừa chạy + câu thoại), errors. Bắn sự kiện thử: `node bridge/src/tail.js --inject '<json>'`.
 
 ---
 
@@ -143,8 +151,7 @@ match skip|chatwin|streamerwin, status, errors. Bắn sự kiện thử: `node b
 3. ~~Unity: scene, camera, lâu đài, WebSocket, spawn lính có tên~~ ✔
 4. ~~Lính đánh thành, máu, đợt, thắng thua~~ ✔
 5. ~~Bàn tay: búng, nhón, đập~~ ✔ (model procedural; model Blender có rig để sau)
-6. Director + 15–20 kịch bản `scenarios/*.json` (trigger → mục tiêu → hành động tay → thoại → hiệu ứng, cooldown:
-   búng ngắn, nhón vừa, đập dài) kèm câu thoại kiểu "Mày hả bưởi" → người dùng duyệt giọng điệu.
+6. ~~Director + 24 kịch bản + câu thoại~~ ✔ (chờ người dùng duyệt giọng điệu trong `scenarios/_lines.json`)
 7. Tù binh đổi phe (nhón lính đặt lên tháp), banner quà, HUD thật (uGUI thay IMGUI tạm), tên không chồng nhau.
 8. Đồ họa: quay/chụp nền bàn thật + fSpy (thay HDRI), model tay Blender có rig.
 9. Âm thanh: thu thoại, TTS tên, lọc từ cấm.

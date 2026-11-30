@@ -22,7 +22,7 @@ namespace TinySiege.Hand
         public float handScale = 1.25f;
 
         [Header("Vai ảo: cánh tay luôn chĩa từ đây (sau-phải camera) tới bàn tay")]
-        public Vector3 shoulderPosition = new(5.5f, 5f, -14f); // below/right of the camera → arm enters bottom-right
+        public Vector3 shoulderPosition = new(12f, 4f, -8f); // off to the right at table height → the arm comes in from the right edge, never across the lens
 
         [Header("Chỗ nghỉ (tay thò vào từ góc dưới-phải)")]
         public Vector3 restPosition = new(4.3f, 3f, -4.8f);
