@@ -84,11 +84,17 @@ namespace TinySiege.Hand
         public bool Perform(HandAction action, Unit unit = null)
         {
             if (Busy) return false;
-            if (action != HandAction.Slam)
+            if (action == HandAction.Pinch)
             {
-                // Only foot soldiers can be flicked or pinched; siege engines are too heavy.
+                // Only foot soldiers can be picked up; siege engines are too heavy.
                 unit ??= units.PickRandom(u => CanGrab(u) && units.IsOverTable(u.transform.position));
                 if (unit == null || !unit.IsTargetable || !CanGrab(unit)) return false;
+            }
+            else if (action == HandAction.Flick)
+            {
+                // Anyone can be flicked: soldiers fly off, siege engines get shoved back.
+                unit ??= units.PickRandom(u => units.IsOverTable(u.transform.position));
+                if (unit == null || !unit.IsTargetable) return false;
             }
             else
             {
@@ -122,7 +128,7 @@ namespace TinySiege.Hand
             ReleaseTarget();
             if (held != null)
             {
-                units.Fling(held, Vector3.zero, Random.insideUnitSphere * 200f);
+                units.Impact(held, 0, Vector3.zero, Random.insideUnitSphere * 200f); // dropped, survives
                 held = null;
             }
             Busy = false;
@@ -218,7 +224,8 @@ namespace TinySiege.Hand
             var spin = new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), Random.Range(-1f, 1f)).normalized * config.flickSpinDeg;
             yield return PoseTo(HandPose.FlickRelease, 0.035f);
             ReleaseTarget();
-            units.Fling(unit, vel, spin, showName: true);
+            // Flick sends it flying but doesn't hurt: it comes back later with the HP it had.
+            units.Impact(unit, config.flickDamage, vel, spin, showName: true);
             ActionImpact?.Invoke(HandAction.Flick, unit, 1);
             cameraShake?.Shake(0.04f, 0.12f);
             yield return PoseTo(HandPose.FlickRelease, 0.035f);
@@ -268,7 +275,9 @@ namespace TinySiege.Hand
             yield return MoveTo(() => start + tossDir * 0.8f + Vector3.up * 0.3f, rot, HandPose.PinchClosed, 0.12f, Ease.In);
             var thrown = held;
             held = null;
-            units.Fling(thrown, tossDir * config.pinchThrowSpeed + Vector3.up * 4f, Random.insideUnitSphere * 720f, showName: true);
+            // The squeeze hurts: weak soldiers die, tough ones are tossed away and come back.
+            units.Impact(thrown, config.pinchDamage, tossDir * config.pinchThrowSpeed + Vector3.up * 4f,
+                Random.insideUnitSphere * 720f, showName: true);
             yield return PoseTo(HandPose.PinchOpen, 0.08f);
             yield return Wait(0.25f);
         }
@@ -297,7 +306,10 @@ namespace TinySiege.Hand
                 var away = Flat(u.transform.position - point);
                 away = away.sqrMagnitude > 0.0001f ? away.normalized : Random.insideUnitSphere;
                 var vel = away * config.slamOutSpeed * Random.Range(0.6f, 1.2f) + Vector3.up * config.slamUpSpeed * Random.Range(0.6f, 1.2f);
-                units.Fling(u, vel, Random.insideUnitSphere * 600f);
+                // Full damage under the palm, less toward the fingertips' reach.
+                float dist = Flat(u.transform.position - point).magnitude;
+                float falloff = Mathf.Lerp(1f, config.slamEdgeDamageFactor, Mathf.Clamp01(dist / config.slamRadius));
+                units.Impact(u, Mathf.RoundToInt(config.slamDamage * falloff), vel, Random.insideUnitSphere * 600f);
             }
             ActionImpact?.Invoke(HandAction.Slam, null, hits.Count);
             cameraShake?.Shake(config.slamShake, 0.3f);

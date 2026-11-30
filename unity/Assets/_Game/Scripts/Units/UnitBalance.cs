@@ -32,6 +32,14 @@ namespace TinySiege.Units
         public float climbSec = 1.1f;
         public float climbHopSec = 0.35f;
 
+        [Header("Bị bàn tay hất văng (không chết)")]
+        [Tooltip("Rơi xuống bàn thì nằm choáng chừng này giây rồi đánh tiếp.")]
+        public float stunSec = 0.9f;
+        [Tooltip("Văng khỏi bàn thì biến mất chừng này giây rồi trèo lại mép bàn gần chỗ rơi, giữ nguyên máu.")]
+        public float returnDelaySec = 4f;
+        [Tooltip("Xe công thành nặng: lực hất nhân hệ số này, không văng khỏi bàn.")]
+        [Range(0f, 1f)] public float heavyKnockScale = 0.3f;
+
         [Header("Chết")]
         [Tooltip("Thời gian lính ngã trước khi biến mất.")]
         public float deathDurationSec = 1.1f;

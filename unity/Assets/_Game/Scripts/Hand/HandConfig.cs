@@ -18,6 +18,16 @@ namespace TinySiege.Hand
         public float approachSec = 0.55f;
         public float returnSec = 0.7f;
 
+        [Header("Sát thương của bàn tay (lính 15-60 máu, xe công thành 400-1500)")]
+        [Tooltip("Búng: 0 = không mất máu, chỉ bay đi rồi quay lại với máu cũ.")]
+        public int flickDamage = 0;
+        [Tooltip("Nhón: bóp mất chừng này máu rồi ném (bộ binh/giáo/cung chết, hiệp sĩ khiên sống).")]
+        public int pinchDamage = 30;
+        [Tooltip("Đập: sát thương ở tâm lòng bàn tay.")]
+        public int slamDamage = 150;
+        [Tooltip("Ở rìa vùng đập còn chừng này phần sát thương.")]
+        [Range(0f, 1f)] public float slamEdgeDamageFactor = 0.4f;
+
         [Header("Búng (flick)")]
         public float flickSpeed = 11f;
         public float flickUpSpeed = 6f;

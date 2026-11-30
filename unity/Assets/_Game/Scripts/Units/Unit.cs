@@ -10,10 +10,16 @@ namespace TinySiege.Units
         Marching,
         AtCastle,
         Dying,
-        /// <summary>Pinched by the hand; position driven by HandController.</summary>
+        /// <summary>Pinched by the hand (still alive); position driven by HandController.</summary>
         Held,
-        /// <summary>Flicked/thrown/slammed: ballistic flight, then lies still.</summary>
+        /// <summary>Dead body flying (killed by a slam or squeeze); lies still, then vanishes.</summary>
         Flung,
+        /// <summary>Alive, sent flying by the hand (flick/toss/slam survivor).</summary>
+        Knocked,
+        /// <summary>Alive, landed on the table and dazed for a moment before fighting on.</summary>
+        Stunned,
+        /// <summary>Alive, fell off the table: hidden for a while, then climbs back up with the same HP.</summary>
+        Away,
     }
 
     /// <summary>
@@ -72,13 +78,22 @@ namespace TinySiege.Units
         /// <summary>Point on the table edge (y = 0) where the unit climbs over.</summary>
         public Vector3 ClimbTop { get; set; }
         public Vector3 ClimbOutward { get; set; }
+        public float StunTimer { get; set; }
+        public float AwayTimer { get; set; }
+        /// <summary>Where the unit left the table (to climb back near it).</summary>
+        public Vector3 ExitPoint { get; set; }
+        public bool Hidden { get; private set; }
         /// <summary>Name tag forced visible (e.g. while the hand plays with this unit).</summary>
         public bool NameTagShown { get; private set; }
 
         public bool IsAlive =>
-            (State == UnitState.Marching || State == UnitState.AtCastle || State == UnitState.Climbing) && gameObject.activeSelf;
-        /// <summary>On the table top and fair game for towers and the hand.</summary>
-        public bool IsTargetable => IsAlive && State != UnitState.Climbing && !Frozen;
+            State != UnitState.Dying && State != UnitState.Flung && gameObject.activeSelf;
+        /// <summary>Standing on the table top (fighting or dazed).</summary>
+        public bool IsOnTable => State == UnitState.Marching || State == UnitState.AtCastle || State == UnitState.Stunned;
+        /// <summary>Fair game for towers and the hand.</summary>
+        public bool IsTargetable => (State == UnitState.Marching || State == UnitState.AtCastle) && !Frozen && gameObject.activeSelf;
+        /// <summary>Heavy (siege) units can't be lifted or thrown off the table.</summary>
+        public bool IsHeavy => Type != null && !Type.handCanGrab;
         public Transform Body => body;
         public TextMeshPro Label => label;
 
@@ -105,6 +120,9 @@ namespace TinySiege.Units
             Velocity = Vector3.zero;
             AngularVelocity = Vector3.zero;
             FlungTime = 0f;
+            StunTimer = 0f;
+            AwayTimer = 0f;
+            SetHidden(false);
             if (body != null)
             {
                 body.localPosition = Vector3.zero;
@@ -137,6 +155,15 @@ namespace TinySiege.Units
             RefreshLabel();
         }
 
+        /// <summary>Hide the model, name and HP bar while the unit is off the table (it stays alive).</summary>
+        public void SetHidden(bool hidden)
+        {
+            Hidden = hidden;
+            if (body != null) body.gameObject.SetActive(!hidden);
+            if (hidden && Bar != null) Bar.Hide();
+            RefreshLabel();
+        }
+
         /// <summary>Show the viewer's name on this unit regardless of leadership.</summary>
         public void ShowNameTag(bool show)
         {
@@ -149,7 +176,7 @@ namespace TinySiege.Units
         void RefreshLabel()
         {
             if (label == null) return;
-            bool on = LabelVisible;
+            bool on = LabelVisible && !Hidden;
             label.gameObject.SetActive(on);
             if (on) label.text = DisplayName;
         }

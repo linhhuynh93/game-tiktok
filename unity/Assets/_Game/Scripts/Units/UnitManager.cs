@@ -70,17 +70,7 @@ namespace TinySiege.Units
             unit.SetLeader(!balance.labelLeaderOnly || list.Count == 1);
             if (unit.Label != null) unit.Label.transform.rotation = labelRotation;
 
-            if (climbOutward.HasValue)
-            {
-                var outward = climbOutward.Value.normalized;
-                unit.State = UnitState.Climbing;
-                unit.ClimbTop = position;
-                unit.ClimbOutward = outward;
-                unit.ClimbTime = 0f;
-                unit.transform.SetPositionAndRotation(
-                    position + outward * 0.12f + Vector3.down * balance.climbDepth,
-                    Quaternion.LookRotation(-outward));
-            }
+            if (climbOutward.HasValue) BeginClimb(unit, position, climbOutward.Value);
 
             active.Add(unit);
             aliveCount++;
@@ -105,27 +95,72 @@ namespace TinySiege.Units
         public void Kill(Unit unit, float extraDelay = 0f)
         {
             if (unit == null || !unit.IsAlive) return;
+            if (unit.State == UnitState.Knocked)
+            {
+                // Killed mid-air: keep flying as a body instead of freezing in the air.
+                MarkDead(unit);
+                unit.State = UnitState.Flung;
+                return;
+            }
+            if (unit.State == UnitState.Away)
+            {
+                MarkDead(unit);
+                unit.State = UnitState.Dying;
+                unit.DeathDuration = 0f; // already hidden off the table: just recycle
+                return;
+            }
             MarkDead(unit);
             StartDeath(unit, extraDelay);
         }
 
-        /// <summary>Hand pinches a unit: it stops being a soldier; HandController moves it.</summary>
+        /// <summary>Hand pinches a unit (it stays alive; HandController moves it).</summary>
         public bool Hold(Unit unit)
         {
-            if (unit == null || !unit.IsAlive) return false;
-            MarkDead(unit);
+            // Frozen is fine here: the hand froze it while reaching for it.
+            if (unit == null || !unit.IsOnTable || unit.IsHeavy) return false;
             unit.State = UnitState.Held;
+            unit.Frozen = false;
+            if (unit.Bar != null) unit.Bar.Hide();
             unit.PlayAnim(Unit.AnimFall, 0.08f);
             unit.ShowNameTag(true);
             return true;
         }
 
+        /// <summary>
+        /// A hit from the giant hand: apply damage, then either the body flies off (killed)
+        /// or the unit is knocked away alive and comes back with its remaining HP.
+        /// Heavy siege engines only get shoved a little and never leave the table.
+        /// </summary>
+        public void Impact(Unit unit, int damage, Vector3 velocity, Vector3 spinDeg, bool showName = false)
+        {
+            if (unit == null || !unit.IsAlive) return;
+            if (damage > 0 && unit.Hp - damage <= 0)
+            {
+                unit.Hp = 0;
+                Fling(unit, velocity, spinDeg, showName);
+                return;
+            }
+            unit.Hp -= Mathf.Max(0, damage);
+            if (unit.IsHeavy)
+            {
+                velocity *= balance.heavyKnockScale;
+                spinDeg = Vector3.zero;
+            }
+            unit.State = UnitState.Knocked;
+            unit.Frozen = false;
+            unit.Velocity = velocity;
+            unit.AngularVelocity = spinDeg;
+            unit.FlungTime = 0f;
+            if (unit.Bar != null) unit.Bar.Hide();
+            unit.PlayAnim(Unit.AnimFall, 0.05f);
+            if (showName) unit.ShowNameTag(true);
+        }
+
         /// <summary>Launch a unit (alive or held) into a ballistic flight.</summary>
         public void Fling(Unit unit, Vector3 velocity, Vector3 angularVelocityDeg, bool showName = false)
         {
-            if (unit == null || !unit.gameObject.activeSelf) return;
-            if (unit.IsAlive) MarkDead(unit);
-            else if (unit.State != UnitState.Held) return;
+            if (unit == null || !unit.IsAlive) return;
+            MarkDead(unit);
             unit.State = UnitState.Flung;
             unit.PlayAnim(Unit.AnimFall, 0.05f);
             unit.Frozen = false;
@@ -269,7 +304,7 @@ namespace TinySiege.Units
             for (int i = 0; i < active.Count; i++)
             {
                 var u = active[i];
-                if (!u.IsAlive || u.State == UnitState.Climbing) continue;
+                if (!u.IsOnTable) continue;
                 var d = u.transform.position - point;
                 d.y = 0f;
                 if (d.sqrMagnitude <= r2) result.Add(u);
@@ -329,6 +364,18 @@ namespace TinySiege.Units
                         break;
                     case UnitState.Held:
                         if (u.LabelVisible && u.Label != null) u.Label.transform.rotation = labelRotation;
+                        continue;
+                    case UnitState.Knocked:
+                        if (u.LabelVisible && u.Label != null) u.Label.transform.rotation = labelRotation;
+                        UpdateKnocked(u, dt);
+                        continue;
+                    case UnitState.Stunned:
+                        u.StunTimer -= dt;
+                        if (u.StunTimer <= 0f) Recover(u);
+                        break;
+                    case UnitState.Away:
+                        u.AwayTimer -= dt;
+                        if (u.AwayTimer <= 0f) ReturnToTable(u);
                         continue;
                     case UnitState.Flung:
                         if (u.LabelVisible && u.Label != null) u.Label.transform.rotation = labelRotation;
@@ -400,6 +447,109 @@ namespace TinySiege.Units
             u.State = UnitState.Marching;
         }
 
+        void BeginClimb(Unit u, Vector3 edgeTop, Vector3 outward)
+        {
+            outward.y = 0f;
+            outward.Normalize();
+            u.State = UnitState.Climbing;
+            u.ClimbTop = edgeTop;
+            u.ClimbOutward = outward;
+            u.ClimbTime = 0f;
+            u.transform.SetPositionAndRotation(
+                edgeTop + outward * 0.12f + Vector3.down * balance.climbDepth,
+                Quaternion.LookRotation(-outward));
+        }
+
+        /// <summary>Alive unit flying after a flick/toss/slam.</summary>
+        void UpdateKnocked(Unit u, float dt)
+        {
+            var tr = u.transform;
+            u.FlungTime += dt;
+            var v = u.Velocity;
+            v.y -= balance.flingGravity * dt;
+            var prev = tr.position;
+            var p = prev + v * dt;
+            if (u.IsHeavy)
+            {
+                // Siege engines are shoved, not thrown off: stay on the table.
+                p.x = Mathf.Clamp(p.x, tableArea.xMin + 0.6f, tableArea.xMax - 0.6f);
+                p.z = Mathf.Clamp(p.z, tableArea.yMin + 0.6f, tableArea.yMax - 0.6f);
+            }
+            bool overTable = IsOverTable(p);
+            if (overTable && p.y <= 0f && prev.y >= -0.05f)
+            {
+                p.y = 0f;
+                if (v.y < 0f)
+                {
+                    v.y = -v.y * balance.flingBounce;
+                    v.x *= balance.flingFriction;
+                    v.z *= balance.flingFriction;
+                    u.AngularVelocity *= balance.flingFriction;
+                }
+            }
+            tr.position = p;
+            u.Velocity = v;
+            tr.rotation = Quaternion.Euler(u.AngularVelocity * dt) * tr.rotation;
+
+            if (!overTable && p.y < -1.5f)
+            {
+                // Fell off the table: vanish for a while, then climb back near where it fell.
+                u.ExitPoint = p;
+                u.AwayTimer = balance.returnDelaySec;
+                u.State = UnitState.Away;
+                u.SetHidden(true);
+                return;
+            }
+            if (overTable && p.y <= 0.001f && v.sqrMagnitude < 0.3f)
+            {
+                // Landed: stand upright (keep heading) and lie dazed for a moment.
+                var fwd = tr.forward;
+                fwd.y = 0f;
+                tr.rotation = Quaternion.LookRotation(fwd.sqrMagnitude > 0.001f ? fwd : Vector3.forward);
+                u.State = UnitState.Stunned;
+                u.StunTimer = balance.stunSec;
+                u.PlayAnim(Unit.AnimDie, 0.1f);
+            }
+            else if (u.FlungTime > balance.flingMaxSec)
+            {
+                Recover(u);
+            }
+        }
+
+        /// <summary>Back on its feet: head for the castle again.</summary>
+        void Recover(Unit u)
+        {
+            if (!u.IsLeader) u.ShowNameTag(false);
+            var p = u.transform.position;
+            p.y = 0f;
+            u.transform.position = p;
+            u.Target = PickCastleSlot(p, u.Type);
+            u.State = UnitState.Marching;
+            if (u.Hp < u.MaxHp) ShowHealth(u);
+        }
+
+        /// <summary>Climb back up the table edge nearest to where the unit fell off.</summary>
+        void ReturnToTable(Unit u)
+        {
+            var e = u.ExitPoint;
+            float x = Mathf.Clamp(e.x, tableArea.xMin + 0.3f, tableArea.xMax - 0.3f);
+            float z = Mathf.Clamp(e.z, tableArea.yMin + 0.3f, tableArea.yMax - 0.3f);
+            // Snap to the closest edge.
+            float dl = x - tableArea.xMin, dr = tableArea.xMax - x, db = z - tableArea.yMin, df = tableArea.yMax - z;
+            float m = Mathf.Min(Mathf.Min(dl, dr), Mathf.Min(db, df));
+            Vector3 top, outward;
+            if (m == dl) { top = new Vector3(tableArea.xMin, 0f, z); outward = Vector3.left; }
+            else if (m == dr) { top = new Vector3(tableArea.xMax, 0f, z); outward = Vector3.right; }
+            else if (m == db) { top = new Vector3(x, 0f, tableArea.yMin); outward = Vector3.back; }
+            else { top = new Vector3(x, 0f, tableArea.yMax); outward = Vector3.forward; }
+
+            u.SetHidden(false);
+            if (!u.IsLeader) u.ShowNameTag(false);
+            if (u.Body != null) { u.Body.localPosition = Vector3.zero; u.Body.localRotation = Quaternion.identity; }
+            BeginClimb(u, top, outward);
+            u.PlayAnim(Unit.AnimWalk, 0.05f);
+        }
+
         void Attack(Unit u, float dt)
         {
             if (Celebrating) return;
@@ -429,6 +579,7 @@ namespace TinySiege.Units
         {
             if (!u.HasAnimator) return;
             int state;
+            if (u.State == UnitState.Stunned) return;                // keeps the knocked-down pose
             if (u.State == UnitState.Climbing) state = Unit.AnimWalk; // legs pedal while climbing
             else if (u.Frozen) state = Unit.AnimIdle;
             else if (u.State == UnitState.Marching) state = Unit.AnimWalk;
@@ -451,6 +602,12 @@ namespace TinySiege.Units
                 lp.y = wheeled
                     ? Mathf.Abs(Mathf.Sin(t * 22f + u.BobPhase)) * 0.012f // rumble over the wood grain
                     : Mathf.Abs(Mathf.Sin(t * 14f + u.BobPhase)) * 0.05f;
+            }
+            else if (u.State == UnitState.Stunned)
+            {
+                // Dazed: rattle in place.
+                lp.x = Mathf.Sin(t * 40f + u.BobPhase) * 0.02f;
+                rot = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 25f) * 4f);
             }
             else if (Celebrating)
             {
