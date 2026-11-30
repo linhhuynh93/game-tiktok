@@ -1,0 +1,11 @@
+{
+  "id": "flick_big_gifter",
+  "trigger": { "event": "gift", "minCoins": 100 },
+  "target": "event_user_unit",
+  "action": "flick",
+  "lines": ["may_ha_buoi_01", "may_ha_buoi_02"],
+  "vfx": "dust_poof",
+  "cooldownSec": 8,
+  "weight": 1.0,
+  "priority": 5
+}

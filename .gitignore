@@ -1,13 +1,57 @@
-dist/
-*.tsbuildinfo
-.logs/
-.pids/
-node_modules/
+# --- OS / editor ---
 .DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.cursor/
+*.swp
+
+# --- Secrets ---
 .env
 .env.*
 !.env.example
 *.pem
 *.key
-.cursor/
-tools/castle-war-mcp/runtime/
+
+# --- Logs / runtime ---
+.logs/
+.pids/
+*.log
+
+# --- Node (bridge) ---
+node_modules/
+dist/
+
+# --- Blender ---
+*.blend1
+*.blend2
+
+# --- Unity (unity/) ---
+unity/[Ll]ibrary/
+unity/[Tt]emp/
+unity/[Oo]bj/
+unity/[Bb]uild/
+unity/[Bb]uilds/
+unity/[Ll]ogs/
+unity/[Uu]ser[Ss]ettings/
+unity/[Mm]emoryCaptures/
+unity/[Rr]ecordings/
+unity/.vs/
+unity/.vscode/
+unity/*.csproj
+unity/*.sln
+unity/*.slnx
+unity/*.unityproj
+unity/*.pidb
+unity/*.booproj
+unity/*.svd
+unity/*.pdb
+unity/*.mdb
+unity/*.opendb
+unity/*.VC.db
+unity/*.apk
+unity/*.aab
+unity/*.app
+unity/crashlytics-build.properties
+unity/Assets/StreamingAssets/aa/
+unity/Assets/AddressableAssetsData/*/*.bin*
