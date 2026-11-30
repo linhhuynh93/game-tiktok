@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b99c1cc4ad9a341b68622d8629415712, type: 3}
+  m_Name: UnitBalance
+  m_EditorClassIdentifier: Assembly-CSharp::TinySiege.Units.UnitBalance
+  maxUnitsAlive: 300
+  maxSpawnsPerFrame: 6
+  maxQueuedSpawns: 600
+  joinKeywords:
+  - join
+  - "v\xE0o"
+  - vao
+  - "z\xF4"
+  - zo
+  anyCommentSpawns: 0
+  roomJoinSpawns: 0
+  giftBaseUnits: 2
+  giftUnitsPerCoin: 0.5
+  giftMaxUnits: 40
+  followUnits: 1
+  shareUnits: 0
+  moveSpeed: 1.2
+  moveSpeedJitter: 0.25
+  stopRadius: 1.9
+  stopRadiusJitter: 0.35
+  turnSpeedDeg: 540
+  labelLeaderOnly: 1
+  labelHeight: 0.75
+  labelFontSize: 2.6
