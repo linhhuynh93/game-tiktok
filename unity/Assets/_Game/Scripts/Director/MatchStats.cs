@@ -1,0 +1,66 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace TinySiege.Director
+{
+    /// <summary>Per-viewer numbers for one match (MVP board, fun titles).</summary>
+    public class MatchStats
+    {
+        public class Entry
+        {
+            public string userId;
+            public string name;
+            public int damage;
+            public int unitsSpawned;
+            public int unitsLost;
+        }
+
+        readonly Dictionary<string, Entry> entries = new();
+
+        public int TotalDamage { get; private set; }
+        public int TotalSpawned { get; private set; }
+        public int TotalLost { get; private set; }
+        public int ViewerCount => entries.Count;
+
+        Entry Get(string userId, string name)
+        {
+            if (!entries.TryGetValue(userId, out var e))
+                entries[userId] = e = new Entry { userId = userId, name = name };
+            else if (!string.IsNullOrEmpty(name)) e.name = name;
+            return e;
+        }
+
+        public void AddDamage(string userId, string name, int amount)
+        {
+            Get(userId, name).damage += amount;
+            TotalDamage += amount;
+        }
+
+        public void AddSpawn(string userId, string name)
+        {
+            Get(userId, name).unitsSpawned++;
+            TotalSpawned++;
+        }
+
+        public void AddLoss(string userId, string name)
+        {
+            Get(userId, name).unitsLost++;
+            TotalLost++;
+        }
+
+        public IReadOnlyList<Entry> TopDamage(int n) =>
+            entries.Values.Where(e => e.damage > 0).OrderByDescending(e => e.damage).Take(n).ToList();
+
+        public Entry MostLost() =>
+            entries.Values.Where(e => e.unitsLost > 0).OrderByDescending(e => e.unitsLost).FirstOrDefault();
+
+        public Entry MostSpawned() =>
+            entries.Values.Where(e => e.unitsSpawned > 0).OrderByDescending(e => e.unitsSpawned).FirstOrDefault();
+
+        public void Clear()
+        {
+            entries.Clear();
+            TotalDamage = TotalSpawned = TotalLost = 0;
+        }
+    }
+}

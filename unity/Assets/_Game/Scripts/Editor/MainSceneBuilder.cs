@@ -43,20 +43,23 @@ namespace TinySiege.EditorTools
 
             var mats = new Materials();
             string balancePath = $"{ConfigDir}/UnitBalance.asset";
+            string matchPath = $"{ConfigDir}/MatchConfig.asset";
             LoadOrCreate<UnitBalance>(balancePath);
+            LoadOrCreate<MatchConfig>(matchPath);
             string unitPrefabPath = BuildUnitPrefab(mats);
             AssetDatabase.SaveAssets();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             // NewScene unloads unused assets, so load references only after it.
             var balance = AssetDatabase.LoadAssetAtPath<UnitBalance>(balancePath);
+            var matchConfig = AssetDatabase.LoadAssetAtPath<MatchConfig>(matchPath);
             var unitPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(unitPrefabPath).GetComponent<Unit>();
             mats = new Materials();
 
             var cam = BuildCamera();
             BuildLight();
             BuildTable(mats);
-            var castle = BuildCastle(mats);
+            var castle = BuildCastle(mats, out var archerPoints);
             var portalA = BuildPortal("Portal_TopLeft", new Vector3(-3.2f, 0.01f, 6.2f), mats);
             var portalB = BuildPortal("Portal_BottomRight", new Vector3(3.3f, 0.01f, -2.6f), mats);
 
@@ -79,8 +82,22 @@ namespace TinySiege.EditorTools
             list.GetArrayElementAtIndex(1).objectReferenceValue = portalB;
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            var arrows = new GameObject("Arrows").AddComponent<ArrowSystem>();
+            Wire(arrows, ("units", manager), ("arrowMaterial", mats.WoodDark));
+            foreach (var point in archerPoints)
+            {
+                var archer = point.gameObject.AddComponent<TowerArcher>();
+                Wire(archer, ("castle", castle), ("units", manager), ("arrows", arrows), ("config", matchConfig));
+            }
+
+            var match = systems.AddComponent<MatchDirector>();
+            Wire(match, ("config", matchConfig), ("castle", castle), ("units", manager), ("spawner", spawner), ("arrows", arrows));
+
+            var matchHud = systems.AddComponent<MatchHud>();
+            Wire(matchHud, ("match", match));
+
             var hud = systems.AddComponent<DebugHud>();
-            Wire(hud, ("bridge", bridge), ("units", manager), ("spawner", spawner));
+            Wire(hud, ("bridge", bridge), ("units", manager), ("spawner", spawner), ("match", match));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuild(ScenePath);
@@ -141,11 +158,14 @@ namespace TinySiege.EditorTools
             floor.isStatic = true;
         }
 
-        static CastleController BuildCastle(Materials m)
+        static CastleController BuildCastle(Materials m, out Transform[] archerPoints)
         {
             var root = new GameObject("Castle");
             root.transform.position = CastlePos;
-            var t = root.transform;
+            // Meshes live under Visual so the castle can shake/collapse without moving the root.
+            var t = new GameObject("Visual").transform;
+            t.SetParent(root.transform, false);
+            archerPoints = new Transform[4];
 
             Make("Base", PrimitiveType.Cylinder, t, new Vector3(0f, 0.06f, 0f), new Vector3(2.6f, 0.06f, 2.6f), m.StoneDark);
             // Curtain walls (square 2 x 2).
@@ -160,6 +180,10 @@ namespace TinySiege.EditorTools
                 float x = (i % 2 == 0) ? -1f : 1f, z = (i < 2) ? -1f : 1f;
                 Make($"Tower_{i}", PrimitiveType.Cylinder, t, new Vector3(x, 0.55f, z), new Vector3(0.42f, 0.55f, 0.42f), m.Stone);
                 Make($"TowerRoof_{i}", PrimitiveType.Cylinder, t, new Vector3(x, 1.16f, z), new Vector3(0.5f, 0.06f, 0.5f), m.Roof);
+                var archer = new GameObject($"Archer_{i}").transform;
+                archer.SetParent(t, false);
+                archer.localPosition = new Vector3(x, 1.3f, z);
+                archerPoints[i] = archer;
             }
             // Keep + flag.
             Make("Keep", PrimitiveType.Cube, t, new Vector3(0f, 0.75f, 0.15f), new Vector3(0.9f, 1.5f, 0.9f), m.Stone);
@@ -167,7 +191,9 @@ namespace TinySiege.EditorTools
             Make("FlagPole", PrimitiveType.Cylinder, t, new Vector3(0f, 1.95f, 0.15f), new Vector3(0.03f, 0.4f, 0.03f), m.WoodDark);
             Make("Flag", PrimitiveType.Cube, t, new Vector3(0.18f, 2.2f, 0.15f), new Vector3(0.34f, 0.2f, 0.02f), m.Flag);
 
-            return root.AddComponent<CastleController>();
+            var castle = root.AddComponent<CastleController>();
+            Wire(castle, ("visual", t));
+            return castle;
         }
 
         static SpawnPortal BuildPortal(string name, Vector3 pos, Materials m)

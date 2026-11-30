@@ -27,6 +27,12 @@ namespace TinySiege.Units
         public int Queued => queue.Count;
         public int Dropped { get; private set; }
 
+        /// <summary>While paused, requests are still queued (viewers joining during the
+        /// results screen get into the next match) but nobody is spawned.</summary>
+        public bool Paused { get; set; }
+
+        public void ClearQueue() => queue.Clear();
+
         /// <summary>Raised for every accepted gift: (event, units granted). UI banner hooks here later.</summary>
         public event System.Action<BridgeEvent, int> GiftSpawned;
 
@@ -103,6 +109,7 @@ namespace TinySiege.Units
 
         void Update()
         {
+            if (Paused) return;
             int budget = units.Balance.maxSpawnsPerFrame;
             while (budget-- > 0 && queue.Count > 0 && units.HasRoom)
             {

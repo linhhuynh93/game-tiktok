@@ -37,8 +37,16 @@ namespace TinySiege.Units
         public float moveSpeedJitter = 0.25f;
         [Tooltip("Lính dừng cách tâm lâu đài khoảng này (+ ngẫu nhiên).")]
         public float stopRadius = 1.9f;
-        public float stopRadiusJitter = 0.35f;
+        public float stopRadiusJitter = 0.8f;
         public float turnSpeedDeg = 540f;
+
+        [Header("Chiến đấu")]
+        public int unitHp = 1;
+        [Tooltip("Sát thương mỗi nhát vào lâu đài.")]
+        public int attackDamage = 1;
+        public float attackIntervalSec = 1.5f;
+        [Tooltip("Thời gian lính ngã trước khi biến mất.")]
+        public float deathDurationSec = 0.6f;
 
         [Header("Hiển thị")]
         [Tooltip("Chỉ hiện tên trên 1 lính 'đội trưởng' mỗi người xem (đỡ rối + nhẹ hơn).")]

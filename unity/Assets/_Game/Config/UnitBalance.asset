@@ -31,8 +31,12 @@ MonoBehaviour:
   moveSpeed: 1.2
   moveSpeedJitter: 0.25
   stopRadius: 1.9
-  stopRadiusJitter: 0.35
+  stopRadiusJitter: 0.8
   turnSpeedDeg: 540
+  unitHp: 1
+  attackDamage: 1
+  attackIntervalSec: 1.5
+  deathDurationSec: 0.6
   labelLeaderOnly: 1
   labelHeight: 0.75
   labelFontSize: 2.6
