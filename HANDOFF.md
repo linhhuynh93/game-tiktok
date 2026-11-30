@@ -111,8 +111,8 @@ Phím test (DebugHud, F1 ẩn): `1` join, `2` 20 tim, `3` follow, `4` share, `5`
 
 **Đã có:**
 - Bridge Node (`bridge/`): TikTok (tiktok-live-connector 2.5.0 ghim) + giả lập, lọc từ tục, inject từ Unity.
-- Bố cục (duyệt với người dùng): bàn 1.4×2.2 m (x -7..7, z -9..13), camera cao/lùi (0,13,-16) nhìn (0,0,4),
-  lâu đài Kenney ở giữa, thấp (z -4.8), cổng quay lên trên. Nền phòng HDRI Poly Haven, bàn gỗ óc chó PBR, hậu kỳ URP.
+- Bố cục (duyệt với người dùng): bàn 1.4×2.2 m (x -7..7, z -9..13), camera cao/lùi, mép bàn gần nằm ngay dưới khung,
+  lâu đài Kenney ở giữa, sát đáy (z -5.4), cổng quay lên trên; camera (0,13,-15) nhìn (0,0,6). Nền phòng HDRI Poly Haven, bàn gỗ óc chó PBR, hậu kỳ URP.
 - Lính trèo từ gầm bàn lên mép xa + 2 mép bên; xe công thành ra từ cổng xoáy giữa phía trên (z 10.8).
 - 7 loại lính (`Config/Units/*.asset`) + luật tương tác → lính (`Config/ArmyRules.asset`):
   join → Bộ binh (20 máu) · mỗi 20 tim → Lính giáo (15) · follow → Hiệp sĩ khiên (60) · share → 3 Cung thủ (15) ·
@@ -128,6 +128,12 @@ Phím test (DebugHud, F1 ẩn): `1` join, `2` 20 tim, `3` follow, `4` share, `5`
 **MCP Unity:** server MCP for Unity chạy ở `http://127.0.0.1:8080/mcp` (tên trong cấu hình: `UnityMCP`).
 Phải mở Unity + bật server TRƯỚC khi mở phiên Claude Code thì công cụ mới có. Có MCP thì Claude tự dựng scene,
 Play, đọc Console, chụp Game view để tự kiểm tra – không cần người dùng chụp ảnh.
+
+**Tự kiểm tra không cần MCP:** `Scripts/Editor/EditorAutomation.cs` nhận lệnh qua file (Unity chỉ cần đang mở,
+không cần được chọn). Từ terminal:
+`tools/unity-cmd.sh "stop" "refresh" "build" "play" "wait 4" "hand demo off" "match skip" "wait 10" "screenshot /đường/dẫn.png" "status" "errors"`
+Lệnh: refresh, build, play, stop, wait <giây>, screenshot <png>, hand flick|pinch|slam|demo on|demo off,
+match skip|chatwin|streamerwin, status, errors. Bắn sự kiện thử: `node bridge/src/tail.js --inject '<json>'`.
 
 ---
 

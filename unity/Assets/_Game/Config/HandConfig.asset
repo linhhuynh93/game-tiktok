@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: HandConfig
   m_EditorClassIdentifier: Assembly-CSharp::TinySiege.Hand.HandConfig
   handScale: 1.25
-  shoulderPosition: {x: 8, y: 12, z: -16}
+  shoulderPosition: {x: 5.5, y: 5, z: -14}
   restPosition: {x: 4.3, y: 3, z: -4.8}
   restPitchDeg: 18
   idleBobAmount: 0.06

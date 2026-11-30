@@ -1,0 +1,236 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using TinySiege.Castle;
+using TinySiege.Director;
+using TinySiege.Hand;
+using TinySiege.Units;
+using UnityEditor;
+using UnityEngine;
+
+namespace TinySiege.EditorTools
+{
+    /// <summary>
+    /// File-based remote control of the Editor, so an external tool (e.g. a coding agent
+    /// without an MCP connection) can build, play, screenshot and read errors.
+    ///
+    /// Protocol (folder unity/Temp/EditorAutomation/, git-ignored):
+    ///   write  command.txt  – one command per line (see Run below), processed then deleted
+    ///   read   result.txt   – "done <id>" + output, written when all lines finished
+    /// Commands: refresh | build | play | stop | wait &lt;sec&gt; | screenshot &lt;path&gt; |
+    ///           hand flick|pinch|slam|demo on|demo off | match skip|chatwin|streamerwin | status | errors
+    /// </summary>
+    [InitializeOnLoad]
+    public static class EditorAutomation
+    {
+        static readonly string Dir = Path.GetFullPath(Path.Combine(Application.dataPath, "../Temp/EditorAutomation"));
+        static string CommandFile => Path.Combine(Dir, "command.txt");
+        static string ResultFile => Path.Combine(Dir, "result.txt");
+
+        // Pending work survives domain reloads (refresh/build/play) via SessionState.
+        const string QueueKey = "TinySiege.Automation.Queue";
+        const string OutKey = "TinySiege.Automation.Out";
+        const string IdKey = "TinySiege.Automation.Id";
+        const string WaitKey = "TinySiege.Automation.WaitUntil";
+
+        static double nextPoll;
+        static readonly List<string> logBuffer = new();
+
+        static EditorAutomation()
+        {
+            Directory.CreateDirectory(Dir);
+            EditorApplication.update += Tick;
+            Application.logMessageReceived += OnLog;
+        }
+
+        static void OnLog(string msg, string stack, LogType type)
+        {
+            if (type == LogType.Log) return;
+            if (msg.Contains("NoSubscription") || msg.Contains("Curl error")) return; // Unity cloud noise
+            lock (logBuffer)
+            {
+                logBuffer.Add($"[{type}] {msg}" + (type == LogType.Exception ? "\n" + FirstLines(stack, 4) : ""));
+                if (logBuffer.Count > 200) logBuffer.RemoveAt(0);
+            }
+        }
+
+        static string FirstLines(string s, int n)
+        {
+            var lines = (s ?? "").Split('\n');
+            return string.Join("\n", lines, 0, Math.Min(n, lines.Length));
+        }
+
+        static void Tick()
+        {
+            if (EditorApplication.timeSinceStartup < nextPoll) return;
+            nextPoll = EditorApplication.timeSinceStartup + 0.25;
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating) return;
+
+            // New command file → enqueue.
+            if (File.Exists(CommandFile) && string.IsNullOrEmpty(SessionState.GetString(QueueKey, "")))
+            {
+                string text;
+                try { text = File.ReadAllText(CommandFile); File.Delete(CommandFile); }
+                catch (IOException) { return; }
+                if (File.Exists(ResultFile)) File.Delete(ResultFile);
+                SessionState.SetString(QueueKey, text.Replace("\r", "").Trim());
+                SessionState.SetString(OutKey, "");
+                SessionState.SetInt(IdKey, SessionState.GetInt(IdKey, 0) + 1);
+                lock (logBuffer) logBuffer.Clear();
+            }
+            RunQueue();
+        }
+
+        static void RunQueue()
+        {
+            string queue = SessionState.GetString(QueueKey, "");
+            if (string.IsNullOrEmpty(queue)) return;
+
+            // A "wait" in progress?
+            if (double.TryParse(SessionState.GetString(WaitKey, ""), out double until) &&
+                EditorApplication.timeSinceStartup < until) return;
+            SessionState.EraseString(WaitKey);
+
+            // Don't run the next step while entering/leaving play mode.
+            if (EditorApplication.isPlayingOrWillChangePlaymode != EditorApplication.isPlaying) return;
+
+            int nl = queue.IndexOf('\n');
+            string line = (nl < 0 ? queue : queue.Substring(0, nl)).Trim();
+            string rest = nl < 0 ? "" : queue.Substring(nl + 1);
+            SessionState.SetString(QueueKey, rest); // pop first: a step may trigger a domain reload
+
+            string output;
+            try { output = Run(line); }
+            catch (Exception e) { output = $"ERROR {e.GetType().Name}: {e.Message}"; }
+            Append($"> {line}\n{output}");
+
+            if (string.IsNullOrEmpty(rest.Trim())) Finish();
+        }
+
+        static void Append(string s) => SessionState.SetString(OutKey, SessionState.GetString(OutKey, "") + s + "\n");
+
+        static void Finish()
+        {
+            SessionState.EraseString(QueueKey);
+            var sb = new StringBuilder();
+            sb.AppendLine($"done {SessionState.GetInt(IdKey, 0)}");
+            sb.Append(SessionState.GetString(OutKey, ""));
+            File.WriteAllText(ResultFile, sb.ToString());
+        }
+
+        static string Run(string line)
+        {
+            if (string.IsNullOrEmpty(line) || line.StartsWith("#")) return "";
+            var parts = line.Split(new[] { ' ' }, 2, StringSplitOptions.RemoveEmptyEntries);
+            string cmd = parts[0].ToLowerInvariant();
+            string arg = parts.Length > 1 ? parts[1].Trim() : "";
+
+            switch (cmd)
+            {
+                case "refresh":
+                    AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                    return "refreshed";
+                case "build":
+                    if (EditorApplication.isPlaying) return "ERROR stop play mode first";
+                    MainSceneBuilder.BuildUnattended();
+                    return "built";
+                case "play":
+                    EditorApplication.isPlaying = true;
+                    return "entering play mode";
+                case "stop":
+                    EditorApplication.isPlaying = false;
+                    return "leaving play mode";
+                case "wait":
+                    double sec = double.TryParse(arg, out var s) ? s : 1.0;
+                    SessionState.SetString(WaitKey, (EditorApplication.timeSinceStartup + sec).ToString("R"));
+                    return $"waiting {sec}s";
+                case "screenshot":
+                    return Screenshot(string.IsNullOrEmpty(arg) ? Path.Combine(Dir, "shot.png") : arg);
+                case "hand":
+                    return Hand(arg);
+                case "match":
+                    return Match(arg);
+                case "status":
+                    return Status();
+                case "errors":
+                    lock (logBuffer) return logBuffer.Count == 0 ? "(no warnings/errors)" : string.Join("\n", logBuffer);
+                default:
+                    return $"ERROR unknown command '{cmd}'";
+            }
+        }
+
+        static string Screenshot(string path)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            if (EditorApplication.isPlaying)
+            {
+                // Includes the IMGUI HUD; written at the end of the frame.
+                ScreenCapture.CaptureScreenshot(path);
+                return $"screenshot (game view) → {path}";
+            }
+            var cam = Camera.main;
+            if (cam == null) return "ERROR no main camera";
+            var rt = new RenderTexture(1080, 1920, 24);
+            var prev = cam.targetTexture;
+            cam.targetTexture = rt;
+            cam.Render();
+            cam.targetTexture = prev;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = null;
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(tex);
+            rt.Release();
+            UnityEngine.Object.DestroyImmediate(rt);
+            return $"screenshot (camera render, no HUD) → {path}";
+        }
+
+        static string Hand(string action)
+        {
+            if (!EditorApplication.isPlaying) return "ERROR not playing";
+            var hand = UnityEngine.Object.FindAnyObjectByType<HandController>();
+            if (hand == null) return "ERROR no HandController";
+            if (action == "demo on" || action == "demo off")
+            {
+                hand.AutoDemoEnabled = action == "demo on";
+                return $"auto demo {(hand.AutoDemoEnabled ? "on" : "off")}";
+            }
+            var a = action switch { "pinch" => HandAction.Pinch, "slam" => HandAction.Slam, _ => HandAction.Flick };
+            return hand.Perform(a) ? $"hand {a} started" : $"hand {a} refused (busy or no target)";
+        }
+
+        static string Match(string what)
+        {
+            if (!EditorApplication.isPlaying) return "ERROR not playing";
+            var m = UnityEngine.Object.FindAnyObjectByType<MatchDirector>();
+            if (m == null) return "ERROR no MatchDirector";
+            switch (what)
+            {
+                case "skip": m.SkipPhase(); return "phase skipped";
+                case "chatwin": m.ForceEnd(MatchResult.ChatWin); return "chat wins";
+                case "streamerwin": m.ForceEnd(MatchResult.StreamerWin); return "streamer wins";
+                default: return $"ERROR unknown match action '{what}'";
+            }
+        }
+
+        static string Status()
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine($"playing={EditorApplication.isPlaying} compiling={EditorApplication.isCompiling}");
+            sb.AppendLine($"scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().path}");
+            if (!EditorApplication.isPlaying) return sb.ToString().TrimEnd();
+            sb.AppendLine($"fps≈{1f / Mathf.Max(Time.smoothDeltaTime, 0.0001f):0}");
+            var units = UnityEngine.Object.FindAnyObjectByType<UnitManager>();
+            if (units != null) sb.AppendLine($"units alive={units.ActiveCount}");
+            var m = UnityEngine.Object.FindAnyObjectByType<MatchDirector>();
+            if (m != null)
+                sb.AppendLine($"match={m.State} wave={m.Wave}/{m.WaveCount} timeLeft={m.TimeLeft:0} castle={m.Castle.Hp}/{m.Castle.MaxHp}");
+            var hand = UnityEngine.Object.FindAnyObjectByType<HandController>();
+            if (hand != null) sb.AppendLine($"hand busy={hand.Busy} action={hand.CurrentAction}");
+            return sb.ToString().TrimEnd();
+        }
+    }
+}

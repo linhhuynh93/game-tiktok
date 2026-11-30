@@ -26,6 +26,8 @@ namespace TinySiege.Hand
         [SerializeField] CameraShake cameraShake;
 
         public bool Busy { get; private set; }
+        /// <summary>Runtime switch for the random demo (initialised from HandConfig.autoDemo).</summary>
+        public bool AutoDemoEnabled { get; set; }
         public HandAction? CurrentAction { get; private set; }
 
         /// <summary>Action begins (target may be null for slam).</summary>
@@ -61,6 +63,7 @@ namespace TinySiege.Hand
             transform.localScale = Vector3.one * config.handScale;
             transform.SetPositionAndRotation(config.restPosition, RestRotation);
             rig.Apply(HandPose.Relaxed);
+            AutoDemoEnabled = config.autoDemo;
             ResetAutoTimer();
         }
 
@@ -147,12 +150,30 @@ namespace TinySiege.Hand
 
         void LateUpdate()
         {
+            AimForearm();
             if (held == null) return;
             // Dangle from the pinch by the head.
             var pinch = rig.WorldPoint(HandPoint.Pinch);
             held.transform.position = pinch + Vector3.down * 0.55f; // head height of a 0.7 soldier
             float swing = Mathf.Sin(Time.time * 11f) * 12f;
             held.transform.rotation = Quaternion.Euler(swing, held.transform.eulerAngles.y, swing * 0.5f);
+        }
+
+        Transform forearm;
+
+        /// <summary>The forearm pivots at the wrist and always runs back toward the virtual shoulder
+        /// (behind-right of the camera), so the arm enters from the bottom-right like a real arm
+        /// reaching over the table — even when the hand pitches down to pinch or slam.</summary>
+        void AimForearm()
+        {
+            if (forearm == null)
+            {
+                forearm = transform.Find("Forearm");
+                if (forearm == null) return;
+            }
+            var toShoulder = config.shoulderPosition - forearm.position;
+            if (toShoulder.sqrMagnitude > 0.01f)
+                forearm.rotation = Quaternion.LookRotation(toShoulder.normalized, Vector3.up);
         }
 
         void IdleBob()
@@ -168,7 +189,7 @@ namespace TinySiege.Hand
 
         void AutoDemo()
         {
-            if (!config.autoDemo || Busy || match == null || match.State != MatchState.Playing) return;
+            if (!AutoDemoEnabled || Busy || match == null || match.State != MatchState.Playing) return;
             autoTimer -= Time.deltaTime;
             if (autoTimer > 0f) return;
             ResetAutoTimer();

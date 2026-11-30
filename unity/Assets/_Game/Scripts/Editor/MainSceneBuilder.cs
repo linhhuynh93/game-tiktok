@@ -36,7 +36,7 @@ namespace TinySiege.EditorTools
         // Castle sits centred horizontally in the lower half of the screen (near the hand);
         // its gate (built on local -Z) faces the far edge where attackers climb in.
         // Low in the frame (near edge of the view is z ≈ -9.7) so the battlefield in front of it is long.
-        static readonly Vector3 CastlePos = new(0f, 0f, -4.8f);
+        static readonly Vector3 CastlePos = new(0f, 0f, -5.4f);
         // Table top 1.4 m x 2.2 m (14 x 22 units): x -7..7, z -9..13.
         static readonly Rect TableArea = new(-7f, -9f, 14f, 22f);
         static readonly Quaternion CastleRot = Quaternion.Euler(0f, 180f, 0f);
@@ -45,6 +45,13 @@ namespace TinySiege.EditorTools
         public static void Build()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            BuildUnattended();
+        }
+
+        /// <summary>Build without the save-changes dialog (the scene is generated anyway).
+        /// Used by EditorAutomation.</summary>
+        public static void BuildUnattended()
+        {
 
             EnsureTmpEssentials();
             EnsureArtImported();
@@ -156,8 +163,8 @@ namespace TinySiege.EditorTools
             // Eye of a person standing at the near end of the table, looking down at it.
             // High and back like someone standing at the end of a long table: the whole
             // tabletop reads as a trapezoid with the room behind it (as in the reference video).
-            go.transform.position = new Vector3(0f, 13f, -16f);
-            go.transform.LookAt(new Vector3(0f, 0f, 4f));
+            go.transform.position = new Vector3(0f, 13f, -15f);
+            go.transform.LookAt(new Vector3(0f, 0f, 6f)); // near table edge (z -9) just below the frame
             cam.fieldOfView = 62f;
             cam.nearClipPlane = 0.1f;
             cam.farClipPlane = 300f;
@@ -223,7 +230,10 @@ namespace TinySiege.EditorTools
             // Forearm goes back (-Z) and off the right edge of the screen.
             var forearm = Bone("Forearm", root, Vector3.zero);
             forearm.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            Segment(forearm, 10f, 0.34f, skin);
+            // A plain cylinder (a stretched capsule tapers into a cone); long enough to always leave the
+            // frame. HandController aims it at the virtual shoulder every frame.
+            var arm = Make("Mesh", PrimitiveType.Cylinder, forearm, new Vector3(0f, 0f, 20f), new Vector3(0.7f, 20f, 0.66f), skin);
+            arm.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             Make("Wrist", PrimitiveType.Sphere, root, new Vector3(0f, 0f, 0.02f), new Vector3(0.7f, 0.5f, 0.62f), skin);
 
             // Palm: two overlapping flattened spheres (heel + knuckle line).
