@@ -1,0 +1,18 @@
+{
+  "id": "like_storm",
+  "trigger": {
+    "event": "like",
+    "minCount": 15
+  },
+  "target": "none",
+  "action": "wave",
+  "lines": [
+    "tim_01",
+    "tim_02"
+  ],
+  "vfx": "sparkle",
+  "cooldownSec": 25,
+  "weight": 1.0,
+  "priority": 1,
+  "waitSec": 4
+}

@@ -1,0 +1,19 @@
+{
+  "id": "ram_gift_slam",
+  "trigger": {
+    "event": "gift",
+    "minCoins": 100,
+    "maxCoins": 999
+  },
+  "target": "event_user_unit",
+  "action": "slam",
+  "lines": [
+    "ram_01",
+    "ram_02"
+  ],
+  "vfx": "dust_poof",
+  "cooldownSec": 8,
+  "weight": 1.0,
+  "priority": 7,
+  "waitSec": 15
+}

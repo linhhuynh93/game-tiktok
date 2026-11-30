@@ -29,6 +29,10 @@ namespace TinySiege.Hand
         public float restPitchDeg = 18f;
         public float idleBobAmount = 0.06f;
 
+        [Header("Cử chỉ (chỉ tay, vẫy, ngón cái) – tay đưa lên trước camera")]
+        public Vector3 presentPosition = new(2.2f, 5f, -8f);
+        public float gestureHoldSec = 1.4f;
+
         [Header("Tốc độ chung")]
         public float approachSec = 0.55f;
         public float returnSec = 0.7f;

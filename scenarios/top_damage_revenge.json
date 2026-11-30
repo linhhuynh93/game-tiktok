@@ -1,0 +1,18 @@
+{
+  "id": "top_damage_revenge",
+  "trigger": {
+    "event": "idle",
+    "seconds": 10
+  },
+  "target": "top_damage_user",
+  "action": "pinch",
+  "lines": [
+    "mvp_01",
+    "mvp_02"
+  ],
+  "vfx": "dust_poof",
+  "cooldownSec": 25,
+  "weight": 1.0,
+  "priority": 2,
+  "waitSec": 3
+}

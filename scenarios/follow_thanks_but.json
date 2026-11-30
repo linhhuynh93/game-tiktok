@@ -1,0 +1,17 @@
+{
+  "id": "follow_thanks_but",
+  "trigger": {
+    "event": "follow"
+  },
+  "target": "none",
+  "action": "thumbs_up",
+  "lines": [
+    "follow_01",
+    "follow_02"
+  ],
+  "vfx": "sparkle",
+  "cooldownSec": 10,
+  "weight": 1.0,
+  "priority": 3,
+  "waitSec": 5
+}

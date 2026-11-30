@@ -41,6 +41,8 @@ namespace TinySiege.Units
         public event Action<Unit> UnitSpawned;
         /// <summary>Raised when a unit dies (before its death animation).</summary>
         public event Action<Unit> UnitKilled;
+        /// <summary>Raised when a unit reaches its attack position at the castle.</summary>
+        public event Action<Unit> UnitArrived;
 
         void Awake()
         {
@@ -296,6 +298,54 @@ namespace TinySiege.Units
             return chosen;
         }
 
+        /// <summary>A targetable unit belonging to a viewer (siege engines first if asked), or null.</summary>
+        public Unit FindUserUnit(string userId, bool preferSiege = false, bool infantryOnly = false)
+        {
+            if (string.IsNullOrEmpty(userId) || !byUser.TryGetValue(userId, out var list)) return null;
+            Unit any = null;
+            foreach (var u in list)
+            {
+                if (!u.IsTargetable) continue;
+                bool siege = u.Type != null && u.Type.isSiege;
+                if (infantryOnly && u.IsHeavy) continue;
+                if (preferSiege && siege) return u;
+                any ??= u;
+            }
+            return any;
+        }
+
+        /// <summary>The toughest siege engine on the table (by max HP), or null.</summary>
+        public Unit BiggestSiege()
+        {
+            Unit best = null;
+            foreach (var u in active)
+                if (u.IsTargetable && u.Type != null && u.Type.isSiege && (best == null || u.MaxHp > best.MaxHp))
+                    best = u;
+            return best;
+        }
+
+        /// <summary>Units attacking the castle and the densest spot among them (for crowd slams).</summary>
+        public int CrowdAtCastle(out Vector3 center)
+        {
+            center = Vector3.zero;
+            int n = 0;
+            Unit densest = null;
+            int bestNeighbours = -1;
+            foreach (var u in active)
+            {
+                if (u.State != UnitState.AtCastle || !u.IsTargetable) continue;
+                n++;
+                if (n > 60) continue; // enough samples
+                int neighbours = 0;
+                var p = u.transform.position;
+                foreach (var v in active)
+                    if (v.State == UnitState.AtCastle && (v.transform.position - p).sqrMagnitude < 2.5f) neighbours++;
+                if (neighbours > bestNeighbours) { bestNeighbours = neighbours; densest = u; }
+            }
+            if (densest != null) center = densest.transform.position;
+            return n;
+        }
+
         /// <summary>Living units within a horizontal radius of a point.</summary>
         public void UnitsInRadius(Vector3 point, float radius, List<Unit> result)
         {
@@ -412,6 +462,7 @@ namespace TinySiege.Units
             {
                 tr.position = u.Target;
                 u.State = UnitState.AtCastle;
+                UnitArrived?.Invoke(u);
                 var face = castle.Center - u.Target;
                 face.y = 0f;
                 if (face.sqrMagnitude > 0.0001f) tr.rotation = Quaternion.LookRotation(face);

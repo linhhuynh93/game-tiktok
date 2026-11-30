@@ -1,0 +1,18 @@
+{
+  "id": "ram_at_gate",
+  "trigger": {
+    "event": "siege_arrived",
+    "unitType": "Ram"
+  },
+  "target": "event_unit",
+  "action": "slam",
+  "lines": [
+    "gate_01",
+    "gate_02"
+  ],
+  "vfx": "dust_poof",
+  "cooldownSec": 10,
+  "weight": 1.0,
+  "priority": 6,
+  "waitSec": 6
+}

@@ -43,5 +43,7 @@ namespace TinySiege.Hand
         public static readonly HandPose PinchOpen    = new(0.25f, 0.55f, 0.70f, 0.80f, -32f, 28f, 0.10f, 0.20f);
         public static readonly HandPose PinchClosed  = new(0.50f, 0.60f, 0.75f, 0.85f, -6f, 45f, 0.35f, 0.15f);
         public static readonly HandPose Point        = new(0.00f, 0.90f, 0.95f, 0.95f, 5f, 40f, 0.60f, 0.10f);
+        public static readonly HandPose Wave         = new(0.05f, 0.05f, 0.08f, 0.10f, -40f, 0f, 0.00f, 0.75f);
+        public static readonly HandPose ThumbsUp     = new(1.00f, 1.00f, 1.00f, 1.00f, -50f, -20f, 0.00f, 0.00f);
     }
 }

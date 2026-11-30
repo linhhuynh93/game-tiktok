@@ -1,0 +1,17 @@
+{
+  "id": "wave_start_wave",
+  "trigger": {
+    "event": "wave_start"
+  },
+  "target": "none",
+  "action": "wave",
+  "lines": [
+    "wave_01",
+    "wave_02"
+  ],
+  "vfx": "none",
+  "cooldownSec": 5,
+  "weight": 1.0,
+  "priority": 6,
+  "waitSec": 5
+}

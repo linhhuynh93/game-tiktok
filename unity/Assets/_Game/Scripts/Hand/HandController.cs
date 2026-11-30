@@ -9,7 +9,12 @@ using Random = UnityEngine.Random;
 
 namespace TinySiege.Hand
 {
-    public enum HandAction { Flick, Pinch, Slam }
+    public enum HandAction
+    {
+        Flick, Pinch, Slam,
+        /// <summary>Gestures: no damage, just attitude.</summary>
+        Point, Wave, ThumbsUp,
+    }
 
     /// <summary>
     /// The giant streamer hand. Plays one scripted action at a time (flick, pinch,
@@ -85,7 +90,14 @@ namespace TinySiege.Hand
         // ------------------------------------------------------------------ public API
 
         /// <summary>Start an action. Returns false if the hand is busy or there is no valid target.</summary>
-        public bool Perform(HandAction action, Unit unit = null)
+        public bool Perform(HandAction action, Unit unit = null) => PerformInternal(action, unit, null);
+
+        /// <summary>Slam a specific spot (e.g. the middle of a crowd).</summary>
+        public bool PerformSlamAt(Vector3 point) => PerformInternal(HandAction.Slam, null, point);
+
+        public static bool IsGesture(HandAction a) => a == HandAction.Point || a == HandAction.Wave || a == HandAction.ThumbsUp;
+
+        bool PerformInternal(HandAction action, Unit unit, Vector3? point)
         {
             if (Busy) return false;
             if (action == HandAction.Pinch)
@@ -100,26 +112,37 @@ namespace TinySiege.Hand
                 unit ??= units.PickRandom(u => units.IsOverTable(u.transform.position));
                 if (unit == null || !unit.IsTargetable) return false;
             }
-            else
+            else if (action == HandAction.Slam)
             {
-                // Slams go for siege engines first (the big-gift units), then any crowd.
-                unit ??= units.PickRandom(u => u.Type != null && u.Type.isSiege) ?? units.PickRandom();
+                if (point == null)
+                {
+                    // Slams go for siege engines first (the big-gift units), then any crowd.
+                    unit ??= units.PickRandom(u => u.Type != null && u.Type.isSiege) ?? units.PickRandom();
+                    if (unit == null) return false;
+                    point = unit.transform.position;
+                }
             }
-            if (action == HandAction.Slam && unit == null) return false;
+            else if (action == HandAction.Point)
+            {
+                if (unit != null && !unit.IsTargetable) unit = null; // then it wags a finger at the camera
+            }
 
             StopAllCoroutines(); // cancels a return-to-rest in progress
             returning = false;
             Busy = true;
             CurrentAction = action;
             target = unit;
-            if (target != null && action != HandAction.Slam) target.Frozen = true;
+            if (target != null && action != HandAction.Slam) target.Frozen = true; // "caught" moment
             ActionStarted?.Invoke(action, target);
 
             IEnumerator routine = action switch
             {
                 HandAction.Flick => FlickRoutine(unit),
                 HandAction.Pinch => PinchRoutine(unit),
-                _ => SlamRoutine(unit.transform.position),
+                HandAction.Slam => SlamRoutine(point.Value),
+                HandAction.Point => PointRoutine(unit),
+                HandAction.Wave => WaveRoutine(),
+                _ => ThumbsUpRoutine(),
             };
             StartCoroutine(Run(routine));
             return true;
@@ -336,6 +359,73 @@ namespace TinySiege.Hand
             ActionImpact?.Invoke(HandAction.Slam, null, hits.Count);
             cameraShake?.Shake(config.slamShake, 0.3f);
             yield return Wait(0.4f);
+        }
+
+        // ------------------------------------------------------------------ gestures
+
+        Camera Cam => Camera.main;
+
+        /// <summary>Hover near the target and point at it (or wag a finger at the camera).</summary>
+        IEnumerator PointRoutine(Unit unit)
+        {
+            Vector3 aim;
+            Vector3 pos;
+            if (unit != null)
+            {
+                aim = unit.transform.position + Vector3.up * 0.4f;
+                pos = aim - AwayFromShoulder(aim) * 2.4f + Vector3.up * 2.4f;
+            }
+            else
+            {
+                pos = config.presentPosition;
+                aim = Cam != null ? Cam.transform.position : pos + Vector3.back;
+            }
+            var rot = Quaternion.LookRotation((aim - pos).normalized, Vector3.up);
+            yield return MoveTo(() => pos, rot, HandPose.Point, config.approachSec, Ease.InOut);
+            // Accusing jabs (or a wag when pointing at the viewers).
+            float t = 0f;
+            var dir = (aim - pos).normalized;
+            while (t < config.gestureHoldSec)
+            {
+                t += Time.deltaTime;
+                if (unit != null) transform.position = pos + dir * (Mathf.Abs(Mathf.Sin(t * 9f)) * 0.25f);
+                else transform.rotation = rot * Quaternion.Euler(0f, Mathf.Sin(t * 10f) * 18f, 0f);
+                yield return null;
+            }
+        }
+
+        /// <summary>Palm to the camera, waving side to side.</summary>
+        IEnumerator WaveRoutine()
+        {
+            var pos = config.presentPosition;
+            var away = Cam != null ? Flat(pos - Cam.transform.position).normalized : Vector3.forward;
+            var rot = Quaternion.LookRotation(Vector3.up, away); // fingers up, palm (-Y) facing the camera
+            yield return MoveTo(() => pos, rot, HandPose.Wave, config.approachSec, Ease.InOut);
+            float t = 0f;
+            while (t < config.gestureHoldSec)
+            {
+                t += Time.deltaTime;
+                transform.rotation = rot * Quaternion.Euler(0f, Mathf.Sin(t * 9f) * 25f, 0f);
+                yield return null;
+            }
+        }
+
+        /// <summary>Fist with the thumb up, facing the camera, with a little bounce.</summary>
+        IEnumerator ThumbsUpRoutine()
+        {
+            var pos = config.presentPosition;
+            var camRight = Cam != null ? Flat(Cam.transform.right).normalized : Vector3.right;
+            var camFwd = Cam != null ? Flat(Cam.transform.forward).normalized : Vector3.forward;
+            // Thumb is on the hand's -X: point it up; knuckles face away from the camera.
+            var rot = Quaternion.LookRotation(-camRight, camFwd);
+            yield return MoveTo(() => pos, rot, HandPose.ThumbsUp, config.approachSec, Ease.InOut);
+            float t = 0f;
+            while (t < config.gestureHoldSec)
+            {
+                t += Time.deltaTime;
+                transform.position = pos + Vector3.up * (Mathf.Abs(Mathf.Sin(t * 6f)) * 0.2f);
+                yield return null;
+            }
         }
 
         IEnumerator ReturnToRest()

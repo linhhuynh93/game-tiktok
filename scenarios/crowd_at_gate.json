@@ -1,0 +1,19 @@
+{
+  "id": "crowd_at_gate",
+  "trigger": {
+    "event": "crowd",
+    "minCount": 10
+  },
+  "target": "crowd",
+  "action": "slam",
+  "lines": [
+    "crowd_01",
+    "crowd_02",
+    "crowd_03"
+  ],
+  "vfx": "dust_poof",
+  "cooldownSec": 14,
+  "weight": 1.0,
+  "priority": 5,
+  "waitSec": 3
+}

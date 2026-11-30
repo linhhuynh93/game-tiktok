@@ -1,0 +1,20 @@
+{
+  "id": "small_gift_may_ha_buoi",
+  "trigger": {
+    "event": "gift",
+    "minCoins": 1,
+    "maxCoins": 9
+  },
+  "target": "event_user_unit",
+  "action": "flick",
+  "lines": [
+    "may_ha_buoi_01",
+    "may_ha_buoi_02",
+    "may_ha_buoi_03"
+  ],
+  "vfx": "dust_poof",
+  "cooldownSec": 6,
+  "weight": 1.0,
+  "priority": 4,
+  "waitSec": 10
+}

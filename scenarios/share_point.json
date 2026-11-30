@@ -1,0 +1,17 @@
+{
+  "id": "share_point",
+  "trigger": {
+    "event": "share"
+  },
+  "target": "event_user_unit",
+  "action": "point",
+  "lines": [
+    "share_01",
+    "share_02"
+  ],
+  "vfx": "none",
+  "cooldownSec": 12,
+  "weight": 1.0,
+  "priority": 2,
+  "waitSec": 8
+}

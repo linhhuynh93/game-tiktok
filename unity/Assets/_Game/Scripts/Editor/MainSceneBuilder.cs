@@ -141,6 +141,24 @@ namespace TinySiege.EditorTools
             Wire(handCtl, ("config", handConfig), ("rig", rig), ("units", manager), ("castle", castle),
                 ("match", match), ("cameraShake", shake));
 
+            // Step 6: the director drives the hand from scenarios/*.json.
+            var directorConfig = LoadOrCreate<DirectorConfig>($"{ConfigDir}/DirectorConfig.asset");
+            var speech = systems.AddComponent<SpeechBubble>();
+            Wire(speech, ("anchor", hand));
+            var vfx = systems.AddComponent<HandVfx>();
+            var pm = Mat("VfxParticle", "Universal Render Pipeline/Particles/Unlit");
+            pm.SetTexture("_BaseMap", AssetDatabase.GetBuiltinExtraResource<Texture2D>("Default-Particle.psd"));
+            pm.SetFloat("_Surface", 1f);
+            pm.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            pm.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            pm.SetFloat("_ZWrite", 0f);
+            pm.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            pm.renderQueue = 3000;
+            Wire(vfx, ("particleMaterial", pm), ("cameraShake", shake));
+            var director = systems.AddComponent<HandDirector>();
+            Wire(director, ("config", directorConfig), ("bridge", bridge), ("hand", handCtl), ("units", manager),
+                ("match", match), ("speech", speech), ("vfx", vfx));
+
             var hud = systems.AddComponent<DebugHud>();
             Wire(hud, ("bridge", bridge), ("units", manager), ("spawner", spawner), ("match", match), ("hand", handCtl));
 

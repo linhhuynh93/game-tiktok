@@ -1,0 +1,18 @@
+{
+  "id": "castle_critical",
+  "trigger": {
+    "event": "castle_hp_below",
+    "value": 0.2
+  },
+  "target": "crowd",
+  "action": "slam",
+  "lines": [
+    "castle_low_01",
+    "castle_low_02"
+  ],
+  "vfx": "shake",
+  "cooldownSec": 35,
+  "weight": 1.0,
+  "priority": 9,
+  "waitSec": 4
+}

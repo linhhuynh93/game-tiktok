@@ -1,0 +1,22 @@
+{
+  "id": "comment_bung_tui",
+  "trigger": {
+    "event": "comment",
+    "keywords": [
+      "búng",
+      "bung tui",
+      "búng tui"
+    ]
+  },
+  "target": "event_user_unit",
+  "action": "flick",
+  "lines": [
+    "bung_01",
+    "bung_02"
+  ],
+  "vfx": "dust_poof",
+  "cooldownSec": 8,
+  "weight": 1.0,
+  "priority": 4,
+  "waitSec": 10
+}

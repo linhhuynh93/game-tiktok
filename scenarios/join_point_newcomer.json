@@ -1,0 +1,24 @@
+{
+  "id": "join_point_newcomer",
+  "trigger": {
+    "event": "comment",
+    "keywords": [
+      "join",
+      "vào",
+      "vao",
+      "zô"
+    ]
+  },
+  "target": "event_user_unit",
+  "action": "point",
+  "lines": [
+    "join_01",
+    "join_02",
+    "join_03"
+  ],
+  "vfx": "none",
+  "cooldownSec": 10,
+  "weight": 1.0,
+  "priority": 1,
+  "waitSec": 6
+}

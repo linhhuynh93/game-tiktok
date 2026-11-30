@@ -1,0 +1,18 @@
+{
+  "id": "trebuchet_in_range",
+  "trigger": {
+    "event": "siege_arrived",
+    "unitType": "Trebuchet"
+  },
+  "target": "event_unit",
+  "action": "slam",
+  "lines": [
+    "treb_hit_01",
+    "treb_hit_02"
+  ],
+  "vfx": "dust_poof",
+  "cooldownSec": 10,
+  "weight": 1.0,
+  "priority": 7,
+  "waitSec": 6
+}

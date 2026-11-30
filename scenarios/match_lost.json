@@ -1,0 +1,17 @@
+{
+  "id": "match_lost",
+  "trigger": {
+    "event": "match_lost"
+  },
+  "target": "none",
+  "action": "wave",
+  "lines": [
+    "lose_01",
+    "lose_02"
+  ],
+  "vfx": "none",
+  "cooldownSec": 5,
+  "weight": 1.0,
+  "priority": 10,
+  "waitSec": 8
+}

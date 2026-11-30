@@ -1,0 +1,19 @@
+{
+  "id": "catapult_gift_slam",
+  "trigger": {
+    "event": "gift",
+    "minCoins": 10,
+    "maxCoins": 99
+  },
+  "target": "event_user_unit",
+  "action": "slam",
+  "lines": [
+    "catapult_01",
+    "catapult_02"
+  ],
+  "vfx": "dust_poof",
+  "cooldownSec": 8,
+  "weight": 1.0,
+  "priority": 6,
+  "waitSec": 15
+}

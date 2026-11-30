@@ -1,0 +1,18 @@
+{
+  "id": "idle_pinch_random",
+  "trigger": {
+    "event": "idle",
+    "seconds": 7
+  },
+  "target": "random_infantry",
+  "action": "pinch",
+  "lines": [
+    "idle_pinch_01",
+    "idle_pinch_02"
+  ],
+  "vfx": "dust_poof",
+  "cooldownSec": 12,
+  "weight": 1.0,
+  "priority": 1,
+  "waitSec": 3
+}

@@ -1,0 +1,23 @@
+{
+  "id": "comment_haha",
+  "trigger": {
+    "event": "comment",
+    "keywords": [
+      "haha",
+      "hihi",
+      "😂",
+      "=))"
+    ]
+  },
+  "target": "none",
+  "action": "point",
+  "lines": [
+    "cuoi_01",
+    "cuoi_02"
+  ],
+  "vfx": "none",
+  "cooldownSec": 20,
+  "weight": 0.5,
+  "priority": 1,
+  "waitSec": 4
+}

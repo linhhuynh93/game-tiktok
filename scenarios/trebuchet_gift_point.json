@@ -1,0 +1,18 @@
+{
+  "id": "trebuchet_gift_point",
+  "trigger": {
+    "event": "gift",
+    "minCoins": 1000
+  },
+  "target": "event_user_unit",
+  "action": "point",
+  "lines": [
+    "trebuchet_01",
+    "trebuchet_02"
+  ],
+  "vfx": "none",
+  "cooldownSec": 8,
+  "weight": 1.0,
+  "priority": 8,
+  "waitSec": 15
+}

@@ -1,0 +1,18 @@
+{
+  "id": "catapult_in_range",
+  "trigger": {
+    "event": "siege_arrived",
+    "unitType": "Catapult"
+  },
+  "target": "event_unit",
+  "action": "flick",
+  "lines": [
+    "shove_01",
+    "shove_02"
+  ],
+  "vfx": "dust_poof",
+  "cooldownSec": 10,
+  "weight": 1.0,
+  "priority": 5,
+  "waitSec": 6
+}

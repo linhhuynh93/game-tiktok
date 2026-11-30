@@ -1,0 +1,17 @@
+{
+  "id": "match_won",
+  "trigger": {
+    "event": "match_won"
+  },
+  "target": "none",
+  "action": "thumbs_up",
+  "lines": [
+    "win_01",
+    "win_02"
+  ],
+  "vfx": "sparkle",
+  "cooldownSec": 5,
+  "weight": 1.0,
+  "priority": 10,
+  "waitSec": 8
+}

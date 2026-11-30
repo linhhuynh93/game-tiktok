@@ -1,0 +1,216 @@
+{
+  "lines": [
+    {
+      "id": "join_01",
+      "text": "Ê {name}, vô đây làm gì?"
+    },
+    {
+      "id": "join_02",
+      "text": "Thêm một đứa nữa hả? Lại đây!"
+    },
+    {
+      "id": "join_03",
+      "text": "{name} tới rồi kìa, chuẩn bị bay nha!"
+    },
+    {
+      "id": "ga_01",
+      "text": "Ai gà? {name} hả?!"
+    },
+    {
+      "id": "ga_02",
+      "text": "Nói ai gà đó {name}? Bay!"
+    },
+    {
+      "id": "ga_03",
+      "text": "Gà mà búng bay xa vậy nè {name}!"
+    },
+    {
+      "id": "bung_01",
+      "text": "Chiều mày luôn {name}!"
+    },
+    {
+      "id": "bung_02",
+      "text": "Muốn bị búng hả? Có ngay!"
+    },
+    {
+      "id": "tha_01",
+      "text": "Ok tha cho {name}… lần này thôi!"
+    },
+    {
+      "id": "tha_02",
+      "text": "Xin tha dễ thương ghê, tha!"
+    },
+    {
+      "id": "cuoi_01",
+      "text": "Cười gì đó? Chút nữa khóc nha!"
+    },
+    {
+      "id": "cuoi_02",
+      "text": "Cười đi, cười nữa đi!"
+    },
+    {
+      "id": "tim_01",
+      "text": "Tim nhiều quá, tay mỏi rồi nè!"
+    },
+    {
+      "id": "tim_02",
+      "text": "Cảm ơn tim nha cả nhà!"
+    },
+    {
+      "id": "follow_01",
+      "text": "Cảm ơn {name} đã follow… nhưng không tha đâu nha!"
+    },
+    {
+      "id": "follow_02",
+      "text": "Follow rồi thì làm lính ngoan nha {name}!"
+    },
+    {
+      "id": "share_01",
+      "text": "{name} rủ thêm quân hả? Tới luôn!"
+    },
+    {
+      "id": "share_02",
+      "text": "Share cho cả làng vô bị búng hả {name}?"
+    },
+    {
+      "id": "may_ha_buoi_01",
+      "text": "Mày hả bưởi?"
+    },
+    {
+      "id": "may_ha_buoi_02",
+      "text": "{name} đó hả bưởi?!"
+    },
+    {
+      "id": "may_ha_buoi_03",
+      "text": "Tặng {gift} mà tưởng ngon hả {name}?"
+    },
+    {
+      "id": "catapult_01",
+      "text": "Máy bắn đá hả {name}? Đập!"
+    },
+    {
+      "id": "catapult_02",
+      "text": "Kéo cả máy bắn đá tới hả? Để tao lo!"
+    },
+    {
+      "id": "ram_01",
+      "text": "Xe phá thành của {name} hả? Bẹp!"
+    },
+    {
+      "id": "ram_02",
+      "text": "Đem xe húc cổng hả {name}? Mơ đi!"
+    },
+    {
+      "id": "trebuchet_01",
+      "text": "Ối {name} chơi lớn vậy?!"
+    },
+    {
+      "id": "trebuchet_02",
+      "text": "{name} ơi, cái máy to vậy… tao sợ quá hà!"
+    },
+    {
+      "id": "gate_01",
+      "text": "Đừng hòng phá cổng!"
+    },
+    {
+      "id": "gate_02",
+      "text": "Húc cổng nhà ai đó?!"
+    },
+    {
+      "id": "shove_01",
+      "text": "Lùi lại coi!"
+    },
+    {
+      "id": "shove_02",
+      "text": "Đẩy chỗ khác chơi!"
+    },
+    {
+      "id": "treb_hit_01",
+      "text": "Đập cho bõ ghét!"
+    },
+    {
+      "id": "treb_hit_02",
+      "text": "Cái máy to nhất phải đập trước!"
+    },
+    {
+      "id": "crowd_01",
+      "text": "Đông dữ ta… ĐẬP!"
+    },
+    {
+      "id": "crowd_02",
+      "text": "Bu đông vậy hả? Bẹp hết!"
+    },
+    {
+      "id": "crowd_03",
+      "text": "Xếp hàng gọn gàng cho tao đập nè!"
+    },
+    {
+      "id": "castle_half_01",
+      "text": "Thành tao mà dám đụng hả?!"
+    },
+    {
+      "id": "castle_half_02",
+      "text": "Mất nửa thành rồi, nổi điên nè!"
+    },
+    {
+      "id": "castle_low_01",
+      "text": "Cứu! Cứu thành!"
+    },
+    {
+      "id": "castle_low_02",
+      "text": "Sắp sập rồi, đập hết!"
+    },
+    {
+      "id": "mvp_01",
+      "text": "{name} đánh thành nhiều nhất hả? Lên đây!"
+    },
+    {
+      "id": "mvp_02",
+      "text": "Bắt được thủ phạm rồi: {name}!"
+    },
+    {
+      "id": "idle_pinch_01",
+      "text": "Để coi đứa nào xui nè…"
+    },
+    {
+      "id": "idle_pinch_02",
+      "text": "Bắt đại một đứa!"
+    },
+    {
+      "id": "idle_flick_01",
+      "text": "Bay đi cưng~"
+    },
+    {
+      "id": "idle_flick_02",
+      "text": "Tạch!"
+    },
+    {
+      "id": "idle_flick_03",
+      "text": "Một búng là về quê!"
+    },
+    {
+      "id": "wave_01",
+      "text": "Đợt mới tới rồi, vô đi!"
+    },
+    {
+      "id": "wave_02",
+      "text": "Tiếp đi chat ơi, chưa đủ đâu!"
+    },
+    {
+      "id": "win_01",
+      "text": "Thủ thành thành công! Hẹn ván sau nha chat!"
+    },
+    {
+      "id": "win_02",
+      "text": "Thành vẫn đứng! Chat thua rồi nha!"
+    },
+    {
+      "id": "lose_01",
+      "text": "Thua rồi… chat giỏi ghê!"
+    },
+    {
+      "id": "lose_02",
+      "text": "Thành sập rồi… ván sau phục thù!"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "idle_flick_random",
+  "trigger": {
+    "event": "idle",
+    "seconds": 4
+  },
+  "target": "random_unit",
+  "action": "flick",
+  "lines": [
+    "idle_flick_01",
+    "idle_flick_02",
+    "idle_flick_03"
+  ],
+  "vfx": "dust_poof",
+  "cooldownSec": 6,
+  "weight": 1.5,
+  "priority": 0,
+  "waitSec": 3
+}
