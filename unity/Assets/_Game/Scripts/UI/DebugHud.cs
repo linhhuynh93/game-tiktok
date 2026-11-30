@@ -33,9 +33,14 @@ namespace TinySiege.UI
             if (kb.f1Key.wasPressedThisFrame) visible = !visible;
 
             // Test hotkeys (bridge must run with --simulate or --allow-inject).
-            if (kb.digit1Key.wasPressedThisFrame) InjectComment("join");
-            if (kb.digit2Key.wasPressedThisFrame) InjectGift("Rose", 1, 5);
-            if (kb.digit3Key.wasPressedThisFrame) InjectGift("Galaxy", 1000, 1);
+            if (kb.digit1Key.wasPressedThisFrame) InjectComment("join");          // bộ binh
+            if (kb.digit2Key.wasPressedThisFrame) InjectLikes(20);                // lính giáo
+            if (kb.digit3Key.wasPressedThisFrame) InjectSimple("follow");         // hiệp sĩ khiên
+            if (kb.digit4Key.wasPressedThisFrame) InjectSimple("share");          // cung thủ
+            if (kb.digit5Key.wasPressedThisFrame) InjectGift("Rose", 1, 5);       // quà nhỏ
+            if (kb.digit6Key.wasPressedThisFrame) InjectGift("Doughnut", 30, 1);  // máy bắn đá
+            if (kb.digit7Key.wasPressedThisFrame) InjectGift("Corgi", 299, 1);    // xe phá thành
+            if (kb.digit8Key.wasPressedThisFrame) InjectGift("Galaxy", 1000, 1);  // máy bắn đá lớn
             if (kb.digit0Key.wasPressedThisFrame) units.DespawnAll();
             if (hand != null)
             {
@@ -55,6 +60,20 @@ namespace TinySiege.UI
         {
             int n = ++testCounter;
             bridge.Inject($"{{\"type\":\"comment\",\"user\":{{\"id\":\"test{n}\",\"name\":\"Tester {n}\"}},\"comment\":{{\"text\":\"{text}\"}}}}");
+        }
+
+        string User(int n) => $"\"user\":{{\"id\":\"test{n}\",\"name\":\"Tester {n}\"}}";
+
+        void InjectSimple(string type)
+        {
+            int n = ++testCounter;
+            bridge.Inject($"{{\"type\":\"{type}\",{User(n)}}}");
+        }
+
+        void InjectLikes(int count)
+        {
+            int n = ++testCounter;
+            bridge.Inject($"{{\"type\":\"like\",{User(n)},\"like\":{{\"count\":{count},\"total\":0}}}}");
         }
 
         void InjectGift(string gift, int coins, int count)
@@ -82,9 +101,10 @@ namespace TinySiege.UI
                 $"Bridge: {conn} ({bridge.LiveStatus})  Xem: {bridge.Viewers}\n" +
                 $"Sự kiện: {bridge.EventsReceived}   Lính: {units.ActiveCount}/{units.Balance.maxUnitsAlive}" +
                 $"   Chờ: {spawner.Queued}\n" +
-                $"FPS: {fps:0}   [1] join  [2] Rose x5  [3] Galaxy  [0] xoá lính\n[N] qua pha  [W] chat thắng  [L] streamer thắng\nTay: [F] búng  [P] nhón  [S] đập   [F1] ẩn";
+                $"FPS: {fps:0}   [1] join [2] 20 tim [3] follow [4] share [0] xoá lính\n" +
+                $"Quà: [5] Rose x5  [6] Doughnut  [7] Corgi  [8] Galaxy\n[N] qua pha  [W] chat thắng  [L] streamer thắng\nTay: [F] búng  [P] nhón  [S] đập   [F1] ẩn";
             float w = Screen.width * 0.94f;
-            GUI.Box(new Rect(Screen.width * 0.03f, Screen.height * 0.01f, w, style.fontSize * 7f), text, style);
+            GUI.Box(new Rect(Screen.width * 0.03f, Screen.height * 0.01f, w, style.fontSize * 8.2f), text, style);
         }
     }
 }

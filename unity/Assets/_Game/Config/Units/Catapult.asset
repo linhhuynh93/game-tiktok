@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c1ec0b75d47d4845909546e6e6da68f, type: 3}
+  m_Name: Catapult
+  m_EditorClassIdentifier: Assembly-CSharp::TinySiege.Units.UnitTypeDef
+  displayName: "M\xE1y b\u1EAFn \u0111\xE1"
+  prefabs:
+  - {fileID: 6234327123626784715, guid: 86dcdddc46c2d44ecabe47bd4c9b53f6, type: 3}
+  hp: 400
+  moveSpeed: 0.6
+  damage: 60
+  attackIntervalSec: 3.5
+  attackRange: 4.8
+  projectile: 2
+  projectileSpeed: 6
+  projectileArc: 3
+  entry: 1
+  attackMotion: 1
+  handCanGrab: 0
+  isSiege: 1
+  wheeled: 1

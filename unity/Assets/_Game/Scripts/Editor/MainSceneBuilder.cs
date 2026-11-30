@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using TinySiege.Bridge;
 using TinySiege.Castle;
@@ -17,13 +18,13 @@ using Object = UnityEngine.Object;
 namespace TinySiege.EditorTools
 {
     /// <summary>
-    /// Builds the placeholder Main scene from code: table, camera, castle,
-    /// spawn portals, unit prefab, materials and the runtime systems.
+    /// Builds the Main scene from code: camera, light, table, castle, portals,
+    /// hand, units and the runtime systems (art pass in MainSceneBuilder.Art.cs).
     /// Menu: Tiny Siege → Build Main Scene. Safe to re-run (overwrites the scene).
     ///
     /// World scale: 1 unit = 10 cm. Table 10 x 16 (1 m x 1.6 m), soldier ~0.5 (5 cm).
     /// </summary>
-    public static class MainSceneBuilder
+    public static partial class MainSceneBuilder
     {
         const string Root = "Assets/_Game";
         const string MatDir = Root + "/Art/Materials";
@@ -32,7 +33,10 @@ namespace TinySiege.EditorTools
         const string SceneDir = Root + "/Scenes";
         const string ScenePath = SceneDir + "/Main.unity";
 
-        static readonly Vector3 CastlePos = new(0f, 0f, 1.5f);
+        // Castle sits centred horizontally in the lower half of the screen (near the hand);
+        // its gate (built on local -Z) faces the far edge where attackers climb in.
+        static readonly Vector3 CastlePos = new(0f, 0f, -3.6f);
+        static readonly Quaternion CastleRot = Quaternion.Euler(0f, 180f, 0f);
 
         [MenuItem("Tiny Siege/Build Main Scene", priority = 1)]
         public static void Build()
@@ -40,16 +44,21 @@ namespace TinySiege.EditorTools
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
             EnsureTmpEssentials();
+            EnsureArtImported();
             foreach (var d in new[] { MatDir, PrefabDir, ConfigDir, SceneDir }) Directory.CreateDirectory(d);
 
             var mats = new Materials();
+            var charMat = AtlasMaterial("KenneyCharacters", $"{CharDir}/Textures/colormap.png", 0.25f);
+            var kitMat = AtlasMaterial("KenneyCastle", $"{KitDir}/Textures/colormap.png", 0.2f);
+            var unitAnimator = BuildUnitAnimator();
+            var armyPrefabPaths = BuildArmyPrefabs(charMat, kitMat, unitAnimator);
+            string arrowPath = BuildArrowPrefab(charMat);
             string balancePath = $"{ConfigDir}/UnitBalance.asset";
             string matchPath = $"{ConfigDir}/MatchConfig.asset";
             string handPath = $"{ConfigDir}/HandConfig.asset";
             LoadOrCreate<UnitBalance>(balancePath);
             LoadOrCreate<MatchConfig>(matchPath);
             LoadOrCreate<HandConfig>(handPath);
-            string unitPrefabPath = BuildUnitPrefab(mats);
             AssetDatabase.SaveAssets();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -57,15 +66,28 @@ namespace TinySiege.EditorTools
             var balance = AssetDatabase.LoadAssetAtPath<UnitBalance>(balancePath);
             var matchConfig = AssetDatabase.LoadAssetAtPath<MatchConfig>(matchPath);
             var handConfig = AssetDatabase.LoadAssetAtPath<HandConfig>(handPath);
-            var unitPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(unitPrefabPath).GetComponent<Unit>();
+            var unitTypes = BuildUnitTypes(armyPrefabPaths);
+            var armyRules = BuildArmyRules(unitTypes);
+            var arrowPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(arrowPath);
             mats = new Materials();
+            kitMat = AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/KenneyCastle.mat");
 
             var cam = BuildCamera();
+            ConfigureCameraLook(cam);
             BuildLight();
-            BuildTable(mats);
-            var castle = BuildCastle(mats, out var archerPoints);
-            var portalA = BuildPortal("Portal_TopLeft", new Vector3(-3.2f, 0.01f, 6.2f), mats);
-            var portalB = BuildPortal("Portal_BottomRight", new Vector3(3.3f, 0.01f, -2.6f), mats);
+            BuildEnvironment(cam);
+            BuildPostFx();
+            BuildTable(WoodTableMaterial());
+            var castle = BuildKitCastle(kitMat, out var archerPoints);
+            BuildDecor(kitMat);
+            // Attackers climb onto the table from underneath: far edge + upper halves of the side edges.
+            // (Table top spans x -5..5, z -7..9.) Portals are kept in code for the "share opens a portal" idea.
+            // Corners are left free for decor (trees/rocks).
+            var edgeFar = BuildEdgeSpawn("Edge_Far", new Vector3(0f, 0f, 9f), 0f, 3.4f);
+            var edgeLeft = BuildEdgeSpawn("Edge_Left", new Vector3(-5f, 0f, 5f), -90f, 2.5f);
+            var edgeRight = BuildEdgeSpawn("Edge_Right", new Vector3(5f, 0f, 5f), 90f, 2.5f);
+            // Siege engines are too heavy to climb: they roll out of a swirling gate at the far middle.
+            var siegeGate = BuildPortal("SiegeGate", new Vector3(0f, 0.01f, 7.4f), PortalMaterial(), new Vector3(2.6f, 0.004f, 1.5f));
 
             // --- Systems ---
             var systems = new GameObject("_Systems");
@@ -75,19 +97,18 @@ namespace TinySiege.EditorTools
 
             var unitsGo = new GameObject("Units");
             var manager = unitsGo.AddComponent<UnitManager>();
-            Wire(manager, ("balance", balance), ("unitPrefab", unitPrefab), ("castle", castle), ("unitRoot", unitsGo.transform));
+            var arrows = new GameObject("Projectiles").AddComponent<ArrowSystem>();
+            Wire(arrows, ("units", manager), ("castle", castle), ("arrowMaterial", mats.WoodDark), ("arrowPrefab", arrowPrefab),
+                ("boulderMaterial", mats.StoneDark));
+            var bars = HealthBarMaterials();
+            Wire(manager, ("balance", balance), ("castle", castle), ("projectiles", arrows), ("unitRoot", unitsGo.transform),
+                ("barBack", bars[0]), ("barGreen", bars[1]), ("barYellow", bars[2]), ("barRed", bars[3]));
 
             var spawner = systems.AddComponent<ArmySpawner>();
-            Wire(spawner, ("bridge", bridge), ("units", manager));
-            var so = new SerializedObject(spawner);
-            var list = so.FindProperty("portals");
-            list.arraySize = 2;
-            list.GetArrayElementAtIndex(0).objectReferenceValue = portalA;
-            list.GetArrayElementAtIndex(1).objectReferenceValue = portalB;
-            so.ApplyModifiedPropertiesWithoutUndo();
-
-            var arrows = new GameObject("Arrows").AddComponent<ArrowSystem>();
-            Wire(arrows, ("units", manager), ("arrowMaterial", mats.WoodDark));
+            Wire(spawner, ("bridge", bridge), ("units", manager), ("rules", armyRules));
+            // Far edge listed twice: most of the infantry comes straight at the castle.
+            WireArray(spawner, "portals", new Object[] { edgeFar, edgeLeft, edgeFar, edgeRight });
+            WireArray(spawner, "siegeGates", new Object[] { siegeGate });
             foreach (var point in archerPoints)
             {
                 var archer = point.gameObject.AddComponent<TowerArcher>();
@@ -101,7 +122,7 @@ namespace TinySiege.EditorTools
             Wire(matchHud, ("match", match));
 
             var shake = cam.gameObject.AddComponent<CameraShake>();
-            var hand = BuildHand(mats, handConfig.restPosition);
+            var hand = BuildHand(HandMaterial(), handConfig.restPosition);
             var rig = hand.gameObject.AddComponent<HandRig>();
             var handCtl = hand.gameObject.AddComponent<HandController>();
             Wire(handCtl, ("config", handConfig), ("rig", rig), ("units", manager), ("castle", castle),
@@ -132,8 +153,7 @@ namespace TinySiege.EditorTools
             cam.fieldOfView = 58f;
             cam.nearClipPlane = 0.1f;
             cam.farClipPlane = 200f;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.12f, 0.1f, 0.09f);
+            cam.clearFlags = CameraClearFlags.Skybox;
             return cam;
         }
 
@@ -142,77 +162,42 @@ namespace TinySiege.EditorTools
             var go = new GameObject("Sun");
             var light = go.AddComponent<Light>();
             light.type = LightType.Directional;
-            light.intensity = 1.3f;
-            light.color = new Color(1f, 0.95f, 0.88f);
+            // Warm key light (ceiling lamp / window); ambient + reflections come from the room HDRI.
+            light.intensity = 1.6f;
+            light.color = new Color(1f, 0.9f, 0.78f);
             light.shadows = LightShadows.Soft;
-            go.transform.rotation = Quaternion.Euler(55f, -35f, 0f);
-
-            RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.55f, 0.55f, 0.6f);
-            RenderSettings.ambientEquatorColor = new Color(0.4f, 0.36f, 0.32f);
-            RenderSettings.ambientGroundColor = new Color(0.2f, 0.17f, 0.15f);
+            light.shadowStrength = 0.85f;
+            go.transform.rotation = Quaternion.Euler(58f, -30f, 0f);
         }
 
-        static void BuildTable(Materials m)
+        static void BuildTable(Material wood)
         {
-            var table = Make("Table", PrimitiveType.Cube, null, new Vector3(0f, -0.2f, 1f), new Vector3(10f, 0.4f, 16f), m.Wood, keepCollider: true);
+            var table = Make("Table", PrimitiveType.Cube, null, new Vector3(0f, -0.2f, 1f), new Vector3(10f, 0.4f, 16f), wood, keepCollider: true);
             table.isStatic = true;
-            // Plank seams so the placeholder still reads as a wooden table.
-            for (int i = -4; i <= 4; i++)
-            {
-                var seam = Make($"Seam_{i}", PrimitiveType.Cube, table.transform, Vector3.zero, Vector3.one, m.WoodDark);
-                seam.transform.localPosition = new Vector3(i * 0.111f, 0.501f, 0f);
-                seam.transform.localScale = new Vector3(0.002f, 0.01f, 1f);
-                seam.isStatic = true;
-            }
-            var floor = Make("Floor", PrimitiveType.Plane, null, new Vector3(0f, -8f, 1f), new Vector3(10f, 1f, 10f), m.Floor);
-            floor.isStatic = true;
         }
 
-        static CastleController BuildCastle(Materials m, out Transform[] archerPoints)
+        /// <summary>Invisible spawn stretch on a table edge; +Z of the transform points off the table.</summary>
+        static SpawnPortal BuildEdgeSpawn(string name, Vector3 edgeMid, float yaw, float halfLength)
         {
-            var root = new GameObject("Castle");
-            root.transform.position = CastlePos;
-            // Meshes live under Visual so the castle can shake/collapse without moving the root.
-            var t = new GameObject("Visual").transform;
-            t.SetParent(root.transform, false);
-            archerPoints = new Transform[4];
-
-            Make("Base", PrimitiveType.Cylinder, t, new Vector3(0f, 0.06f, 0f), new Vector3(2.6f, 0.06f, 2.6f), m.StoneDark);
-            // Curtain walls (square 2 x 2).
-            Make("Wall_N", PrimitiveType.Cube, t, new Vector3(0f, 0.4f, 1f), new Vector3(2f, 0.7f, 0.16f), m.Stone);
-            Make("Wall_S", PrimitiveType.Cube, t, new Vector3(0f, 0.4f, -1f), new Vector3(2f, 0.7f, 0.16f), m.Stone);
-            Make("Wall_E", PrimitiveType.Cube, t, new Vector3(1f, 0.4f, 0f), new Vector3(0.16f, 0.7f, 2f), m.Stone);
-            Make("Wall_W", PrimitiveType.Cube, t, new Vector3(-1f, 0.4f, 0f), new Vector3(0.16f, 0.7f, 2f), m.Stone);
-            Make("Gate", PrimitiveType.Cube, t, new Vector3(0f, 0.25f, -1.02f), new Vector3(0.45f, 0.45f, 0.06f), m.WoodDark);
-            // Corner towers with roofs.
-            for (int i = 0; i < 4; i++)
-            {
-                float x = (i % 2 == 0) ? -1f : 1f, z = (i < 2) ? -1f : 1f;
-                Make($"Tower_{i}", PrimitiveType.Cylinder, t, new Vector3(x, 0.55f, z), new Vector3(0.42f, 0.55f, 0.42f), m.Stone);
-                Make($"TowerRoof_{i}", PrimitiveType.Cylinder, t, new Vector3(x, 1.16f, z), new Vector3(0.5f, 0.06f, 0.5f), m.Roof);
-                var archer = new GameObject($"Archer_{i}").transform;
-                archer.SetParent(t, false);
-                archer.localPosition = new Vector3(x, 1.3f, z);
-                archerPoints[i] = archer;
-            }
-            // Keep + flag.
-            Make("Keep", PrimitiveType.Cube, t, new Vector3(0f, 0.75f, 0.15f), new Vector3(0.9f, 1.5f, 0.9f), m.Stone);
-            Make("KeepRoof", PrimitiveType.Cube, t, new Vector3(0f, 1.55f, 0.15f), new Vector3(1f, 0.1f, 1f), m.Roof);
-            Make("FlagPole", PrimitiveType.Cylinder, t, new Vector3(0f, 1.95f, 0.15f), new Vector3(0.03f, 0.4f, 0.03f), m.WoodDark);
-            Make("Flag", PrimitiveType.Cube, t, new Vector3(0.18f, 2.2f, 0.15f), new Vector3(0.34f, 0.2f, 0.02f), m.Flag);
-
-            var castle = root.AddComponent<CastleController>();
-            Wire(castle, ("visual", t));
-            return castle;
+            var go = new GameObject(name);
+            go.transform.SetPositionAndRotation(edgeMid, Quaternion.Euler(0f, yaw, 0f));
+            var sp = go.AddComponent<SpawnPortal>();
+            var so = new SerializedObject(sp);
+            so.FindProperty("kind").enumValueIndex = (int)SpawnKind.TableEdge;
+            so.FindProperty("halfLength").floatValue = halfLength;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return sp;
         }
 
-        static SpawnPortal BuildPortal(string name, Vector3 pos, Materials m)
+        static SpawnPortal BuildPortal(string name, Vector3 pos, Material portalMat, Vector3 size)
         {
-            var go = Make(name, PrimitiveType.Cylinder, null, pos, new Vector3(1.7f, 0.005f, 1.1f), m.Portal);
-            var ring = Make("Ring", PrimitiveType.Cylinder, go.transform, new Vector3(0f, -0.5f, 0f), new Vector3(1.12f, 0.5f, 1.12f), m.PortalRing);
-            ring.transform.localPosition = new Vector3(0f, -0.2f, 0f);
-            return go.AddComponent<SpawnPortal>();
+            var go = Make(name, PrimitiveType.Cylinder, null, pos, size, portalMat);
+            go.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            var sp = go.AddComponent<SpawnPortal>();
+            var so = new SerializedObject(sp);
+            so.FindProperty("radius").vector2Value = new Vector2(size.x * 0.3f, size.z * 0.3f);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return sp;
         }
 
         // ------------------------------------------------------------------ hand
@@ -221,11 +206,10 @@ namespace TinySiege.EditorTools
         /// Placeholder giant right hand from capsules. Hand space: wrist at origin, fingers +Z,
         /// palm -Y, thumb -X. Joint names are what HandRig looks for.
         /// </summary>
-        static Transform BuildHand(Materials m, Vector3 position)
+        static Transform BuildHand(Material skin, Vector3 position)
         {
             var root = new GameObject("Hand").transform;
             root.position = position;
-            var skin = m.HandSkin;
 
             // Forearm goes back (-Z) and off the right edge of the screen.
             var forearm = Bone("Forearm", root, Vector3.zero);
@@ -276,41 +260,6 @@ namespace TinySiege.EditorTools
             var go = Make("Mesh", PrimitiveType.Capsule, joint, new Vector3(0f, 0f, length * 0.5f),
                 new Vector3(radius * 2f, (length + radius) * 0.5f, radius * 2f), mat);
             go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        }
-
-        // ------------------------------------------------------------------ unit prefab
-
-        static string BuildUnitPrefab(Materials m)
-        {
-            var root = new GameObject("Unit");
-            var body = new GameObject("Body").transform;
-            body.SetParent(root.transform, false);
-
-            Make("Torso", PrimitiveType.Capsule, body, new Vector3(0f, 0.15f, 0f), new Vector3(0.2f, 0.15f, 0.2f), m.UnitRed);
-            Make("Head", PrimitiveType.Sphere, body, new Vector3(0f, 0.38f, 0f), new Vector3(0.15f, 0.15f, 0.15f), m.Skin);
-            Make("Helmet", PrimitiveType.Cube, body, new Vector3(0f, 0.45f, 0f), new Vector3(0.17f, 0.05f, 0.17f), m.Metal);
-            Make("Spear", PrimitiveType.Cylinder, body, new Vector3(0.13f, 0.27f, 0.04f), new Vector3(0.022f, 0.25f, 0.022f), m.WoodDark);
-            Make("Shield", PrimitiveType.Cube, body, new Vector3(-0.11f, 0.18f, 0.06f), new Vector3(0.03f, 0.17f, 0.13f), m.Metal);
-
-            var labelGo = new GameObject("NameLabel");
-            labelGo.transform.SetParent(root.transform, false);
-            labelGo.transform.localPosition = new Vector3(0f, 0.75f, 0f);
-            var tmp = labelGo.AddComponent<TextMeshPro>();
-            tmp.text = "Tên";
-            tmp.fontSize = 2.6f;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.textWrappingMode = TextWrappingModes.NoWrap;
-            tmp.color = Color.white;
-            tmp.rectTransform.sizeDelta = new Vector2(4f, 0.6f);
-            tmp.renderer.shadowCastingMode = ShadowCastingMode.Off;
-
-            var unit = root.AddComponent<Unit>();
-            Wire(unit, ("label", tmp), ("body", body));
-
-            string path = $"{PrefabDir}/Unit.prefab";
-            PrefabUtility.SaveAsPrefabAsset(root, path);
-            Object.DestroyImmediate(root);
-            return path;
         }
 
         // ------------------------------------------------------------------ helpers

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c1ec0b75d47d4845909546e6e6da68f, type: 3}
+  m_Name: Archer
+  m_EditorClassIdentifier: Assembly-CSharp::TinySiege.Units.UnitTypeDef
+  displayName: "Cung th\u1EE7"
+  prefabs:
+  - {fileID: 7409172887245448646, guid: 6cfa73725906d4116a1dbd8c3b9c2c0e, type: 3}
+  hp: 15
+  moveSpeed: 1.1
+  damage: 2
+  attackIntervalSec: 2.2
+  attackRange: 3.2
+  projectile: 1
+  projectileSpeed: 9
+  projectileArc: 1
+  entry: 0
+  attackMotion: 0
+  handCanGrab: 1
+  isSiege: 0
+  wheeled: 0

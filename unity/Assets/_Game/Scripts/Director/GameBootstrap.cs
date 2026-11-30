@@ -15,5 +15,11 @@ namespace TinySiege.Director
             // OBS captures the window while another app has focus.
             Application.runInBackground = true;
         }
+
+        void Start()
+        {
+            // Ambient light from the room HDRI skybox (no baked lighting needed).
+            DynamicGI.UpdateEnvironment();
+        }
     }
 }

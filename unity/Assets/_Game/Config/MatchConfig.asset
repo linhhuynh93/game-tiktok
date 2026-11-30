@@ -18,9 +18,9 @@ MonoBehaviour:
   endScreenSec: 12
   castleMaxHp: 12000
   castleHealPerWave: 0.05
-  towerFireIntervalSec: 1.2
+  towerFireIntervalSec: 0.8
   towerRatePerWave: 0.25
   towerRange: 8
-  arrowDamage: 1
+  arrowDamage: 10
   arrowSpeed: 10
   arrowArcHeight: 1.2

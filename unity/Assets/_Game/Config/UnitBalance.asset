@@ -36,7 +36,7 @@ MonoBehaviour:
   unitHp: 1
   attackDamage: 1
   attackIntervalSec: 1.5
-  deathDurationSec: 0.6
+  deathDurationSec: 1.1
   labelLeaderOnly: 1
-  labelHeight: 0.75
+  labelHeight: 0.9
   labelFontSize: 2.6

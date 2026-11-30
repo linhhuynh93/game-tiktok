@@ -21,11 +21,12 @@ namespace TinySiege.Director
 
         [Header("Tháp phòng thủ")]
         [Tooltip("Mỗi tháp bắn 1 mũi tên sau mỗi khoảng này (đợt 1).")]
-        public float towerFireIntervalSec = 1.2f;
+        public float towerFireIntervalSec = 0.8f;
         [Tooltip("Mỗi đợt sau, tốc độ bắn tăng thêm chừng này (0.25 = +25%).")]
         public float towerRatePerWave = 0.25f;
         public float towerRange = 8f;
-        public int arrowDamage = 1;
+        [Tooltip("Sát thương mỗi mũi tên của tháp (bộ binh 20 máu = 2 mũi).")]
+        public int arrowDamage = 10;
         public float arrowSpeed = 10f;
         public float arrowArcHeight = 1.2f;
 

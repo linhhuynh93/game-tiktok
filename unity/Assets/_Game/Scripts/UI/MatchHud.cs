@@ -63,7 +63,7 @@ namespace TinySiege.UI
             float w = Screen.width, h = Screen.height;
 
             // --- Top bar: wave / timer + castle HP ---
-            float top = h * 0.125f;
+            float top = h * 0.14f;
             string phase = match.State switch
             {
                 MatchState.Lobby => $"Chuẩn bị · {Clock(match.TimeLeft)}",

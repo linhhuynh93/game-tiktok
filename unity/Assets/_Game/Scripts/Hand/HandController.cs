@@ -86,10 +86,15 @@ namespace TinySiege.Hand
             if (Busy) return false;
             if (action != HandAction.Slam)
             {
-                unit ??= units.PickRandom(u => units.IsOverTable(u.transform.position));
-                if (unit == null || !unit.IsAlive || unit.Frozen) return false;
+                // Only foot soldiers can be flicked or pinched; siege engines are too heavy.
+                unit ??= units.PickRandom(u => CanGrab(u) && units.IsOverTable(u.transform.position));
+                if (unit == null || !unit.IsTargetable || !CanGrab(unit)) return false;
             }
-            else unit ??= units.PickRandom();
+            else
+            {
+                // Slams go for siege engines first (the big-gift units), then any crowd.
+                unit ??= units.PickRandom(u => u.Type != null && u.Type.isSiege) ?? units.PickRandom();
+            }
             if (action == HandAction.Slam && unit == null) return false;
 
             StopAllCoroutines(); // cancels a return-to-rest in progress
@@ -354,6 +359,8 @@ namespace TinySiege.Hand
         }
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
+
+        static bool CanGrab(Unit u) => u.Type == null || u.Type.handCanGrab;
 
         static bool Valid(Unit u, int generation) =>
             u != null && u.Generation == generation && u.IsAlive;

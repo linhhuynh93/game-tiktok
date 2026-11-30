@@ -34,7 +34,8 @@ namespace TinySiege.Hand
 
         void Init()
         {
-            if (ready) return;
+            // Check the arrays, not a flag: a script reload during Play keeps bools but drops jagged arrays.
+            if (ready && fingers != null && thumb != null) return;
             fingers = new Transform[4][];
             for (int f = 0; f < 4; f++)
             {

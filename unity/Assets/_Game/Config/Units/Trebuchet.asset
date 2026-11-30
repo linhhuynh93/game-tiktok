@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c1ec0b75d47d4845909546e6e6da68f, type: 3}
+  m_Name: Trebuchet
+  m_EditorClassIdentifier: Assembly-CSharp::TinySiege.Units.UnitTypeDef
+  displayName: "M\xE1y b\u1EAFn \u0111\xE1 l\u1EDBn"
+  prefabs:
+  - {fileID: 959109585015517938, guid: b370bd9aa1802485481403c9d0684ad9, type: 3}
+  hp: 1500
+  moveSpeed: 0.45
+  damage: 200
+  attackIntervalSec: 5
+  attackRange: 6.2
+  projectile: 2
+  projectileSpeed: 6
+  projectileArc: 4.5
+  entry: 1
+  attackMotion: 1
+  handCanGrab: 0
+  isSiege: 1
+  wheeled: 1

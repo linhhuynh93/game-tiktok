@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c1ec0b75d47d4845909546e6e6da68f, type: 3}
+  m_Name: Ram
+  m_EditorClassIdentifier: Assembly-CSharp::TinySiege.Units.UnitTypeDef
+  displayName: "Xe ph\xE1 th\xE0nh"
+  prefabs:
+  - {fileID: 7416769547255922187, guid: f52cf225ed2dd4d7496796e7f269d300, type: 3}
+  hp: 800
+  moveSpeed: 0.7
+  damage: 60
+  attackIntervalSec: 2.5
+  attackRange: 0
+  projectile: 0
+  projectileSpeed: 9
+  projectileArc: 1.2
+  entry: 1
+  attackMotion: 0
+  handCanGrab: 0
+  isSiege: 1
+  wheeled: 1

@@ -9,19 +9,25 @@ namespace TinySiege.Units
 {
     /// <summary>
     /// Owns every unit: pooling, per-viewer bookkeeping, and the single
-    /// move/attack/animate loop (no Update per unit).
+    /// move/attack/animate loop (no Update per unit). Per-type stats come from UnitTypeDef.
     /// </summary>
     public class UnitManager : MonoBehaviour
     {
         [SerializeField] UnitBalance balance;
-        [SerializeField] Unit unitPrefab;
         [SerializeField] CastleController castle;
+        [Tooltip("Projectiles for ranged attackers (archers, catapults).")]
+        [SerializeField] ArrowSystem projectiles;
         [SerializeField] Transform unitRoot;
+        [Header("Thanh máu (chỉ hiện khi bị thương)")]
+        [SerializeField] Material barBack;
+        [SerializeField] Material barGreen;
+        [SerializeField] Material barYellow;
+        [SerializeField] Material barRed;
         [Tooltip("Table top area (x, z, width, depth) at y = 0. Flung units bounce inside it, fall off outside.")]
         [SerializeField] Rect tableArea = new(-5f, -7f, 10f, 16f);
 
         readonly List<Unit> active = new();          // includes dying units
-        readonly Stack<Unit> pool = new();
+        readonly Dictionary<Unit, Stack<Unit>> pools = new(); // keyed by prefab
         readonly Dictionary<string, List<Unit>> byUser = new(); // alive units only
         Quaternion labelRotation = Quaternion.identity;
         int aliveCount;
@@ -46,20 +52,35 @@ namespace TinySiege.Units
 
         // ------------------------------------------------------------------ spawn / kill
 
-        public Unit Spawn(string userId, string displayName, Vector3 position)
+        /// <summary>Spawn a unit at a table-top position. With climbOutward set, it first climbs
+        /// up the table edge from underneath (outward = horizontal direction off the table).</summary>
+        public Unit Spawn(string userId, string displayName, UnitTypeDef type, Vector3 position, Vector3? climbOutward = null)
         {
-            if (!HasRoom) return null;
-            var unit = pool.Count > 0 ? pool.Pop() : CreateUnit();
+            if (!HasRoom || type == null || type.prefabs == null || type.prefabs.Length == 0) return null;
+            var prefab = type.prefabs[StableHash(userId) % type.prefabs.Length];
+            var unit = pools.TryGetValue(prefab, out var pool) && pool.Count > 0 ? pool.Pop() : CreateUnit(prefab);
             unit.gameObject.SetActive(true);
 
-            float speed = balance.moveSpeed * (1f + Random.Range(-balance.moveSpeedJitter, balance.moveSpeedJitter));
-            unit.Init(userId, displayName, position, PickCastleSlot(position), speed, balance.unitHp, balance.attackIntervalSec);
+            float speed = type.moveSpeed * (1f + Random.Range(-balance.moveSpeedJitter, balance.moveSpeedJitter));
+            unit.Init(userId, displayName, type, position, PickCastleSlot(position, type), speed);
 
             if (!byUser.TryGetValue(userId, out var list))
                 byUser[userId] = list = new List<Unit>();
             list.Add(unit);
             unit.SetLeader(!balance.labelLeaderOnly || list.Count == 1);
             if (unit.Label != null) unit.Label.transform.rotation = labelRotation;
+
+            if (climbOutward.HasValue)
+            {
+                var outward = climbOutward.Value.normalized;
+                unit.State = UnitState.Climbing;
+                unit.ClimbTop = position;
+                unit.ClimbOutward = outward;
+                unit.ClimbTime = 0f;
+                unit.transform.SetPositionAndRotation(
+                    position + outward * 0.12f + Vector3.down * balance.climbDepth,
+                    Quaternion.LookRotation(-outward));
+            }
 
             active.Add(unit);
             aliveCount++;
@@ -72,7 +93,11 @@ namespace TinySiege.Units
         {
             if (unit == null || !unit.IsAlive) return false;
             unit.Hp -= amount;
-            if (unit.Hp > 0) return false;
+            if (unit.Hp > 0)
+            {
+                ShowHealth(unit);
+                return false;
+            }
             Kill(unit);
             return true;
         }
@@ -90,6 +115,7 @@ namespace TinySiege.Units
             if (unit == null || !unit.IsAlive) return false;
             MarkDead(unit);
             unit.State = UnitState.Held;
+            unit.PlayAnim(Unit.AnimFall, 0.08f);
             unit.ShowNameTag(true);
             return true;
         }
@@ -101,6 +127,7 @@ namespace TinySiege.Units
             if (unit.IsAlive) MarkDead(unit);
             else if (unit.State != UnitState.Held) return;
             unit.State = UnitState.Flung;
+            unit.PlayAnim(Unit.AnimFall, 0.05f);
             unit.Frozen = false;
             unit.Velocity = velocity;
             unit.AngularVelocity = angularVelocityDeg;
@@ -108,8 +135,24 @@ namespace TinySiege.Units
             if (showName) unit.ShowNameTag(true);
         }
 
+        void ShowHealth(Unit u)
+        {
+            if (barGreen == null) return;
+            if (u.Bar == null)
+            {
+                bool siege = u.Type != null && u.Type.isSiege;
+                // Just under the name label; siege engines get a longer, thicker bar.
+                float y = u.Label != null ? u.Label.transform.localPosition.y - (siege ? 0.3f : 0.22f) : 0.75f;
+                u.Bar = HealthBar.Create(u.transform, y, siege ? 0.9f : 0.42f, siege ? 0.07f : 0.045f,
+                    barBack, barGreen, barYellow, barRed);
+            }
+            u.Bar.Set((float)u.Hp / u.MaxHp);
+            u.Bar.transform.rotation = labelRotation;
+        }
+
         void MarkDead(Unit unit)
         {
+            if (unit.Bar != null) unit.Bar.Hide();
             aliveCount--;
             ReleaseFromUser(unit);
             UnitKilled?.Invoke(unit);
@@ -117,6 +160,7 @@ namespace TinySiege.Units
 
         void StartDeath(Unit unit, float extraDelay)
         {
+            unit.PlayAnim(Unit.AnimDie, 0.08f);
             unit.State = UnitState.Dying;
             unit.DeathDuration = balance.deathDurationSec + extraDelay;
             unit.DeathTimer = 0f;
@@ -157,12 +201,24 @@ namespace TinySiege.Units
         void ReturnToPool(Unit unit)
         {
             unit.gameObject.SetActive(false);
+            if (!pools.TryGetValue(unit.SourcePrefab, out var pool)) pools[unit.SourcePrefab] = pool = new Stack<Unit>();
             pool.Push(unit);
         }
 
-        Unit CreateUnit()
+        static int StableHash(string s)
         {
-            var unit = Instantiate(unitPrefab, unitRoot);
+            unchecked
+            {
+                int h = 23;
+                foreach (char c in s) h = h * 31 + c; // stable across runs (string.GetHashCode isn't)
+                return h & 0x7fffffff;
+            }
+        }
+
+        Unit CreateUnit(Unit prefab)
+        {
+            var unit = Instantiate(prefab, unitRoot);
+            unit.SourcePrefab = prefab;
             var fp = FontProvider.Instance;
             unit.ConfigureLabel(fp != null ? fp.Font : null, fp != null ? fp.LabelMaterial : null,
                 balance.labelHeight, balance.labelFontSize);
@@ -171,7 +227,7 @@ namespace TinySiege.Units
 
         // ------------------------------------------------------------------ queries
 
-        /// <summary>Nearest living unit within range of a point (towers). Units already hitting the castle count as closer.</summary>
+        /// <summary>Best tower target in range: siege engines first, then units hitting the castle, then nearest.</summary>
         public Unit FindTarget(Vector3 from, float range)
         {
             Unit best = null;
@@ -179,10 +235,13 @@ namespace TinySiege.Units
             for (int i = 0; i < active.Count; i++)
             {
                 var u = active[i];
-                if (!u.IsAlive || u.Frozen) continue;
+                if (!u.IsTargetable) continue;
                 var d = u.transform.position - from;
                 d.y = 0f;
-                float score = d.sqrMagnitude * (u.State == UnitState.AtCastle ? 0.5f : 1f);
+                float score = d.sqrMagnitude;
+                if (score > range * range) continue;
+                if (u.Type != null && u.Type.isSiege) score *= 0.3f;
+                else if (u.State == UnitState.AtCastle) score *= 0.5f;
                 if (score < bestScore) { bestScore = score; best = u; }
             }
             return best;
@@ -196,7 +255,7 @@ namespace TinySiege.Units
             for (int i = 0; i < active.Count; i++)
             {
                 var u = active[i];
-                if (!u.IsAlive || u.Frozen || (filter != null && !filter(u))) continue;
+                if (!u.IsTargetable || (filter != null && !filter(u))) continue;
                 if (Random.Range(0, ++seen) == 0) chosen = u; // reservoir sampling
             }
             return chosen;
@@ -210,7 +269,7 @@ namespace TinySiege.Units
             for (int i = 0; i < active.Count; i++)
             {
                 var u = active[i];
-                if (!u.IsAlive) continue;
+                if (!u.IsAlive || u.State == UnitState.Climbing) continue;
                 var d = u.transform.position - point;
                 d.y = 0f;
                 if (d.sqrMagnitude <= r2) result.Add(u);
@@ -219,16 +278,27 @@ namespace TinySiege.Units
 
         public bool IsOverTable(Vector3 p) => tableArea.Contains(new Vector2(p.x, p.z));
 
-        /// <summary>Random point on a ring around the castle, on the side facing the unit.</summary>
-        Vector3 PickCastleSlot(Vector3 from)
+        /// <summary>
+        /// Where a unit stops to attack. Melee: a ring hugging the castle, spread wide so attackers
+        /// wrap around the flanks. Ranged: a ring at castle edge + range, on the side they came from.
+        /// </summary>
+        Vector3 PickCastleSlot(Vector3 from, UnitTypeDef type)
         {
             var c = castle.Center;
             var dir = from - c;
             dir.y = 0f;
             float baseAngle = Mathf.Atan2(dir.z, dir.x);
-            float angle = baseAngle + Random.Range(-1.4f, 1.4f);
-            float r = balance.stopRadius + Random.Range(0f, balance.stopRadiusJitter);
-            return new Vector3(c.x + Mathf.Cos(angle) * r, from.y, c.z + Mathf.Sin(angle) * r);
+            bool ranged = type != null && type.IsRanged;
+            float spread = ranged ? 0.9f : 2.1f;
+            float angle = baseAngle + Random.Range(-spread, spread);
+            float r = ranged
+                ? balance.castleEdgeRadius + type.attackRange + Random.Range(-0.3f, 0.3f)
+                : balance.stopRadius + Random.Range(0f, balance.stopRadiusJitter);
+            var p = new Vector3(c.x + Mathf.Cos(angle) * r, from.y, c.z + Mathf.Sin(angle) * r);
+            // Keep slots on the table.
+            p.x = Mathf.Clamp(p.x, tableArea.xMin + 0.4f, tableArea.xMax - 0.4f);
+            p.z = Mathf.Clamp(p.z, tableArea.yMin + 0.4f, tableArea.yMax - 0.4f);
+            return p;
         }
 
         // ------------------------------------------------------------------ main loop
@@ -248,6 +318,9 @@ namespace TinySiege.Units
                 var u = active[i];
                 switch (u.State)
                 {
+                    case UnitState.Climbing:
+                        Climb(u, dt);
+                        break;
                     case UnitState.Marching:
                         if (!u.Frozen) Move(u, dt, turn);
                         break;
@@ -273,8 +346,10 @@ namespace TinySiege.Units
                         }
                         continue;
                 }
+                UpdateAnimState(u);
                 AnimateBody(u, t, dt);
                 if (u.LabelVisible && u.Label != null) u.Label.transform.rotation = labelRotation;
+                if (u.Bar != null && u.Bar.Visible) u.Bar.transform.rotation = labelRotation;
             }
         }
 
@@ -300,41 +375,103 @@ namespace TinySiege.Units
             tr.rotation = Quaternion.RotateTowards(tr.rotation, Quaternion.LookRotation(dir), turn);
         }
 
+        void Climb(Unit u, float dt)
+        {
+            u.ClimbTime += dt;
+            var tr = u.transform;
+            var wall = u.ClimbTop + u.ClimbOutward * 0.12f;
+            if (u.ClimbTime < balance.climbSec)
+            {
+                // Hand over hand up the edge.
+                float k = u.ClimbTime / balance.climbSec;
+                tr.position = wall + Vector3.down * (balance.climbDepth * (1f - k));
+                return;
+            }
+            float h = (u.ClimbTime - balance.climbSec) / balance.climbHopSec;
+            if (h < 1f)
+            {
+                // Hop over the lip onto the table.
+                var landing = u.ClimbTop - u.ClimbOutward * 0.35f;
+                tr.position = Vector3.Lerp(wall, landing, h) + Vector3.up * (Mathf.Sin(h * Mathf.PI) * 0.25f);
+                return;
+            }
+            tr.position = u.ClimbTop - u.ClimbOutward * 0.35f;
+            u.Target = PickCastleSlot(tr.position, u.Type);
+            u.State = UnitState.Marching;
+        }
+
         void Attack(Unit u, float dt)
         {
             if (Celebrating) return;
             u.AttackTimer -= dt;
             if (u.AttackTimer > 0f) return;
-            u.AttackTimer += balance.attackIntervalSec;
+            var type = u.Type;
+            u.AttackTimer += type != null ? type.attackIntervalSec : 1.5f;
             if (!castle.Vulnerable) return;
-            u.LungeTimer = 0.22f;
-            castle.Damage(balance.attackDamage, u.UserId, u.DisplayName);
-        }
+            u.LungeTimer = 0.3f;
+            int damage = type != null ? type.damage : 1;
 
-        void AnimateBody(Unit u, float t, float dt)
-        {
-            var body = u.Body;
-            if (body == null) return;
-            Vector3 lp;
-            if (u.State == UnitState.Marching)
+            if (type != null && type.IsRanged && projectiles != null)
             {
-                lp = new Vector3(0f, Mathf.Abs(Mathf.Sin(t * 14f + u.BobPhase)) * 0.05f, 0f);
-            }
-            else if (Celebrating)
-            {
-                lp = new Vector3(0f, Mathf.Abs(Mathf.Sin(t * 9f + u.BobPhase)) * 0.25f, 0f);
+                var from = u.transform.position + Vector3.up * (type.isSiege ? 0.9f : 0.45f);
+                var aim = castle.Center + Vector3.up * Random.Range(0.4f, 1.4f)
+                          + new Vector3(Random.Range(-0.6f, 0.6f), 0f, Random.Range(-0.6f, 0.6f));
+                projectiles.FireAtCastle(from, aim, damage, u.UserId, u.DisplayName, type.projectile,
+                    type.projectileSpeed, type.projectileArc);
             }
             else
             {
-                lp = new Vector3(0f, Mathf.Abs(Mathf.Sin(t * 4f + u.BobPhase)) * 0.015f, 0f);
-                if (u.LungeTimer > 0f)
+                castle.Damage(damage, u.UserId, u.DisplayName);
+            }
+        }
+
+        void UpdateAnimState(Unit u)
+        {
+            if (!u.HasAnimator) return;
+            int state;
+            if (u.State == UnitState.Climbing) state = Unit.AnimWalk; // legs pedal while climbing
+            else if (u.Frozen) state = Unit.AnimIdle;
+            else if (u.State == UnitState.Marching) state = Unit.AnimWalk;
+            else if (Celebrating) state = Unit.AnimCheer;
+            else state = castle.Vulnerable ? Unit.AnimAttack : Unit.AnimIdle;
+            u.PlayAnim(state);
+        }
+
+        /// <summary>Procedural motion for models without an animator (siege engines).</summary>
+        void AnimateBody(Unit u, float t, float dt)
+        {
+            var body = u.Body;
+            if (body == null || u.HasAnimator) return; // animated characters move themselves
+            bool wheeled = u.Type != null && u.Type.wheeled;
+            var lp = Vector3.zero;
+            var rot = Quaternion.identity;
+
+            if (u.State == UnitState.Marching || u.State == UnitState.Climbing)
+            {
+                lp.y = wheeled
+                    ? Mathf.Abs(Mathf.Sin(t * 22f + u.BobPhase)) * 0.012f // rumble over the wood grain
+                    : Mathf.Abs(Mathf.Sin(t * 14f + u.BobPhase)) * 0.05f;
+            }
+            else if (Celebrating)
+            {
+                lp.y = Mathf.Abs(Mathf.Sin(t * 9f + u.BobPhase)) * (wheeled ? 0.08f : 0.25f);
+            }
+            if (u.LungeTimer > 0f)
+            {
+                u.LungeTimer -= dt;
+                float k = Mathf.Sin(Mathf.Clamp01(u.LungeTimer / 0.3f) * Mathf.PI);
+                if (u.Type != null && u.Type.attackMotion == AttackMotion.Recoil)
                 {
-                    u.LungeTimer -= dt;
-                    float k = Mathf.Clamp01(u.LungeTimer / 0.22f);
-                    lp.z = Mathf.Sin(k * Mathf.PI) * 0.14f; // jab forward and back
+                    rot = Quaternion.Euler(-12f * k, 0f, 0f); // kick back as the arm throws
+                    lp.z -= 0.08f * k;
+                }
+                else
+                {
+                    lp.z += (wheeled ? 0.3f : 0.14f) * k; // jab / ram forward
                 }
             }
             body.localPosition = lp;
+            body.localRotation = rot;
         }
 
         /// <summary>Ballistic flight with bounces on the table. Returns true when the unit should be removed.</summary>
@@ -378,11 +515,20 @@ namespace TinySiege.Units
             u.DeathTimer += dt;
             float fallStart = Mathf.Max(0f, u.DeathDuration - balance.deathDurationSec);
             float k = Mathf.Clamp01((u.DeathTimer - fallStart) / Mathf.Max(0.01f, balance.deathDurationSec));
-            if (u.Body != null)
+            if (u.Body != null && u.HasAnimator)
             {
+                // The die clip does the fall; just sink into the table at the end.
+                u.Body.localPosition = new Vector3(0f, -0.3f * Mathf.Max(0f, k - 0.6f) * 2.5f, 0f);
+            }
+            else if (u.Body != null)
+            {
+                bool wheeled = u.Type != null && u.Type.wheeled;
                 float fall = Mathf.Min(1f, k * 2.5f);
-                u.Body.localRotation = Quaternion.Euler(-85f * fall, u.DeathSpin * 40f * fall, u.DeathSpin * 20f * fall);
-                u.Body.localPosition = new Vector3(0f, -0.25f * Mathf.Max(0f, k - 0.5f) * 2f, 0f);
+                // Engines collapse sideways and sink; characters topple over.
+                u.Body.localRotation = wheeled
+                    ? Quaternion.Euler(8f * fall, 0f, 25f * u.DeathSpin * fall)
+                    : Quaternion.Euler(-85f * fall, u.DeathSpin * 40f * fall, u.DeathSpin * 20f * fall);
+                u.Body.localPosition = new Vector3(0f, -0.4f * Mathf.Max(0f, k - 0.5f) * 2f, 0f);
             }
             return u.DeathTimer >= u.DeathDuration;
         }
