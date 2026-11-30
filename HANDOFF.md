@@ -99,22 +99,47 @@ Màn kết thúc: "Thủ thành thành công", "Đợt 5 · streamer thắng", T
 
 ---
 
-## 7. Tình trạng hiện tại (30/11/2026)
-Đã cài trên Mac: git 2.56, git-lfs, Node 26, npm 11, Python 3.15, uv/uvx 0.13, Claude Code 2.1, Unity Hub, VS Code, Blender, OBS.
-Chưa có: Audacity (tùy chọn), Unity 6 LTS editor (người dùng tự cài qua Unity Hub).
-Thư mục dự án: `~/Documents/source/game-tiktok`.
-MCP cần nối: Unity (CoplayDev MCP for Unity), Blender (`uvx blender-mcp`), OBS (`uvx obs-studio-mcp`).
+## 7. Tình trạng hiện tại (01/12/2026) – đã xong bước 1–5 + nâng cấp đồ hoạ
+
+Unity 6000.6.9f1 (URP) tại `unity/`. Scene dựng hoàn toàn bằng code: menu **Tiny Siege → Build Main Scene**
+(`Scripts/Editor/MainSceneBuilder*.cs`). Không chỉnh scene bằng tay; sửa builder rồi dựng lại.
+Builder KHÔNG ghi đè số liệu đã chỉnh trong các asset `Config/*` (chỉ tạo khi chưa có).
+
+**Chạy thử:** `cd bridge && npm run simulate -- --auto --rate 2` → Unity Play → `N` bỏ qua pha chuẩn bị.
+Phím test (DebugHud, F1 ẩn): `1` join, `2` 20 tim, `3` follow, `4` share, `5` Rose×5, `6` Doughnut, `7` Corgi,
+`8` Galaxy, `0` xoá lính, `N` qua pha, `W`/`L` ép thắng/thua, `F`/`P`/`S` tay búng/nhón/đập.
+
+**Đã có:**
+- Bridge Node (`bridge/`): TikTok (tiktok-live-connector 2.5.0 ghim) + giả lập, lọc từ tục, inject từ Unity.
+- Bố cục (duyệt với người dùng): bàn 1.4×2.2 m (x -7..7, z -9..13), camera cao/lùi (0,13,-16) nhìn (0,0,4),
+  lâu đài Kenney ở giữa, thấp (z -4.8), cổng quay lên trên. Nền phòng HDRI Poly Haven, bàn gỗ óc chó PBR, hậu kỳ URP.
+- Lính trèo từ gầm bàn lên mép xa + 2 mép bên; xe công thành ra từ cổng xoáy giữa phía trên (z 10.8).
+- 7 loại lính (`Config/Units/*.asset`) + luật tương tác → lính (`Config/ArmyRules.asset`):
+  join → Bộ binh (20 máu) · mỗi 20 tim → Lính giáo (15) · follow → Hiệp sĩ khiên (60) · share → 3 Cung thủ (15) ·
+  quà <10 xu → bộ binh + cung · 10–99 → Máy bắn đá (400) · 100–999 → Xe phá thành (800) · ≥1000 → Máy bắn đá lớn (1500).
+- Tháp bắn tên 10 sát thương/0.8 s, ưu tiên xe công thành. Lâu đài 12000 máu, 5 đợt × 45 s, màn MVP.
+- Bàn tay (procedural, shader viền sáng kiểu Quest, to 1.25×): sát thương = cố định + % máu tối đa
+  (búng 10+5% và hất văng; nhón 25+25% chỉ lính bộ; đập 40+15% ở tâm, 50% ở rìa). Sống sót thì choáng
+  hoặc văng khỏi bàn rồi trèo lại với máu còn lại. Xe công thành chỉ bị đẩy lùi. Thanh máu chỉ hiện khi bị thương.
+- Hiện tay chạy "auto demo" ngẫu nhiên (`HandConfig.autoDemo`) – bước 6 thay bằng Director.
+
+**Asset tải về (CC0):** xem `unity/Assets/_Game/Art/CREDITS.md` (Poly Haven, Kenney Castle Kit, Kenney Mini Characters).
+
+**MCP Unity:** server MCP for Unity chạy ở `http://127.0.0.1:8080/mcp` (tên trong cấu hình: `UnityMCP`).
+Phải mở Unity + bật server TRƯỚC khi mở phiên Claude Code thì công cụ mới có. Có MCP thì Claude tự dựng scene,
+Play, đọc Console, chụp Game view để tự kiểm tra – không cần người dùng chụp ảnh.
 
 ---
 
 ## 8. Việc tiếp theo (theo thứ tự)
-1. Khung project: `bridge/`, `scenarios/`, `unity/`, `assets/`, `docs/`; `.gitignore` cho Unity + Node; git init.
-2. Bridge Node.js: kết nối TikTok + chế độ `--simulate` (nút/CLI bắn comment, quà, like giả) → WebSocket `ws://localhost:8765`.
-3. Unity: scene Main – mặt bàn placeholder, camera góc nhìn như video, lâu đài placeholder, nhận WebSocket, spawn lính có tên.
-4. Lính: di chuyển về lâu đài, đánh lâu đài, máu lâu đài, đợt/timer, thắng thua.
-5. Bàn tay: model + IK + 3 hành động đầu tiên (flick, pinch, slam) + ragdoll.
-6. Director + 15–20 kịch bản mẫu (kèm câu thoại kiểu "Mày hả bưởi") → người dùng duyệt giọng điệu.
-7. Tù binh đổi phe, màn MVP, UI banner quà.
-8. Đồ họa thật: quay nền bàn, fSpy, ánh sáng, asset lính, viền tay.
+1. ~~Khung project~~ ✔
+2. ~~Bridge Node.js + giả lập~~ ✔
+3. ~~Unity: scene, camera, lâu đài, WebSocket, spawn lính có tên~~ ✔
+4. ~~Lính đánh thành, máu, đợt, thắng thua~~ ✔
+5. ~~Bàn tay: búng, nhón, đập~~ ✔ (model procedural; model Blender có rig để sau)
+6. Director + 15–20 kịch bản `scenarios/*.json` (trigger → mục tiêu → hành động tay → thoại → hiệu ứng, cooldown:
+   búng ngắn, nhón vừa, đập dài) kèm câu thoại kiểu "Mày hả bưởi" → người dùng duyệt giọng điệu.
+7. Tù binh đổi phe (nhón lính đặt lên tháp), banner quà, HUD thật (uGUI thay IMGUI tạm), tên không chồng nhau.
+8. Đồ họa: quay/chụp nền bàn thật + fSpy (thay HDRI), model tay Blender có rig.
 9. Âm thanh: thu thoại, TTS tên, lọc từ cấm.
-10. OBS + chạy thử live riêng tư.
+10. OBS + chạy thử live riêng tư; cân bằng lại theo số liệu live thật.
