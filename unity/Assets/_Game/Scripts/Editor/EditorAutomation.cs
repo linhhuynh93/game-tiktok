@@ -151,6 +151,15 @@ namespace TinySiege.EditorTools
                     return Hand(arg);
                 case "match":
                     return Match(arg);
+                case "progress":
+                {
+                    // "progress reset": forget all viewer levels (deletes viewers.json).
+                    var prog = UnityEngine.Object.FindAnyObjectByType<ViewerProgress>();
+                    if (prog != null) { prog.ResetAll(); return "viewer progress reset"; }
+                    var f = System.IO.Path.Combine(UnityEngine.Application.persistentDataPath, "viewers.json");
+                    if (System.IO.File.Exists(f)) System.IO.File.Delete(f);
+                    return "viewer progress file deleted";
+                }
                 case "difficulty":
                     // "difficulty reset": forget the remembered adaptive castle HP (takes effect next Play).
                     UnityEngine.PlayerPrefs.DeleteKey("TinySiege.AdaptiveCastleHp");
@@ -320,6 +329,15 @@ namespace TinySiege.EditorTools
             if (m != null)
                 sb.AppendLine($"match={m.State} wave={m.Wave}/{m.WaveCount} timeLeft={m.TimeLeft:0} castle={m.Castle.Hp}/{m.Castle.MaxHp}");
                 sb.AppendLine($"difficulty: nextHp={m.CastleHp} last=[{m.LastAdaptNote}] revengeUnits={m.Stats.TotalRevenge}");
+                var ops = UnityEngine.Object.FindAnyObjectByType<LiveOps>();
+                if (ops != null)
+                    sb.AppendLine($"liveops: voteOpen={ops.VotingOpen} forWave={ops.VotingForWave} votes={ops.VoteCount(0)}/{ops.VoteCount(1)}/{ops.VoteCount(2)} active={ops.ActiveVote?.label ?? "-"} jail={ops.JailbreakPoints}/{ops.JailbreakNeeded} golden={ops.GoldenHour} lastCombo={ops.LastCombo} lastMul={ops.LastGiftMultiplier:0.##}");
+                var prog = UnityEngine.Object.FindAnyObjectByType<ViewerProgress>();
+                if (prog != null)
+                {
+                    var top = prog.TopSession(3);
+                    sb.AppendLine($"progress: viewers={prog.Count} file={prog.SavePath} top=[{string.Join(", ", top.ConvertAll(r => $"{r.name} Lv{prog.Config.LevelForXp(r.xp)} {r.sessionXp}xp"))}] levelUps={prog.LastLevelUps.Count}");
+                }
             var hand = UnityEngine.Object.FindAnyObjectByType<HandController>();
             if (hand != null) sb.AppendLine($"hand busy={hand.Busy} action={hand.CurrentAction}");
             var director = UnityEngine.Object.FindAnyObjectByType<HandDirector>();

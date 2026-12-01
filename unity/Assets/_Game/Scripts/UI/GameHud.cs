@@ -21,6 +21,8 @@ namespace TinySiege.UI
         [SerializeField] ArmySpawner spawner;
         [SerializeField] UnitManager units;
         [SerializeField] BridgeClient bridge;
+        [SerializeField] LiveOps liveOps;
+        [SerializeField] ViewerProgress progress;
 
         [Header("Vị trí (pixel ở khung 1080x1920, tính từ mép trên)")]
         [SerializeField] float topY = 250f;
@@ -28,6 +30,10 @@ namespace TinySiege.UI
         [SerializeField] float waveBannerY = 760f;
         [Tooltip("Bảng \"cách gọi quân\" bên trái: mép trên (px từ trên xuống).")]
         [SerializeField] float legendY = 900f;
+        [Tooltip("Bảng bình chọn / vượt ngục bên phải: mép trên (px).")]
+        [SerializeField] float opsY = 900f;
+        [Tooltip("Màn kết quả: sau chừng này giây chuyển sang bảng xếp hạng.")]
+        [SerializeField] float leaderboardAfterSec = 6.5f;
 
         [Header("Banner")]
         [SerializeField] float bannerHoldSec = 3.2f;
@@ -61,6 +67,7 @@ namespace TinySiege.UI
             public float born;
             public float slot;
             public string key;
+            public bool lowPriority;
         }
         readonly List<Banner> banners = new();
         readonly Stack<Banner> bannerPool = new();
@@ -73,6 +80,11 @@ namespace TinySiege.UI
         CanvasGroup legendGroup;
         RectTransform legendRt;
         TextMeshProUGUI legendText;
+
+        CanvasGroup opsGroup;
+        RectTransform opsRt;
+        TextMeshProUGUI opsText;
+        Image opsRim;
 
         CanvasGroup lobbyGroup;
         TextMeshProUGUI lobbySub;
@@ -96,6 +108,12 @@ namespace TinySiege.UI
                 spawner.RevengeGranted += OnRevenge;
             }
             if (units != null) units.UnitCaptured += OnCaptured;
+            if (liveOps != null)
+            {
+                liveOps.VoteApplied += OnVoteApplied;
+                liveOps.JailbreakDone += OnJailbreak;
+                liveOps.GoldenHourStarted += OnGoldenHour;
+            }
         }
 
         void OnDestroy()
@@ -111,6 +129,12 @@ namespace TinySiege.UI
                 spawner.RevengeGranted -= OnRevenge;
             }
             if (units != null) units.UnitCaptured -= OnCaptured;
+            if (liveOps != null)
+            {
+                liveOps.VoteApplied -= OnVoteApplied;
+                liveOps.JailbreakDone -= OnJailbreak;
+                liveOps.GoldenHourStarted -= OnGoldenHour;
+            }
         }
 
         // ------------------------------------------------------------------ build
@@ -171,10 +195,21 @@ namespace TinySiege.UI
             legendRt = legend;
             legendGroup = legend.gameObject.AddComponent<CanvasGroup>();
             UiKit.Panel("Inner", legend, new Color(0.07f, 0.055f, 0.045f, 0.88f)).rectTransform.Stretch(4f);
-            legendText = UiKit.Text("Text", legend, 25f, Color.white, TextAlignmentOptions.TopLeft);
+            legendText = UiKit.Text("Text", legend, 23f, Color.white, TextAlignmentOptions.TopLeft);
             legendText.rectTransform.Stretch(16f);
             legendText.lineSpacing = -6f;
             legendText.text = BuildLegend();
+
+            // --- Right panel: wave vote, active bonus, jailbreak meter, golden hour ---
+            var ops = UiKit.Panel("LiveOps", root, new Color(0.25f, 0.75f, 0.85f, 0.9f));
+            opsRim = ops;
+            opsRt = ops.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-18f, -opsY), new Vector2(360f, 200f));
+            opsGroup = opsRt.gameObject.AddComponent<CanvasGroup>();
+            UiKit.Panel("Inner", opsRt, new Color(0.07f, 0.055f, 0.045f, 0.88f)).rectTransform.Stretch(4f);
+            opsText = UiKit.Text("Text", opsRt, 25f, Color.white, TextAlignmentOptions.TopLeft);
+            opsText.rectTransform.Stretch(16f);
+            opsText.lineSpacing = -6f;
+            opsGroup.alpha = 0f;
 
             // --- Wave banner ---
             waveRt = UiKit.Node("WaveBanner", root).Place(top, new Vector2(0.5f, 0.5f), new Vector2(0f, -waveBannerY), new Vector2(1000f, 220f));
@@ -222,6 +257,24 @@ namespace TinySiege.UI
             waveShownAt = Time.time;
         }
 
+        void OnVoteApplied(int option, int wave)
+        {
+            var o = option >= 0 ? liveOps.Config.voteOptions[option] : null;
+            if (o != null) waveSub.text = $"Chat chọn: {o.label} · {o.hint}";
+        }
+
+        void OnGoldenHour()
+        {
+            var c = liveOps.Config;
+            waveText.text = "GIỜ VÀNG!";
+            waveSub.text = $"Quà x{c.goldenHourMultiplier:0.#} quân trong {c.goldenHourSec:0} giây cuối";
+            waveShownAt = Time.time;
+        }
+
+        void OnJailbreak(Unit u, string helper) =>
+            ShowBanner($"jail:{u.UserId}:{u.SpawnSeq}", $"<b>{u.DisplayName}</b> vượt ngục thành công!",
+                $"Chat cứu ra · cú chót của {helper}", Teal);
+
         void OnEnded(MatchResult r)
         {
             waveShownAt = -99f;
@@ -234,8 +287,14 @@ namespace TinySiege.UI
             int coins = ev.gift.totalCoins;
             var color = coins >= epicGiftCoins ? Purple : coins >= bigGiftCoins ? Orange : Gold;
             string count = ev.gift.count > 1 ? $"{ev.gift.count} " : "";
+            string boost = "";
+            if (liveOps != null && liveOps.LastGiftMultiplier > 1.01f)
+            {
+                if (liveOps.LastCombo > 1) boost += $" · <color=#FF7A2E><b>COMBO x{liveOps.LastCombo}</b></color>";
+                if (liveOps.GoldenHour) boost += " · <color=#FFC83A><b>GIỜ VÀNG</b></color>";
+            }
             ShowBanner($"gift:{ev.user?.id}:{ev.gift.name}", $"<b>{name}</b> tặng {count}{ev.gift.name}",
-                $"+{n} quân · {tierLabel}", color);
+                $"+{n} quân · {tierLabel}{boost}", color);
             if (coins >= epicGiftCoins)
             {
                 waveText.text = "QUÀ KHỦNG!";
@@ -268,12 +327,18 @@ namespace TinySiege.UI
                     b.born = Time.time - 0.25f;
                     return;
                 }
-            if (lowPriority && banners.Count >= maxBanners - 1) return;
+            if (lowPriority)
+            {
+                // At most one low-priority card at a time, and always leave room for a gift.
+                if (banners.Count >= maxBanners - 1) return;
+                foreach (var other in banners) if (other.lowPriority) return;
+            }
             if (banners.Count >= maxBanners) RecycleBanner(banners[0]);
 
             var bn = bannerPool.Count > 0 ? bannerPool.Pop() : CreateBanner();
             bn.rt.gameObject.SetActive(true);
             bn.key = key;
+            bn.lowPriority = lowPriority;
             bn.back.color = color;
             bn.title.text = title;
             bn.sub.text = sub;
@@ -340,6 +405,7 @@ namespace TinySiege.UI
             if (waveOn) waveRt.localScale = Vector3.one * Mathf.Lerp(0.5f, 1f, UiKit.Pop(wa / 0.35f));
 
             lobbyGroup.alpha = match.State == MatchState.Lobby ? 1f : 0f;
+            UpdateOps();
             // Fit the panel to the text (the font may only be ready after the first frame).
             float lh = legendText.preferredHeight + 32f;
             if (Mathf.Abs(legendRt.sizeDelta.y - lh) > 1f) legendRt.sizeDelta = new Vector2(legendRt.sizeDelta.x, lh);
@@ -361,6 +427,8 @@ namespace TinySiege.UI
                 phaseText.text = match.State switch
                 {
                     MatchState.Lobby => $"Chuẩn bị · {UiKit.Clock(match.TimeLeft)}",
+                    MatchState.Playing when liveOps != null && liveOps.GoldenHour =>
+                        $"<color=#FFC83A>GIỜ VÀNG</color> · {UiKit.Clock(match.TimeLeft)}",
                     MatchState.Playing => $"Đợt {match.Wave}/{match.WaveCount} · {UiKit.Clock(match.TimeLeft)}",
                     _ => "Hết trận",
                 };
@@ -397,6 +465,8 @@ namespace TinySiege.UI
             tiers.Sort((a, b) => a.minCoinsPerGift.CompareTo(b.minCoinsPerGift));
             foreach (var t in tiers)
                 Row($"Quà {Mathf.Max(1, t.minCoinsPerGift)}+ xu", t.grants, t.minCoinsPerGift <= 1 ? 2 : 1);
+            if (r.laneLeftWords?.Length > 0 && r.laneRightWords?.Length > 0)
+                sb.Append($"<b><color=#FFC83A>{r.laneLeftWords[0]}</color> / <color=#FFC83A>{r.laneRightWords[0]}</color> / <color=#FFC83A>{(r.laneMiddleWords?.Length > 0 ? r.laneMiddleWords[0] : "giữa")}</color></b> → chọn hướng đánh\n");
             if (r.onHandHit != null && r.onHandHit.Count > 0)
                 sb.Append($"<color=#5FD3E6>Bị tay trêu → +{Names(r.onHandHit, 1)} báo thù</color>");
             return sb.ToString().TrimEnd('\n');
@@ -418,6 +488,12 @@ namespace TinySiege.UI
 
         void UpdateResults()
         {
+            if (progress != null && progress.Config != null && progress.Config.progressEnabled
+                && Time.time - resultsShownAt > leaderboardAfterSec)
+            {
+                UpdateLeaderboard();
+                return;
+            }
             var s = match.Stats;
             bool chatWon = match.Result == MatchResult.ChatWin;
             resultsTitle.text = chatWon ? "THÀNH ĐÃ SỤP!" : "THỦ THÀNH THÀNH CÔNG!";
@@ -449,6 +525,84 @@ namespace TinySiege.UI
             Title("Đông quân nhất", spawned, spawned?.unitsSpawned ?? 0);
             resultsTitles.text = sb.ToString();
             resultsFooter.text = $"Ván mới sau {Mathf.CeilToInt(match.TimeLeft)}s · comment <b>join</b>";
+        }
+
+        void UpdateLeaderboard()
+        {
+            int n = progress.Config.leaderboardSize;
+            resultsTitle.text = "BẢNG XẾP HẠNG";
+            resultsTitle.color = Gold;
+            var ups = progress.LastLevelUps;
+            resultsSub.text = ups.Count == 0 ? "Chơi càng nhiều, cấp càng cao, lính càng bền"
+                : ups.Count == 1 ? $"<b>{ups[0].name}</b> lên <color=#FFC83A>Lv{ups[0].level}</color>!"
+                : $"<b>{ups[0].name}</b> và {ups.Count - 1} người khác vừa lên cấp!";
+
+            var sb = new StringBuilder("<color=#FFC83A><b>TOP BUỔI LIVE</b></color>\n");
+            var session = progress.TopSession(Mathf.Min(n, 4)); // the upper block fits 4 rows
+            if (session.Count == 0) sb.Append("<color=#FFFFFFAA>(chưa có ai)</color>");
+            for (int i = 0; i < session.Count; i++)
+                sb.Append($"{i + 1}. <color=#FFC83A>Lv{progress.Config.LevelForXp(session[i].xp)}</color> <b>{session[i].name}</b>  <color=#FFFFFFAA>— {session[i].sessionXp} XP</color>\n");
+            resultsTop.text = sb.ToString();
+
+            sb.Clear();
+            sb.Append("<color=#FFC83A><b>TOP TUẦN</b></color>\n");
+            var week = progress.TopWeek(n);
+            if (week.Count == 0) sb.Append("<color=#FFFFFFAA>(chưa có ai)</color>");
+            for (int i = 0; i < week.Count; i++)
+                sb.Append($"{i + 1}. <color=#FFC83A>Lv{progress.Config.LevelForXp(week[i].xp)}</color> <b>{week[i].name}</b>  <color=#FFFFFFAA>— {week[i].weekXp} XP</color>\n");
+            resultsTitles.text = sb.ToString();
+            resultsFooter.text = $"Ván mới sau {Mathf.CeilToInt(match.TimeLeft)}s · comment <b>join</b>";
+        }
+
+        /// <summary>Right panel: what chat can do right now besides joining.</summary>
+        void UpdateOps()
+        {
+            if (liveOps == null || liveOps.Config == null)
+            {
+                opsGroup.alpha = 0f;
+                return;
+            }
+            var c = liveOps.Config;
+            var sb = new StringBuilder();
+            bool any = false;
+            if (liveOps.GoldenHour)
+            {
+                sb.Append($"<color=#FFC83A><b>GIỜ VÀNG · QUÀ x{c.goldenHourMultiplier:0.#}</b></color>\n");
+                any = true;
+            }
+            if (match.State == MatchState.Playing && liveOps.ActiveVote is { } active)
+            {
+                sb.Append($"<color=#5FD3E6>Đang: <b>{active.label}</b></color> <color=#FFFFFFB0>({active.hint})</color>\n");
+                any = true;
+            }
+            if (liveOps.VotingOpen && c.voteOptions.Length > 0)
+            {
+                if (any) sb.Append('\n');
+                sb.Append($"<color=#FFC83A><b>BÌNH CHỌN ĐỢT {liveOps.VotingForWave}</b></color>\n<color=#FFFFFFB0>comment 1, 2 hoặc 3</color>\n");
+                int total = Mathf.Max(1, liveOps.TotalVotes);
+                for (int i = 0; i < c.voteOptions.Length; i++)
+                {
+                    int v = liveOps.VoteCount(i);
+                    int bars = Mathf.RoundToInt(8f * v / total);
+                    sb.Append($"<b>{i + 1}</b> {c.voteOptions[i].label} <color=#5FD3E6>{new string('|', bars)}</color> <color=#FFFFFFB0>{v}</color>\n");
+                }
+                any = true;
+            }
+            if (liveOps.JailbreakOpen)
+            {
+                if (any) sb.Append('\n');
+                int p = liveOps.JailbreakPoints, need = liveOps.JailbreakNeeded;
+                int filled = Mathf.Clamp(Mathf.RoundToInt(10f * p / need), 0, 10);
+                sb.Append("<color=#5FD3E6><b>VƯỢT NGỤC</b></color> <color=#FFFFFFB0>· comment \"vượt ngục\"</color>\n")
+                  .Append($"<color=#5FD3E6>{new string('|', filled)}</color><color=#FFFFFF40>{new string('|', 10 - filled)}</color> {p}/{need}\n");
+                any = true;
+            }
+            opsText.text = sb.ToString().TrimEnd('\n');
+            opsRim.color = liveOps.GoldenHour ? Gold : Teal;
+            float h = opsText.preferredHeight + 32f;
+            if (Mathf.Abs(opsRt.sizeDelta.y - h) > 1f) opsRt.sizeDelta = new Vector2(opsRt.sizeDelta.x, h);
+            bool show = any && match.State != MatchState.Ended;
+            opsGroup.alpha = Mathf.MoveTowards(opsGroup.alpha, show ? 1f : 0f, 4f * Time.deltaTime);
         }
     }
 }

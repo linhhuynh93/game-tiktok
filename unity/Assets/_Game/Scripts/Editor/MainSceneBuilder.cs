@@ -178,9 +178,18 @@ namespace TinySiege.EditorTools
             var revenge = systems.AddComponent<HandRevenge>();
             Wire(revenge, ("hand", handCtl), ("spawner", spawner), ("match", match));
 
+            // Viewer levels / leaderboards, wave votes, jailbreak, golden hour, gift combos.
+            var engagement = LoadOrCreate<EngagementConfig>($"{ConfigDir}/EngagementConfig.asset");
+            var progress = systems.AddComponent<ViewerProgress>();
+            Wire(progress, ("config", engagement), ("match", match), ("units", manager), ("spawner", spawner));
+            var liveOps = systems.AddComponent<LiveOps>();
+            Wire(liveOps, ("config", engagement), ("bridge", bridge), ("match", match), ("units", manager),
+                ("spawner", spawner), ("prisoners", prisoners));
+
             // Step 7: real uGUI HUD (replaces the IMGUI placeholder).
             var gameHud = systems.AddComponent<GameHud>();
-            Wire(gameHud, ("match", match), ("spawner", spawner), ("units", manager), ("bridge", bridge));
+            Wire(gameHud, ("match", match), ("spawner", spawner), ("units", manager), ("bridge", bridge),
+                ("liveOps", liveOps), ("progress", progress));
 
             var hud = systems.AddComponent<DebugHud>();
             Wire(hud, ("bridge", bridge), ("units", manager), ("spawner", spawner), ("match", match), ("hand", handCtl));

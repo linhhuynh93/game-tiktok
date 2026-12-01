@@ -208,4 +208,22 @@ handinfo [TênPose] (vị trí đầu ngón trong không gian tay), plate synth 
      (không đẩy banner quà), danh hiệu "Bị tay trêu nhiều nhất" ở bảng kết quả.
    - Còn lại từ đánh giá: lưu cấp/xếp hạng người xem giữa các ván, lệnh comment (trái/phải, vote đợt, vượt ngục),
      giờ vàng + combo quà, màn chờ dài hơn, việc cho tù binh.
-11. OBS + chạy thử live riêng tư; cân bằng lại theo số liệu live thật.
+11. ~~Ưu tiên 2: giữ chân + tăng comment~~ ✔ (số liệu ở `Config/EngagementConfig.asset`)
+   - **Cấp người xem** (`Director/ViewerProgress.cs`): XP = 10/ván có tham gia + sát thương×0,05 + xu quà×1 + 25 nếu chat thắng.
+     Cấp L cần tổng 50·L(L−1)/2 XP. Tên lính hiện "Lv5 Tên" từ cấp 2, lính bền hơn +3%/cấp (tối đa +30%).
+     Lưu ở `~/Library/Application Support/DefaultCompany/Tiny Siege Live/viewers.json`. Màn kết quả: 6,5 s đầu là
+     kết quả ván, sau đó BẢNG XẾP HẠNG (top buổi live 4 người, top tuần 5 người, ai vừa lên cấp). Lệnh `progress` xoá dữ liệu.
+   - **Chọn hướng**: comment `trái` / `phải` / `giữa` (từ khoá ở `ArmyRules`), lính sau leo lên ở mép đó; người chưa có lính
+     thì comment này cũng tính là join.
+   - **Bình chọn đợt sau** (`Director/LiveOps.cs`): comment `1`/`2`/`3` trong màn chờ và mọi đợt trừ đợt cuối;
+     đầu đợt áp dụng lựa chọn nhiều phiếu nhất trong cả đợt: Xung phong (tốc độ ×1,4), Khiên gỗ (sát thương tên ×0,6),
+     Búa tạ (sát thương vào thành ×1,4). Bảng bên phải hiện số phiếu và hiệu ứng đang chạy.
+   - **Vượt ngục**: comment chứa "vượt ngục"/"cứu" khi có tù binh: +1 điểm (chủ tù binh +3), mỗi người 1 lần/3 s;
+     đủ 12 điểm → 1 tù binh nhảy xuống về phe chat (ưu tiên tù binh của chủ vừa góp).
+   - **Giờ vàng**: 30 s cuối đợt cuối, quà ra lính ×2; đồng hồ đổi chữ vàng, bảng bên phải viền vàng.
+   - **Combo quà**: cùng người tặng tiếp trong 12 s → +0,25 hệ số mỗi bậc (tối đa ×2); nhân với giờ vàng.
+     Banner quà ghi "COMBO x3 · GIỜ VÀNG".
+   - Giả lập (`bridge/config/simulator.json`) có thêm comment 1/2/3, trái/phải/giữa, vượt ngục để test.
+   - `status` có dòng `liveops:` và `progress:`. Banner "bị tay trêu" giờ tối đa 1 cái mỗi lúc.
+   - Còn lại (ưu tiên 3): màn chờ dài hơn (8 s hơi ngắn), việc cho tù binh, có người trực theo chính sách TikTok.
+12. OBS + chạy thử live riêng tư; cân bằng lại theo số liệu live thật.

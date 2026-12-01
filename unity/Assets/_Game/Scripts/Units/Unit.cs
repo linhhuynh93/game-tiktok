@@ -106,11 +106,26 @@ namespace TinySiege.Units
         public bool IsPrisoner => State == UnitState.Prisoner;
         public Transform Body => body;
         public TextMeshPro Label => label;
+        /// <summary>Viewer level (ViewerProgress); shown before the name from level 2.</summary>
+        public int Level { get; private set; } = 1;
+
+        /// <summary>Apply the owner's level: name prefix and a max-HP bonus.</summary>
+        public void ApplyLevel(int level, float hpMultiplier)
+        {
+            Level = Mathf.Max(1, level);
+            if (hpMultiplier > 1f)
+            {
+                MaxHp = Mathf.Max(1, Mathf.RoundToInt(MaxHp * hpMultiplier));
+                Hp = MaxHp;
+            }
+            RefreshLabel();
+        }
 
         public void Init(string userId, string displayName, UnitTypeDef type, Vector3 position, Vector3 target, float speed)
         {
             Generation++;
             Type = type;
+            Level = 1;
             int hp = type != null ? type.hp : 1;
             float attackInterval = type != null ? type.attackIntervalSec : 1.5f;
             UserId = userId;
@@ -192,7 +207,7 @@ namespace TinySiege.Units
             if (label == null) return;
             bool on = LabelVisible && !Hidden;
             label.gameObject.SetActive(on);
-            if (on) label.text = DisplayName;
+            if (on) label.text = Level > 1 ? $"<color=#FFC83A>Lv{Level}</color> {DisplayName}" : DisplayName;
         }
 
         /// <summary>Name colour: white for attackers, green for prisoners defending the castle.</summary>

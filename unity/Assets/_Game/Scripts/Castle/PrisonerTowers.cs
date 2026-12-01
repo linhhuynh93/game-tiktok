@@ -124,14 +124,44 @@ namespace TinySiege.Castle
             for (int i = 0; i < SlotCount; i++)
             {
                 reserved[i] = false;
+                if (IsOccupied(i)) Free(i);
+            }
+        }
+
+        /// <summary>The prisoner on duty. Owner's prisoner first if userId is given, else the longest-held.</summary>
+        public Unit PickPrisoner(string preferUserId = null)
+        {
+            Unit best = null;
+            for (int i = 0; i < SlotCount; i++)
+            {
                 if (!IsOccupied(i)) continue;
                 var u = occupants[i];
-                occupants[i] = null;
-                var outward = u.transform.position - castle.Center;
-                outward.y = 0f;
-                outward = outward.sqrMagnitude > 0.001f ? outward.normalized : Vector3.back;
-                units.FreePrisoner(u, outward * 2.5f + Vector3.up * 4f);
+                if (preferUserId != null && u.UserId == preferUserId) return u;
+                if (best == null || u.SpawnSeq < best.SpawnSeq) best = u;
             }
+            return best;
+        }
+
+        /// <summary>Jailbreak: one prisoner leaps off its tower and rejoins the attackers.</summary>
+        public bool Release(Unit prisoner)
+        {
+            for (int i = 0; i < SlotCount; i++)
+                if (IsOccupied(i) && occupants[i] == prisoner)
+                {
+                    Free(i);
+                    return true;
+                }
+            return false;
+        }
+
+        void Free(int i)
+        {
+            var u = occupants[i];
+            occupants[i] = null;
+            var outward = u.transform.position - castle.Center;
+            outward.y = 0f;
+            outward = outward.sqrMagnitude > 0.001f ? outward.normalized : Vector3.back;
+            units.FreePrisoner(u, outward * 2.5f + Vector3.up * 4f);
         }
 
         /// <summary>New match: forget everyone (units were despawned).</summary>

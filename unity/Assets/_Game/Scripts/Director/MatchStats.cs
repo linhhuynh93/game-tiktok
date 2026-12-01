@@ -27,6 +27,7 @@ namespace TinySiege.Director
         public int TotalSpawned { get; private set; }
         public int TotalLost { get; private set; }
         public int ViewerCount => entries.Count;
+        public IEnumerable<Entry> All => entries.Values;
 
         Entry Get(string userId, string name)
         {

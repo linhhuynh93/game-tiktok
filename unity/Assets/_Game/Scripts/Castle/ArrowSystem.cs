@@ -169,7 +169,8 @@ namespace TinySiege.Castle
                 else if (targetValid)
                 {
                     var victim = a.target;
-                    if (units.Damage(victim, a.damage) && a.userId != null)
+                    int dmg = Mathf.Max(1, Mathf.RoundToInt(a.damage * units.ArrowDamageTakenMultiplier));
+                    if (units.Damage(victim, dmg) && a.userId != null)
                         ShooterKill?.Invoke(a.userId, a.userName, victim);
                 }
                 Release(a);

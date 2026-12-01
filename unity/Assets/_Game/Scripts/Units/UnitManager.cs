@@ -43,6 +43,16 @@ namespace TinySiege.Units
         /// <summary>Units at the castle jump for joy instead of attacking (chat won).</summary>
         public bool Celebrating { get; set; }
 
+        // Wave modifiers chosen by chat vote (1 = normal).
+        /// <summary>Attackers' march speed multiplier.</summary>
+        public float SpeedMultiplier { get; set; } = 1f;
+        /// <summary>Attackers' damage to the castle multiplier.</summary>
+        public float CastleDamageMultiplier { get; set; } = 1f;
+        /// <summary>Damage attackers take from arrows (towers, prisoners) multiplier.</summary>
+        public float ArrowDamageTakenMultiplier { get; set; } = 1f;
+
+        public void ResetModifiers() => SpeedMultiplier = CastleDamageMultiplier = ArrowDamageTakenMultiplier = 1f;
+
         public event Action<Unit> UnitSpawned;
         /// <summary>Raised when a unit dies (before its death animation).</summary>
         public event Action<Unit> UnitKilled;
@@ -575,7 +585,7 @@ namespace TinySiege.Units
             var to = u.Target - pos;
             to.y = 0f;
             float dist = to.magnitude;
-            float step = u.Speed * dt;
+            float step = u.Speed * SpeedMultiplier * dt;
             if (dist <= step)
             {
                 tr.position = u.Target;
@@ -729,6 +739,7 @@ namespace TinySiege.Units
             if (!castle.Vulnerable) return;
             u.LungeTimer = 0.3f;
             int damage = type != null ? type.damage : 1;
+            if (!Mathf.Approximately(CastleDamageMultiplier, 1f)) damage = Mathf.Max(1, Mathf.RoundToInt(damage * CastleDamageMultiplier));
 
             if (type != null && type.IsRanged && projectiles != null)
             {

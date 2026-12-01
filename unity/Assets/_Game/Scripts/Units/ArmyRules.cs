@@ -48,6 +48,11 @@ namespace TinySiege.Units
         [Tooltip("Sự kiện vào phòng (member join) cũng gọi lính như comment join.")]
         public bool roomJoinSpawns = false;
 
+        [Header("Chọn hướng tấn công (comment; cũng tính là join)")]
+        public string[] laneLeftWords = { "trái", "trai" };
+        public string[] laneRightWords = { "phải", "phai" };
+        public string[] laneMiddleWords = { "giữa", "giua" };
+
         [Header("Thả tim")]
         [Tooltip("Mỗi người xem thả đủ chừng này tim thì được thưởng lính.")]
         public int likesPerReward = 20;

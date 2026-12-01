@@ -30,6 +30,17 @@ namespace TinySiege.Units
         readonly Queue<SpawnRequest> queue = new();
         readonly Dictionary<string, int> likeBank = new();
         readonly Dictionary<string, (float lastAt, int count)> revenge = new();
+        readonly Dictionary<string, Lane> lanes = new();
+
+        public enum Lane { Any, Left, Middle, Right }
+
+        /// <summary>Multiplier on the units a gift grants (golden hour, combo). Set by LiveOps.</summary>
+        public System.Func<BridgeEvent, float> GiftMultiplier;
+
+        /// <summary>Raised when a viewer picks a lane by comment: (userId, name, lane).</summary>
+        public event System.Action<string, string, Lane> LaneChosen;
+
+        public Lane LaneOf(string userId) => lanes.TryGetValue(userId, out var l) ? l : Lane.Any;
         int nextEdge;
         int nextGate;
 
@@ -88,10 +99,20 @@ namespace TinySiege.Units
             switch (ev.type)
             {
                 case "comment":
+                {
+                    var lane = ParseLane(ev.comment?.text);
+                    if (lane != Lane.Any)
+                    {
+                        lanes[user.id] = lane;
+                        LaneChosen?.Invoke(user.id, user.name, lane);
+                        if (units.CountFor(user.id) == 0 && !HasQueued(user.id)) Grant(user, rules.onJoin);
+                        return;
+                    }
                     if (units.CountFor(user.id) > 0 || HasQueued(user.id)) return;
                     if (rules.anyCommentSpawns || IsJoinCommand(ev.comment?.text, rules.joinKeywords))
                         Grant(user, rules.onJoin);
                     break;
+                }
                 case "join":
                     if (rules.roomJoinSpawns && units.CountFor(user.id) == 0 && !HasQueued(user.id))
                         Grant(user, rules.onJoin);
@@ -119,7 +140,8 @@ namespace TinySiege.Units
                 {
                     var tier = rules.TierFor(ev.gift.coins);
                     if (tier == null) return;
-                    int n = Grant(user, tier.grants, ev.gift.totalCoins, ev.gift.count);
+                    float mul = GiftMultiplier != null ? Mathf.Max(1f, GiftMultiplier(ev)) : 1f;
+                    int n = Grant(user, tier.grants, ev.gift.totalCoins, ev.gift.count, mul);
                     GiftSpawned?.Invoke(ev, tier.label, n);
                     break;
                 }
@@ -127,16 +149,16 @@ namespace TinySiege.Units
         }
 
         /// <summary>Queue every grant in the list; returns how many units were queued.</summary>
-        int Grant(BridgeUser user, List<SpawnGrant> grants, int totalCoins = 0, int giftItems = 0)
+        int Grant(BridgeUser user, List<SpawnGrant> grants, int totalCoins = 0, int giftItems = 0, float multiplier = 1f)
         {
             if (grants == null) return 0;
             int total = 0;
-            // One viewer's infantry squad climbs over the same stretch of edge.
-            int edge = portals.Count > 0 ? nextEdge++ % portals.Count : 0;
+            // One viewer's infantry squad climbs over the same stretch of edge (their chosen side if any).
+            int edge = PickEdge(LaneOf(user.id));
             foreach (var g in grants)
             {
                 if (g?.type == null) continue;
-                int n = g.Count(totalCoins, giftItems);
+                int n = Mathf.RoundToInt(g.Count(totalCoins, giftItems) * multiplier);
                 bool siege = g.type.entry == UnitEntry.SiegeGate;
                 for (int i = 0; i < n; i++)
                 {
@@ -147,6 +169,45 @@ namespace TinySiege.Units
                 }
             }
             return total;
+        }
+
+        int PickEdge(Lane lane)
+        {
+            if (portals.Count == 0) return 0;
+            if (lane != Lane.Any)
+                for (int i = 0; i < portals.Count; i++)
+                {
+                    var p = portals[i];
+                    if (p == null) continue;
+                    var o = p.Outward;
+                    bool match = lane switch
+                    {
+                        Lane.Left => o.x < -0.5f,
+                        Lane.Right => o.x > 0.5f,
+                        _ => o.z > 0.5f,
+                    };
+                    if (match) return i;
+                }
+            return nextEdge++ % portals.Count;
+        }
+
+        Lane ParseLane(string text)
+        {
+            if (string.IsNullOrEmpty(text) || rules == null) return Lane.Any;
+            var t = text.Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormC);
+            if (IsExact(t, rules.laneLeftWords)) return Lane.Left;
+            if (IsExact(t, rules.laneRightWords)) return Lane.Right;
+            if (IsExact(t, rules.laneMiddleWords)) return Lane.Middle;
+            return Lane.Any;
+        }
+
+        /// <summary>The whole comment is the word (optionally followed by punctuation / emoji).</summary>
+        static bool IsExact(string t, string[] words)
+        {
+            if (words == null) return false;
+            foreach (var w in words)
+                if (t == w || (t.StartsWith(w) && t.Length > w.Length && !char.IsLetterOrDigit(t[w.Length]))) return true;
+            return false;
         }
 
         static bool IsJoinCommand(string text, string[] keywords)
