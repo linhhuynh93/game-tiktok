@@ -26,12 +26,14 @@ namespace TinySiege.UI
 
         [Header("Vị trí (pixel ở khung 1080x1920, tính từ mép trên)")]
         [SerializeField] float topY = 250f;
-        [SerializeField] float bannerY = 455f;
-        [SerializeField] float waveBannerY = 760f;
+        [SerializeField] float bannerY = 745f;
+        [SerializeField] float waveBannerY = 1010f;
+        [Tooltip("Thẻ \"Chuẩn bị công thành\" (tâm, px từ trên) – dưới chồng banner quà.")]
+        [SerializeField] float lobbyY = 1250f;
         [Tooltip("Bảng \"cách gọi quân\" bên trái: mép trên (px từ trên xuống).")]
-        [SerializeField] float legendY = 900f;
+        [SerializeField] float legendY = 428f;
         [Tooltip("Bảng bình chọn / vượt ngục bên phải: mép trên (px).")]
-        [SerializeField] float opsY = 900f;
+        [SerializeField] float opsY = 428f;
         [Tooltip("Màn kết quả: sau chừng này giây chuyển sang bảng xếp hạng.")]
         [SerializeField] float leaderboardAfterSec = 6.5f;
 
@@ -51,6 +53,10 @@ namespace TinySiege.UI
         static readonly Color Green = new(0.25f, 0.78f, 0.35f, 1f);
         static readonly Color Red = new(0.92f, 0.16f, 0.22f, 1f);
         static readonly Color Teal = new(0.2f, 0.75f, 0.85f, 1f);
+        // Side panels: see-through so the table shows behind them.
+        static readonly Color PanelFill = new(0.05f, 0.04f, 0.035f, 0.68f);
+        static readonly Color PanelRimGold = new(1f, 0.78f, 0.22f, 0.55f);
+        static readonly Color PanelRimTeal = new(0.25f, 0.75f, 0.85f, 0.55f);
 
         RectTransform root;
         TextMeshProUGUI phaseText, viewersText, hpText;
@@ -190,24 +196,24 @@ namespace TinySiege.UI
             // --- "How to call troops" legend: always up (except on the results board) so viewers
             // who arrive mid-match know what to comment or send. Left side, above TikTok's comments.
             // Gold rim + near-opaque inside: the walnut table is as dark as the panel itself.
-            var legend = UiKit.Panel("Legend", root, new Color(1f, 0.78f, 0.22f, 0.9f)).rectTransform
-                .Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -legendY), new Vector2(470f, 360f));
+            var legend = UiKit.Panel("Legend", root, PanelFill).rectTransform
+                .Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -legendY), new Vector2(450f, 300f));
             legendRt = legend;
             legendGroup = legend.gameObject.AddComponent<CanvasGroup>();
-            UiKit.Panel("Inner", legend, new Color(0.07f, 0.055f, 0.045f, 0.88f)).rectTransform.Stretch(4f);
-            legendText = UiKit.Text("Text", legend, 23f, Color.white, TextAlignmentOptions.TopLeft);
-            legendText.rectTransform.Stretch(16f);
+            UiKit.Panel("Rim", legend, PanelRimGold, UiKit.Frame).rectTransform.Stretch();
+            legendText = UiKit.Text("Text", legend, 21f, Color.white, TextAlignmentOptions.TopLeft);
+            legendText.rectTransform.Stretch(14f);
             legendText.lineSpacing = -6f;
             legendText.text = BuildLegend();
 
             // --- Right panel: wave vote, active bonus, jailbreak meter, golden hour ---
-            var ops = UiKit.Panel("LiveOps", root, new Color(0.25f, 0.75f, 0.85f, 0.9f));
-            opsRim = ops;
-            opsRt = ops.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-18f, -opsY), new Vector2(360f, 200f));
+            var ops = UiKit.Panel("LiveOps", root, PanelFill);
+            opsRt = ops.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-20f, -opsY), new Vector2(380f, 200f));
             opsGroup = opsRt.gameObject.AddComponent<CanvasGroup>();
-            UiKit.Panel("Inner", opsRt, new Color(0.07f, 0.055f, 0.045f, 0.88f)).rectTransform.Stretch(4f);
-            opsText = UiKit.Text("Text", opsRt, 25f, Color.white, TextAlignmentOptions.TopLeft);
-            opsText.rectTransform.Stretch(16f);
+            opsRim = UiKit.Panel("Rim", opsRt, PanelRimTeal, UiKit.Frame);
+            opsRim.rectTransform.Stretch();
+            opsText = UiKit.Text("Text", opsRt, 22f, Color.white, TextAlignmentOptions.TopLeft);
+            opsText.rectTransform.Stretch(14f);
             opsText.lineSpacing = -6f;
             opsGroup.alpha = 0f;
 
@@ -221,7 +227,7 @@ namespace TinySiege.UI
             waveGroup.alpha = 0f;
 
             // --- Lobby card ---
-            var lobby = UiKit.Panel("Lobby", root, Dark).rectTransform.Place(top, new Vector2(0.5f, 0.5f), new Vector2(0f, -760f), new Vector2(920f, 230f));
+            var lobby = UiKit.Panel("Lobby", root, Dark).rectTransform.Place(top, new Vector2(0.5f, 0.5f), new Vector2(0f, -lobbyY), new Vector2(920f, 230f));
             lobbyGroup = lobby.gameObject.AddComponent<CanvasGroup>();
             var lt = UiKit.Text("Title", lobby, 62f, Gold, TextAlignmentOptions.Center, bold: true);
             lt.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(880f, 90f));
@@ -407,7 +413,7 @@ namespace TinySiege.UI
             lobbyGroup.alpha = match.State == MatchState.Lobby ? 1f : 0f;
             UpdateOps();
             // Fit the panel to the text (the font may only be ready after the first frame).
-            float lh = legendText.preferredHeight + 32f;
+            float lh = legendText.preferredHeight + 28f;
             if (Mathf.Abs(legendRt.sizeDelta.y - lh) > 1f) legendRt.sizeDelta = new Vector2(legendRt.sizeDelta.x, lh);
             legendGroup.alpha = Mathf.MoveTowards(legendGroup.alpha, match.State == MatchState.Ended ? 0f : 1f, 4f * Time.deltaTime);
             if (match.State == MatchState.Lobby)
@@ -573,19 +579,19 @@ namespace TinySiege.UI
             }
             if (match.State == MatchState.Playing && liveOps.ActiveVote is { } active)
             {
-                sb.Append($"<color=#5FD3E6>Đang: <b>{active.label}</b></color> <color=#FFFFFFB0>({active.hint})</color>\n");
+                sb.Append($"<color=#5FD3E6>Đang: <b>{active.label}</b></color> <color=#FFFFFFD0>({active.hint})</color>\n");
                 any = true;
             }
             if (liveOps.VotingOpen && c.voteOptions.Length > 0)
             {
                 if (any) sb.Append('\n');
-                sb.Append($"<color=#FFC83A><b>BÌNH CHỌN ĐỢT {liveOps.VotingForWave}</b></color>\n<color=#FFFFFFB0>comment 1, 2 hoặc 3</color>\n");
+                sb.Append($"<color=#FFC83A><b>BÌNH CHỌN ĐỢT {liveOps.VotingForWave}</b></color>\n<color=#FFFFFFD0>comment 1, 2 hoặc 3</color>\n");
                 int total = Mathf.Max(1, liveOps.TotalVotes);
                 for (int i = 0; i < c.voteOptions.Length; i++)
                 {
                     int v = liveOps.VoteCount(i);
                     int bars = Mathf.RoundToInt(8f * v / total);
-                    sb.Append($"<b>{i + 1}</b> {c.voteOptions[i].label} <color=#5FD3E6>{new string('|', bars)}</color> <color=#FFFFFFB0>{v}</color>\n");
+                    sb.Append($"<b>{i + 1}</b> {c.voteOptions[i].label} <color=#5FD3E6>{new string('|', bars)}</color> <color=#FFFFFFD0>{v}</color>\n");
                 }
                 any = true;
             }
@@ -594,13 +600,13 @@ namespace TinySiege.UI
                 if (any) sb.Append('\n');
                 int p = liveOps.JailbreakPoints, need = liveOps.JailbreakNeeded;
                 int filled = Mathf.Clamp(Mathf.RoundToInt(10f * p / need), 0, 10);
-                sb.Append("<color=#5FD3E6><b>VƯỢT NGỤC</b></color>\n<color=#FFFFFFB0>comment \"vượt ngục\" · tù binh thả tim</color>\n")
+                sb.Append("<color=#5FD3E6><b>VƯỢT NGỤC</b></color>\n<color=#FFFFFFD0>comment \"vượt ngục\" · tù binh thả tim</color>\n")
                   .Append($"<color=#5FD3E6>{new string('|', filled)}</color><color=#FFFFFF40>{new string('|', 10 - filled)}</color> {p}/{need}\n");
                 any = true;
             }
             opsText.text = sb.ToString().TrimEnd('\n');
-            opsRim.color = liveOps.GoldenHour ? Gold : Teal;
-            float h = opsText.preferredHeight + 32f;
+            opsRim.color = liveOps.GoldenHour ? PanelRimGold : PanelRimTeal;
+            float h = opsText.preferredHeight + 28f;
             if (Mathf.Abs(opsRt.sizeDelta.y - h) > 1f) opsRt.sizeDelta = new Vector2(opsRt.sizeDelta.x, h);
             bool show = any && match.State != MatchState.Ended;
             opsGroup.alpha = Mathf.MoveTowards(opsGroup.alpha, show ? 1f : 0f, 4f * Time.deltaTime);

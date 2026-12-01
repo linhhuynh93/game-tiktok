@@ -9,12 +9,15 @@ namespace TinySiege.UI
     {
         static Sprite rounded;
         static Sprite circle;
+        static Sprite frame;
 
         /// <summary>9-sliced rounded rectangle (white; tint with Image.color).</summary>
         public static Sprite Rounded => rounded != null ? rounded : rounded = MakeRounded(64, 24);
         public static Sprite Circle => circle != null ? circle : circle = MakeRounded(64, 32);
+        /// <summary>Same rounded shape, but only a 3 px outline (hollow middle) for see-through panels.</summary>
+        public static Sprite Frame => frame != null ? frame : frame = MakeRounded(64, 24, 3f);
 
-        static Sprite MakeRounded(int size, int radius)
+        static Sprite MakeRounded(int size, int radius, float border = 0f)
         {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
@@ -31,6 +34,13 @@ namespace TinySiege.UI
                 float cy = Mathf.Clamp(y + 0.5f, radius, size - radius);
                 float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
                 float a = Mathf.Clamp01(radius - d + 0.5f);
+                if (border > 0f)
+                {
+                    // Distance to the shape's edge from inside; keep only the outer band.
+                    float edge = Mathf.Min(Mathf.Min(x + 0.5f, size - x - 0.5f), Mathf.Min(y + 0.5f, size - y - 0.5f));
+                    float inside = d > 0f ? radius - d : edge;
+                    a *= Mathf.Clamp01(border - inside + 0.5f);
+                }
                 px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255));
             }
             tex.SetPixels32(px);

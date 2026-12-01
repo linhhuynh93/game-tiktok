@@ -235,5 +235,8 @@ handinfo [TênPose] (vị trí đầu ngón trong không gian tay), plate synth 
      F11 bật/tắt theo dõi mic: đang nói thì nhạc giảm còn 35% và bàn tay không tự nói chen (kịch bản bấm phím vẫn chạy).
      Mic mặc định TẮT (`"mic": {"enabled": false}`) vì macOS sẽ hỏi quyền micro cho Unity lần đầu.
      Lớp phủ DebugHud (F1) có thêm dòng phím người trực. Lệnh automation: `operator <n> | auto | talk <mức>`.
+   - Bố cục HUD (sau góp ý): bảng "CÁCH GỌI QUÂN" (trái) và bảng bình chọn/vượt ngục (phải) nằm cùng hàng ngay dưới
+     thanh máu (y 428 px, trên phần tường, không che bàn), nền trong 68% + viền mảnh; banner quà từ y 745,
+     chữ đợt ở 1010, thẻ chuẩn bị ở 1250. Lớp DebugHud thu nhỏ để không đè ô LIVE.
    - LƯU Ý khi phát: DebugHud đang hiện mặc định; ẩn bằng F1 hoặc chỉ cho OBS quay vùng Game không có lớp phủ.
 13. OBS + chạy thử live riêng tư; cân bằng lại theo số liệu live thật.

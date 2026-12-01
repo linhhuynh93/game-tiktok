@@ -90,7 +90,7 @@ namespace TinySiege.UI
             style ??= new GUIStyle(GUI.skin.box)
             {
                 alignment = TextAnchor.UpperLeft,
-                fontSize = Mathf.RoundToInt(Screen.height / 70f),
+                fontSize = Mathf.RoundToInt(Screen.height / 92f), // stays above the LIVE pill
                 richText = true,
             };
             string conn = bridge.State switch
