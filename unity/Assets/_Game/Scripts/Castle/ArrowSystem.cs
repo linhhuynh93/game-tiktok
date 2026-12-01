@@ -41,17 +41,23 @@ namespace TinySiege.Castle
             public Vector3 spin;
         }
 
+        /// <summary>A unit was killed by an arrow from a named shooter (a prisoner): (shooterId, shooterName, victim).</summary>
+        public event System.Action<string, string, Unit> ShooterKill;
+
         readonly List<Projectile> flying = new();
         readonly Dictionary<ProjectileKind, Stack<Projectile>> pools = new();
 
-        /// <summary>Tower arrow homing on a unit.</summary>
-        public void Fire(Vector3 from, Unit target, int damage, float speed, float arcHeight)
+        /// <summary>Tower arrow homing on a unit. shooterId/Name credit a prisoner archer for the kill.</summary>
+        public void Fire(Vector3 from, Unit target, int damage, float speed, float arcHeight,
+            string shooterId = null, string shooterName = null)
         {
             if (target == null || !target.IsAlive) return;
             var p = Take(ProjectileKind.Arrow);
             p.target = target;
             p.generation = target.Generation;
             p.hitsCastle = false;
+            p.userId = shooterId;
+            p.userName = shooterName;
             Launch(p, from, AimPoint(target), damage, speed, arcHeight);
         }
 
@@ -162,7 +168,9 @@ namespace TinySiege.Castle
                 }
                 else if (targetValid)
                 {
-                    units.Damage(a.target, a.damage);
+                    var victim = a.target;
+                    if (units.Damage(victim, a.damage) && a.userId != null)
+                        ShooterKill?.Invoke(a.userId, a.userName, victim);
                 }
                 Release(a);
                 flying.RemoveAt(i);

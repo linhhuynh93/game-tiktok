@@ -20,6 +20,8 @@ namespace TinySiege.Units
         Stunned,
         /// <summary>Alive, fell off the table: hidden for a while, then climbs back up with the same HP.</summary>
         Away,
+        /// <summary>Captured by the hand and put on a watchtower: now defends the castle (keeps the viewer's name).</summary>
+        Prisoner,
     }
 
     /// <summary>
@@ -85,6 +87,13 @@ namespace TinySiege.Units
         public bool Hidden { get; private set; }
         /// <summary>Name tag forced visible (e.g. while the hand plays with this unit).</summary>
         public bool NameTagShown { get; private set; }
+        /// <summary>Watchtower slot while a prisoner, else -1.</summary>
+        public int PrisonSlot { get; set; } = -1;
+        public float FireTimer { get; set; }
+        /// <summary>Spawn order: older units win name-tag space when labels overlap.</summary>
+        public int SpawnSeq { get; set; }
+        /// <summary>Label hidden by the overlap pass (not by game logic).</summary>
+        public bool LabelCulled { get; private set; }
 
         public bool IsAlive =>
             State != UnitState.Dying && State != UnitState.Flung && gameObject.activeSelf;
@@ -94,6 +103,7 @@ namespace TinySiege.Units
         public bool IsTargetable => (State == UnitState.Marching || State == UnitState.AtCastle) && !Frozen && gameObject.activeSelf;
         /// <summary>Heavy (siege) units can't be lifted or thrown off the table.</summary>
         public bool IsHeavy => Type != null && !Type.handCanGrab;
+        public bool IsPrisoner => State == UnitState.Prisoner;
         public Transform Body => body;
         public TextMeshPro Label => label;
 
@@ -122,6 +132,10 @@ namespace TinySiege.Units
             FlungTime = 0f;
             StunTimer = 0f;
             AwayTimer = 0f;
+            PrisonSlot = -1;
+            FireTimer = 0f;
+            SetLabelColor(Color.white);
+            SetLabelCulled(false);
             SetHidden(false);
             if (body != null)
             {
@@ -171,7 +185,7 @@ namespace TinySiege.Units
             RefreshLabel();
         }
 
-        public bool LabelVisible => IsLeader || NameTagShown || (Type != null && Type.isSiege);
+        public bool LabelVisible => IsLeader || NameTagShown || IsPrisoner || (Type != null && Type.isSiege);
 
         void RefreshLabel()
         {
@@ -179,6 +193,20 @@ namespace TinySiege.Units
             bool on = LabelVisible && !Hidden;
             label.gameObject.SetActive(on);
             if (on) label.text = DisplayName;
+        }
+
+        /// <summary>Name colour: white for attackers, green for prisoners defending the castle.</summary>
+        public void SetLabelColor(Color c)
+        {
+            if (label != null) label.color = c;
+        }
+
+        /// <summary>Overlap pass: hide this label without touching game-logic visibility.</summary>
+        public void SetLabelCulled(bool culled)
+        {
+            if (LabelCulled == culled || label == null) return;
+            LabelCulled = culled;
+            label.enabled = !culled;
         }
 
         public void ConfigureLabel(TMP_FontAsset font, Material sharedMaterial, float height, float fontSize)

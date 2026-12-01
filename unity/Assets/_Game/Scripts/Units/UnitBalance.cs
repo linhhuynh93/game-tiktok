@@ -57,5 +57,9 @@ namespace TinySiege.Units
         public bool labelLeaderOnly = true;
         public float labelHeight = 1.05f;
         public float labelFontSize = 3.6f;
+        [Tooltip("Ẩn tên bị chồng lên tên khác: kiểm tra mỗi chừng này giây.")]
+        public float labelDeclutterSec = 0.15f;
+        [Tooltip("Khoảng trống quanh mỗi tên (pixel ở khung 1080x1920).")]
+        public float labelPaddingPx = 4f;
     }
 }

@@ -34,11 +34,11 @@
     },
     {
       "id": "tha_01",
-      "text": "Ok tha cho {name}… lần này thôi!"
+      "text": "Tha hả? Tha… nhưng lên tháp canh cho tao nha {name}!"
     },
     {
       "id": "tha_02",
-      "text": "Xin tha dễ thương ghê, tha!"
+      "text": "Xin tha thì đổi phe! {name} giờ là lính của tao!"
     },
     {
       "id": "cuoi_01",
@@ -211,6 +211,26 @@
     {
       "id": "lose_02",
       "text": "Thành sập rồi… ván sau phục thù!"
+    },
+    {
+      "id": "tha_full_01",
+      "text": "Tháp đầy rồi, tha kiểu này nè {name}!"
+    },
+    {
+      "id": "capture_01",
+      "text": "Bắt được {name} rồi! Lên tháp bắn tụi nó cho tao!"
+    },
+    {
+      "id": "capture_02",
+      "text": "{name} từ giờ theo phe tao nha!"
+    },
+    {
+      "id": "capture_03",
+      "text": "Tù binh mới nè! Bắn đi {name}!"
+    },
+    {
+      "id": "capture_full_01",
+      "text": "Hết chỗ nhốt rồi… bay đi {name}!"
     }
   ]
 }

@@ -20,6 +20,7 @@ namespace TinySiege.Director
         [SerializeField] UnitManager units;
         [SerializeField] ArmySpawner spawner;
         [SerializeField] ArrowSystem arrows;
+        [SerializeField] PrisonerTowers prisoners;
 
         public MatchState State { get; private set; } = MatchState.Lobby;
         public MatchResult Result { get; private set; }
@@ -41,6 +42,8 @@ namespace TinySiege.Director
             castle.Destroyed += OnCastleDestroyed;
             units.UnitSpawned += OnUnitSpawned;
             units.UnitKilled += OnUnitKilled;
+            units.UnitCaptured += OnUnitCaptured;
+            arrows.ShooterKill += OnShooterKill;
         }
 
         void OnDisable()
@@ -49,6 +52,8 @@ namespace TinySiege.Director
             castle.Destroyed -= OnCastleDestroyed;
             units.UnitSpawned -= OnUnitSpawned;
             units.UnitKilled -= OnUnitKilled;
+            units.UnitCaptured -= OnUnitCaptured;
+            arrows.ShooterKill -= OnShooterKill;
         }
 
         void Start() => EnterLobby();
@@ -79,6 +84,7 @@ namespace TinySiege.Director
         {
             arrows.ClearAll();
             units.DespawnAll();
+            if (prisoners != null) prisoners.ClearAll();
             units.Celebrating = false;
             castle.ResetCastle(config.castleMaxHp);
             castle.Vulnerable = false;
@@ -117,7 +123,11 @@ namespace TinySiege.Director
             spawner.ClearQueue();
             spawner.Paused = true;
             SetState(MatchState.Ended, config.endScreenSec); // before KillAll: end-of-match deaths don't count as losses
-            if (result == MatchResult.ChatWin) units.Celebrating = true;
+            if (result == MatchResult.ChatWin)
+            {
+                units.Celebrating = true;
+                if (prisoners != null) prisoners.ReleaseAll(); // the prisoners rejoin the winning side
+            }
             else units.KillAll();
             MatchEnded?.Invoke(result);
         }
@@ -146,6 +156,16 @@ namespace TinySiege.Director
         void OnUnitKilled(Unit u)
         {
             if (State == MatchState.Playing) Stats.AddLoss(u.UserId, u.DisplayName);
+        }
+
+        void OnUnitCaptured(Unit u)
+        {
+            if (State == MatchState.Playing) Stats.AddCapture(u.UserId, u.DisplayName);
+        }
+
+        void OnShooterKill(string userId, string name, Unit victim)
+        {
+            if (State == MatchState.Playing) Stats.AddPrisonerKill(userId, name);
         }
 
         // ------------------------------------------------------------------ operator / debug

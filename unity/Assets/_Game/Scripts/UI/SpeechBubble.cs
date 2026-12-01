@@ -1,22 +1,29 @@
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace TinySiege.UI
 {
     /// <summary>
-    /// The streamer's line as a speech bubble next to the hand (IMGUI placeholder until the
-    /// uGUI HUD in step 7). Pops in, stays, fades out.
+    /// The streamer's line as a comic speech bubble next to the hand (uGUI).
+    /// Pops in, follows the hand, fades out.
     /// </summary>
     public class SpeechBubble : MonoBehaviour
     {
         [SerializeField] Transform anchor;
         [SerializeField] Vector3 worldOffset = new(0f, 2.2f, 0f);
+        [Tooltip("Bề rộng tối đa của bong bóng (pixel ở khung 1080x1920).")]
+        [SerializeField] float maxWidth = 760f;
+        [Tooltip("Không cho bong bóng lên cao hơn chừng này (tránh HUD phía trên).")]
+        [SerializeField] float minTopPx = 560f;
 
         string text;
         float shownAt;
         float until;
-        GUIStyle style;
-        Texture2D bg;
-        int styleHeight;
+
+        RectTransform canvasRt, bubble, tail;
+        CanvasGroup group;
+        TextMeshProUGUI label;
 
         public string Current => Time.time < until ? text : null;
 
@@ -25,59 +32,65 @@ namespace TinySiege.UI
             text = line;
             shownAt = Time.time;
             until = Time.time + seconds;
+            if (bubble == null) Build();
+            label.text = line;
+            // Size to the text (wraps at maxWidth).
+            var pref = label.GetPreferredValues(line, maxWidth - 64f, 0f);
+            bubble.sizeDelta = new Vector2(Mathf.Min(maxWidth, pref.x + 64f), pref.y + 40f);
         }
 
-        void BuildStyle()
+        void Build()
         {
-            if (style != null && styleHeight == Screen.height) return;
-            styleHeight = Screen.height;
-            if (bg == null)
+            var canvas = GameHud.CreateCanvas("SpeechCanvas", 20, transform);
+            canvasRt = (RectTransform)canvas.transform;
+            bubble = UiKit.Node("Bubble", canvasRt);
+            bubble.anchorMin = bubble.anchorMax = Vector2.zero;
+            bubble.pivot = new Vector2(0.5f, 0f);
+            group = bubble.gameObject.AddComponent<CanvasGroup>();
+
+            var shadow = UiKit.Panel("Shadow", bubble, new Color(0f, 0f, 0f, 0.3f)).rectTransform;
+            shadow.Stretch();
+            shadow.offsetMin += new Vector2(5f, -7f);
+            shadow.offsetMax += new Vector2(5f, -7f);
+            // Tail: a rotated square peeking out under the bubble, pointing at the hand.
+            tail = UiKit.Panel("Tail", bubble, Color.white, UiKit.Rounded).rectTransform;
+            tail.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(40f, 40f));
+            tail.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            var back = UiKit.Panel("Back", bubble, Color.white).rectTransform;
+            back.Stretch();
+            label = UiKit.Text("Line", bubble, 44f, new Color(0.1f, 0.08f, 0.08f), TextAlignmentOptions.Center, bold: true, shadow: false);
+            label.rectTransform.Stretch();
+            label.rectTransform.offsetMin = new Vector2(32f, 20f);
+            label.rectTransform.offsetMax = new Vector2(-32f, -20f);
+            group.alpha = 0f;
+        }
+
+        void LateUpdate()
+        {
+            if (bubble == null) return;
+            if (string.IsNullOrEmpty(text) || Time.time > until || anchor == null)
             {
-                bg = new Texture2D(1, 1);
-                bg.SetPixel(0, 0, Color.white);
-                bg.Apply();
+                group.alpha = 0f;
+                return;
             }
-            style = new GUIStyle(GUI.skin.box)
-            {
-                fontSize = Mathf.RoundToInt(Screen.height / 36f),
-                fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleCenter,
-                wordWrap = true,
-                richText = true,
-                padding = new RectOffset(24, 24, 14, 14),
-            };
-            style.normal.background = bg;
-            style.normal.textColor = new Color(0.1f, 0.08f, 0.08f);
-        }
-
-        void OnGUI()
-        {
-            if (string.IsNullOrEmpty(text) || Time.time > until || anchor == null) return;
             var cam = Camera.main;
             if (cam == null) return;
-            BuildStyle();
 
-            float w = Screen.width * 0.62f;
-            var content = new GUIContent(text);
-            float h = style.CalcHeight(content, w);
             Vector3 sp = cam.WorldToScreenPoint(anchor.position + worldOffset);
             if (sp.z < 0f) sp = new Vector3(Screen.width * 0.6f, Screen.height * 0.5f, 1f);
-            // GUI y goes down; keep the bubble on screen.
-            float x = Mathf.Clamp(sp.x - w * 0.5f, 10f, Screen.width - w - 10f);
-            float y = Mathf.Clamp(Screen.height - sp.y - h, Screen.height * 0.2f, Screen.height - h - 10f);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, sp, null, out var local);
+            var size = canvasRt.rect.size;
+            var p = local + size * 0.5f; // bottom-left origin
+            float half = bubble.sizeDelta.x * 0.5f;
+            float x = Mathf.Clamp(p.x, half + 16f, size.x - half - 16f);
+            float y = Mathf.Clamp(p.y, 40f, size.y - minTopPx - bubble.sizeDelta.y);
+            bubble.anchoredPosition = new Vector2(x, y);
+            // Keep the tail under the hand even when the bubble is clamped sideways.
+            tail.anchoredPosition = new Vector2(Mathf.Clamp(p.x - x, -half + 40f, half - 40f), 4f);
 
-            // Pop in (scale) and fade out.
             float age = Time.time - shownAt;
-            float pop = Mathf.Clamp01(age / 0.15f);
-            float fade = Mathf.Clamp01((until - Time.time) / 0.35f);
-            var old = GUI.color;
-            GUI.color = new Color(1f, 1f, 1f, 0.95f * fade);
-            var m = GUI.matrix;
-            var pivot = new Vector2(x + w * 0.5f, y + h);
-            GUIUtility.ScaleAroundPivot(Vector2.one * Mathf.Lerp(0.6f, 1f, pop), pivot);
-            GUI.Box(new Rect(x, y, w, h), content, style);
-            GUI.matrix = m;
-            GUI.color = old;
+            bubble.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, UiKit.Pop(age / 0.25f));
+            group.alpha = Mathf.Clamp01(age / 0.08f) * Mathf.Clamp01((until - Time.time) / 0.35f);
         }
     }
 }

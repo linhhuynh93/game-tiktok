@@ -259,7 +259,7 @@ namespace TinySiege.Director
         {
             "flick" => HandAction.Flick,
             "pinch" => HandAction.Pinch,
-            "grab_to_tower" => HandAction.Pinch, // prisoners come in step 7
+            "grab_to_tower" => HandAction.Capture,
             "slam" => HandAction.Slam,
             "wave" => HandAction.Wave,
             "thumbs_up" => HandAction.ThumbsUp,
@@ -269,7 +269,7 @@ namespace TinySiege.Director
         float ActionCooldown(HandAction a) => a switch
         {
             HandAction.Flick => config.flickCooldown,
-            HandAction.Pinch => config.pinchCooldown,
+            HandAction.Pinch or HandAction.Capture => config.pinchCooldown,
             HandAction.Slam => config.slamCooldown,
             _ => config.gestureCooldown,
         };
@@ -305,13 +305,15 @@ namespace TinySiege.Director
             nextAction = Time.time + config.minGapSec;
             scenarioReady[sc.id] = Time.time + sc.cooldownSec;
             actionReady[action] = Time.time + ActionCooldown(action);
-            Say(p);
+            // Towers full → the hand fell back to a plain pinch: use the scenario's fallback lines.
+            bool fellBack = action == HandAction.Capture && hand.CurrentAction != HandAction.Capture;
+            Say(p, fellBack && sc.fallbackLines != null && sc.fallbackLines.Length > 0 ? sc.fallbackLines : sc.lines);
             return true;
         }
 
         Unit ResolveTarget(string target, Pending p, HandAction action)
         {
-            bool infantryOnly = action == HandAction.Pinch;
+            bool infantryOnly = action == HandAction.Pinch || action == HandAction.Capture;
             switch (target)
             {
                 case "event_user_unit":
@@ -337,10 +339,10 @@ namespace TinySiege.Director
             }
         }
 
-        void Say(Pending p)
+        void Say(Pending p, string[] lines)
         {
-            if (speech == null || p.scenario.lines == null || p.scenario.lines.Length == 0) return;
-            string id = p.scenario.lines[Random.Range(0, p.scenario.lines.Length)];
+            if (speech == null || lines == null || lines.Length == 0) return;
+            string id = lines[Random.Range(0, lines.Length)];
             string text = library.LineText(id)
                 .Replace("{name}", string.IsNullOrEmpty(p.userName) ? "mấy đứa" : p.userName)
                 .Replace("{gift}", p.gift ?? "quà")

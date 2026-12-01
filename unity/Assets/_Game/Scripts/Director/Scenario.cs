@@ -37,10 +37,12 @@ namespace TinySiege.Director
         /// <summary>event_user_unit | event_unit | random_unit | random_infantry | biggest_siege |
         /// crowd | top_damage_user | none</summary>
         public string target = "none";
-        /// <summary>flick | pinch | slam | point | wave | thumbs_up | grab_to_tower (= pinch until prisoners exist)</summary>
+        /// <summary>flick | pinch | slam | point | wave | thumbs_up | grab_to_tower (capture onto a watchtower)</summary>
         public string action = "point";
         /// <summary>Line ids from scenarios/_lines.json; one is picked at random.</summary>
         public string[] lines = Array.Empty<string>();
+        /// <summary>grab_to_tower only: lines used when the watchtowers are full and the hand just pinches and tosses.</summary>
+        public string[] fallbackLines = Array.Empty<string>();
         /// <summary>dust_poof | shake | sparkle | none</summary>
         public string vfx = "none";
         public float cooldownSec = 8f;

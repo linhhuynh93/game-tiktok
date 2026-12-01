@@ -29,6 +29,10 @@ namespace TinySiege.EditorTools
         const float UnitHeight = 0.7f;    // soldier height in world units (7 cm)
         const float CastleCell = 1.0f;    // one castle-kit cell in world units (castle ≈ 3 x 3)
         const float DecorCell = 0.95f;
+        const float WatchtowerCell = 1.0f;       // hexagon tower width
+        const float WatchtowerX = 3.4f;           // distance from the castle's centre line
+        const float WatchtowerDz = -0.4f;         // a little in front of the castle (toward the camera)
+        const float WatchtowerFloorOffset = 0.14f;  // stand a bit proud of the parapet so viewers see who it is
 
         // ------------------------------------------------------------------ import
 
@@ -358,6 +362,44 @@ namespace TinySiege.EditorTools
             var castle = root.AddComponent<CastleController>();
             Wire(castle, ("visual", visual));
             return castle;
+        }
+
+        /// <summary>
+        /// Two wooden watchtowers flanking the castle's front. The hand drops captured soldiers
+        /// on their platforms (2 per tower): prisoners defend the castle with arrows.
+        /// </summary>
+        static Transform[] BuildWatchtowers(Material kitMat)
+        {
+            float u = KitCellNative();
+            var root = new GameObject("Watchtowers").transform;
+            var slots = new System.Collections.Generic.List<Transform>();
+            var spots = new[] { new Vector3(-WatchtowerX, 0f, CastlePos.z + WatchtowerDz), new Vector3(WatchtowerX, 0f, CastlePos.z + WatchtowerDz) };
+            for (int i = 0; i < spots.Length; i++)
+            {
+                var tower = new GameObject($"Watchtower_{i}").transform;
+                tower.SetParent(root, false);
+                tower.position = spots[i];
+                var kit = new GameObject("Kit").transform;
+                kit.SetParent(tower, false);
+                kit.localScale = Vector3.one * (WatchtowerCell / u);
+
+                var baseGo = Kit("tower-hexagon-base", kit, kitMat, Vector3.zero);
+                float baseTop = baseGo != null ? RenderBounds(baseGo.gameObject).max.y : WatchtowerCell;
+                var top = Kit("tower-hexagon-top-wood", kit, kitMat, new Vector3(0f, baseTop - tower.position.y, 0f) / (WatchtowerCell / u));
+                // The wooden platform's floor: just above the stone base.
+                float floor = baseTop + WatchtowerFloorOffset;
+
+                // Two standing spots side by side, facing the far side of the table (where attackers come from).
+                for (int k = 0; k < 2; k++)
+                {
+                    var slot = new GameObject($"PrisonerSlot_{i}_{k}").transform;
+                    slot.SetParent(tower, false);
+                    slot.position = new Vector3(spots[i].x + (k == 0 ? -0.17f : 0.17f), floor, spots[i].z);
+                    slot.rotation = Quaternion.LookRotation(Vector3.forward);
+                    slots.Add(slot);
+                }
+            }
+            return slots.ToArray();
         }
 
         /// <summary>Props at the table corners (off the marching paths) so the tabletop feels like a toy diorama.</summary>

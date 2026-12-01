@@ -14,6 +14,8 @@ namespace TinySiege.Hand
         Flick, Pinch, Slam,
         /// <summary>Gestures: no damage, just attitude.</summary>
         Point, Wave, ThumbsUp,
+        /// <summary>Pinch a soldier and set it on a watchtower: it changes sides (prisoner).</summary>
+        Capture,
     }
 
     /// <summary>
@@ -29,6 +31,7 @@ namespace TinySiege.Hand
         [SerializeField] CastleController castle;
         [SerializeField] MatchDirector match;
         [SerializeField] CameraShake cameraShake;
+        [SerializeField] PrisonerTowers prisoners;
 
         public bool Busy { get; private set; }
         /// <summary>Runtime switch for the random demo (initialised from HandConfig.autoDemo).</summary>
@@ -42,6 +45,7 @@ namespace TinySiege.Hand
 
         Unit target;
         Unit held;
+        int reservedSlot = -1;
         bool returning;
         float autoTimer;
         readonly List<Unit> hits = new();
@@ -100,11 +104,20 @@ namespace TinySiege.Hand
         bool PerformInternal(HandAction action, Unit unit, Vector3? point)
         {
             if (Busy) return false;
-            if (action == HandAction.Pinch)
+            if (action == HandAction.Capture && (prisoners == null || !prisoners.TryReserve(out reservedSlot)))
+            {
+                reservedSlot = -1;
+                action = HandAction.Pinch; // towers full: an ordinary pinch-and-toss instead
+            }
+            if (action == HandAction.Pinch || action == HandAction.Capture)
             {
                 // Only foot soldiers can be picked up; siege engines are too heavy.
                 unit ??= units.PickRandom(u => CanGrab(u) && units.IsOverTable(u.transform.position));
-                if (unit == null || !unit.IsTargetable || !CanGrab(unit)) return false;
+                if (unit == null || !unit.IsTargetable || !CanGrab(unit))
+                {
+                    CancelReservation();
+                    return false;
+                }
             }
             else if (action == HandAction.Flick)
             {
@@ -139,6 +152,7 @@ namespace TinySiege.Hand
             {
                 HandAction.Flick => FlickRoutine(unit),
                 HandAction.Pinch => PinchRoutine(unit),
+                HandAction.Capture => CaptureRoutine(unit, reservedSlot),
                 HandAction.Slam => SlamRoutine(point.Value),
                 HandAction.Point => PointRoutine(unit),
                 HandAction.Wave => WaveRoutine(),
@@ -153,6 +167,7 @@ namespace TinySiege.Hand
             if (!Busy) return;
             StopAllCoroutines();
             ReleaseTarget();
+            CancelReservation();
             if (held != null)
             {
                 units.Impact(held, 0, Vector3.zero, Random.insideUnitSphere * 200f); // dropped, survives
@@ -229,6 +244,7 @@ namespace TinySiege.Hand
         {
             yield return action;
             ReleaseTarget();
+            CancelReservation();
             Busy = false;
             CurrentAction = null;
             yield return ReturnToRest();
@@ -277,10 +293,10 @@ namespace TinySiege.Hand
             yield return Wait(0.3f);
         }
 
-        IEnumerator PinchRoutine(Unit unit)
+        /// <summary>Reach down, pinch the soldier by the head and lift it (sets held on success).</summary>
+        IEnumerator GrabRoutine(Unit unit, Quaternion rot)
         {
             int gen = unit.Generation;
-            var rot = ArmRotation(unit.transform.position, 50f);
             var pinchOpen = rig.LocalPoint(HandPose.PinchOpen, HandPoint.Pinch);
             var pinchClosed = rig.LocalPoint(HandPose.PinchClosed, HandPoint.Pinch);
             Vector3 Grip() => unit.transform.position + Vector3.up * 0.55f;
@@ -295,6 +311,13 @@ namespace TinySiege.Hand
             target = null;
             if (!units.Hold(unit)) yield break;
             held = unit;
+        }
+
+        IEnumerator PinchRoutine(Unit unit)
+        {
+            var rot = ArmRotation(unit.transform.position, 50f);
+            yield return GrabRoutine(unit, rot);
+            if (held == null) yield break;
             ActionImpact?.Invoke(HandAction.Pinch, unit, 1);
 
             // Lift up and bring it toward the camera.
@@ -325,6 +348,49 @@ namespace TinySiege.Hand
                 Random.insideUnitSphere * 720f, showName: true);
             yield return PoseTo(HandPose.PinchOpen, 0.08f);
             yield return Wait(0.25f);
+        }
+
+        /// <summary>Pinch a soldier, give it a shake, carry it to a watchtower and set it down there.</summary>
+        IEnumerator CaptureRoutine(Unit unit, int slot)
+        {
+            var rot = ArmRotation(unit.transform.position, 50f);
+            yield return GrabRoutine(unit, rot);
+            if (held == null) yield break;
+            ActionImpact?.Invoke(HandAction.Capture, unit, 1);
+
+            // Lift and shake ("Bắt được mày rồi!").
+            var liftTo = transform.position + Vector3.up * config.pinchLiftHeight * 0.7f;
+            yield return MoveTo(() => liftTo, rot, HandPose.PinchClosed, 0.35f, Ease.Out);
+            float t = 0f;
+            var baseRot = transform.rotation;
+            while (t < config.captureShakeSec)
+            {
+                t += Time.deltaTime;
+                transform.rotation = baseRot * Quaternion.Euler(0f, 0f, Mathf.Sin(t * 22f) * config.pinchShakeDeg);
+                yield return null;
+            }
+
+            // Carry it over the tower, then lower it onto the platform.
+            var pinchClosed = rig.LocalPoint(HandPose.PinchClosed, HandPoint.Pinch);
+            var feet = prisoners.SlotPosition(slot);
+            var carryRot = ArmRotation(feet, 50f);
+            var grip = feet + Vector3.up * 0.55f; // held units dangle 0.55 below the pinch
+            yield return MoveTo(() => grip + Vector3.up * config.captureHoverHeight - Off(carryRot, pinchClosed), carryRot,
+                HandPose.PinchClosed, config.captureCarrySec, Ease.InOut);
+            yield return MoveTo(() => grip - Off(carryRot, pinchClosed), carryRot, HandPose.PinchClosed, 0.25f, Ease.Out);
+
+            var placed = held;
+            held = null;
+            reservedSlot = -1;
+            if (!prisoners.Place(slot, placed))
+            {
+                units.Impact(placed, 0, Vector3.zero, Random.insideUnitSphere * 200f);
+                yield break;
+            }
+            yield return PoseTo(HandPose.PinchOpen, 0.1f);
+            // Back off upward so the hand doesn't sit on the tower.
+            var up = transform.position + Vector3.up * 1.2f;
+            yield return MoveTo(() => up, carryRot, HandPose.PinchOpen, 0.25f, Ease.Out);
         }
 
         IEnumerator SlamRoutine(Vector3 point)
@@ -491,6 +557,12 @@ namespace TinySiege.Hand
 
         static bool Valid(Unit u, int generation) =>
             u != null && u.Generation == generation && u.IsAlive;
+
+        void CancelReservation()
+        {
+            if (reservedSlot >= 0 && prisoners != null) prisoners.CancelReservation(reservedSlot);
+            reservedSlot = -1;
+        }
 
         void ReleaseTarget()
         {

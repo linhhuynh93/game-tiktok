@@ -20,6 +20,8 @@ namespace TinySiege.UI
 
         public TMP_FontAsset Font { get; private set; }
         public Material LabelMaterial { get; private set; }
+        /// <summary>Screen HUD text: soft drop shadow so it reads over the bright table.</summary>
+        public Material UiMaterial { get; private set; }
 
         void Awake()
         {
@@ -35,6 +37,14 @@ namespace TinySiege.UI
             LabelMaterial.SetFloat(ShaderUtilities.ID_OutlineWidth, outlineWidth);
             LabelMaterial.SetColor(ShaderUtilities.ID_OutlineColor, outlineColor);
             LabelMaterial.SetFloat(ShaderUtilities.ID_FaceDilate, 0.1f);
+
+            UiMaterial = new Material(Font.material) { name = "HudText (shadow)" };
+            UiMaterial.EnableKeyword(ShaderUtilities.Keyword_Underlay);
+            UiMaterial.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0f, 0.75f));
+            UiMaterial.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0.6f);
+            UiMaterial.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.6f);
+            UiMaterial.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.35f);
+            UiMaterial.SetFloat(ShaderUtilities.ID_FaceDilate, 0.05f);
         }
 
         TMP_FontAsset CreateFromSystem()

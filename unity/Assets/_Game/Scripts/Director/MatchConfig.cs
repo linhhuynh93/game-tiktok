@@ -30,6 +30,13 @@ namespace TinySiege.Director
         public float arrowSpeed = 10f;
         public float arrowArcHeight = 1.2f;
 
+        [Header("Tù binh trên tháp canh (lính bị tay bắt, đổi phe)")]
+        [Tooltip("Sát thương mỗi mũi tên của tù binh.")]
+        public int prisonerArrowDamage = 12;
+        [Tooltip("Tù binh bắn 1 mũi sau mỗi khoảng này (cũng tăng theo đợt như tháp).")]
+        public float prisonerFireIntervalSec = 1.1f;
+        public float prisonerRange = 9f;
+
         public float TowerRateMultiplier(int wave) => 1f + towerRatePerWave * Mathf.Max(0, wave - 1);
     }
 }

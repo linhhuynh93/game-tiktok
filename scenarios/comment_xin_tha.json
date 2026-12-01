@@ -9,14 +9,17 @@
     ]
   },
   "target": "event_user_unit",
-  "action": "thumbs_up",
+  "action": "grab_to_tower",
   "lines": [
     "tha_01",
     "tha_02"
   ],
   "vfx": "sparkle",
-  "cooldownSec": 15,
+  "cooldownSec": 10,
   "weight": 1.0,
   "priority": 3,
-  "waitSec": 6
+  "waitSec": 8,
+  "fallbackLines": [
+    "tha_full_01"
+  ]
 }

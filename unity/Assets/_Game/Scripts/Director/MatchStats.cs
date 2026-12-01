@@ -13,6 +13,10 @@ namespace TinySiege.Director
             public int damage;
             public int unitsSpawned;
             public int unitsLost;
+            /// <summary>Soldiers of this viewer captured by the hand (put on a watchtower).</summary>
+            public int captured;
+            /// <summary>Attackers shot down by this viewer's captured soldiers ("loyal prisoner").</summary>
+            public int prisonerKills;
         }
 
         readonly Dictionary<string, Entry> entries = new();
@@ -47,6 +51,16 @@ namespace TinySiege.Director
             Get(userId, name).unitsLost++;
             TotalLost++;
         }
+
+        public void AddCapture(string userId, string name) => Get(userId, name).captured++;
+
+        public void AddPrisonerKill(string userId, string name) => Get(userId, name).prisonerKills++;
+
+        public Entry MostCaptured() =>
+            entries.Values.Where(e => e.captured > 0).OrderByDescending(e => e.captured).FirstOrDefault();
+
+        public Entry MostLoyal() =>
+            entries.Values.Where(e => e.prisonerKills > 0).OrderByDescending(e => e.prisonerKills).FirstOrDefault();
 
         public IReadOnlyList<Entry> TopDamage(int n) =>
             entries.Values.Where(e => e.damage > 0).OrderByDescending(e => e.damage).Take(n).ToList();

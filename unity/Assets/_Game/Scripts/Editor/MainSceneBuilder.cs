@@ -90,6 +90,7 @@ namespace TinySiege.EditorTools
             BuildTable(WoodTableMaterial());
             var castle = BuildKitCastle(kitMat, out var archerPoints);
             BuildDecor(kitMat);
+            var prisonerSlots = BuildWatchtowers(kitMat);
             // Attackers climb onto the table from underneath: far edge + upper halves of the side edges.
             // (Table top spans x -5..5, z -7..9.) Portals are kept in code for the "share opens a portal" idea.
             // Corners are left free for decor (trees/rocks).
@@ -128,18 +129,21 @@ namespace TinySiege.EditorTools
                 Wire(archer, ("castle", castle), ("units", manager), ("arrows", arrows), ("config", matchConfig));
             }
 
-            var match = systems.AddComponent<MatchDirector>();
-            Wire(match, ("config", matchConfig), ("castle", castle), ("units", manager), ("spawner", spawner), ("arrows", arrows));
+            // Step 7: captured soldiers defend from the watchtowers.
+            var prisoners = systems.AddComponent<PrisonerTowers>();
+            Wire(prisoners, ("units", manager), ("arrows", arrows), ("castle", castle), ("config", matchConfig));
+            WireArray(prisoners, "slots", prisonerSlots);
 
-            var matchHud = systems.AddComponent<MatchHud>();
-            Wire(matchHud, ("match", match));
+            var match = systems.AddComponent<MatchDirector>();
+            Wire(match, ("config", matchConfig), ("castle", castle), ("units", manager), ("spawner", spawner), ("arrows", arrows),
+                ("prisoners", prisoners));
 
             var shake = cam.gameObject.AddComponent<CameraShake>();
             var hand = BuildHand(HandMaterial(), handConfig.restPosition);
             var rig = hand.gameObject.AddComponent<HandRig>();
             var handCtl = hand.gameObject.AddComponent<HandController>();
             Wire(handCtl, ("config", handConfig), ("rig", rig), ("units", manager), ("castle", castle),
-                ("match", match), ("cameraShake", shake));
+                ("match", match), ("cameraShake", shake), ("prisoners", prisoners));
 
             // Step 6: the director drives the hand from scenarios/*.json.
             var directorConfig = LoadOrCreate<DirectorConfig>($"{ConfigDir}/DirectorConfig.asset");
@@ -158,6 +162,10 @@ namespace TinySiege.EditorTools
             var director = systems.AddComponent<HandDirector>();
             Wire(director, ("config", directorConfig), ("bridge", bridge), ("hand", handCtl), ("units", manager),
                 ("match", match), ("speech", speech), ("vfx", vfx));
+
+            // Step 7: real uGUI HUD (replaces the IMGUI placeholder).
+            var gameHud = systems.AddComponent<GameHud>();
+            Wire(gameHud, ("match", match), ("spawner", spawner), ("units", manager), ("bridge", bridge));
 
             var hud = systems.AddComponent<DebugHud>();
             Wire(hud, ("bridge", bridge), ("units", manager), ("spawner", spawner), ("match", match), ("hand", handCtl));

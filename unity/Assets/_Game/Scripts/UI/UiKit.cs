@@ -1,0 +1,116 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace TinySiege.UI
+{
+    /// <summary>Tiny helpers to build the uGUI HUD from code (no prefabs to keep in sync).</summary>
+    public static class UiKit
+    {
+        static Sprite rounded;
+        static Sprite circle;
+
+        /// <summary>9-sliced rounded rectangle (white; tint with Image.color).</summary>
+        public static Sprite Rounded => rounded != null ? rounded : rounded = MakeRounded(64, 24);
+        public static Sprite Circle => circle != null ? circle : circle = MakeRounded(64, 32);
+
+        static Sprite MakeRounded(int size, int radius)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                name = $"Rounded{radius}",
+            };
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                // Distance outside the inner rectangle → anti-aliased edge.
+                float cx = Mathf.Clamp(x + 0.5f, radius, size - radius);
+                float cy = Mathf.Clamp(y + 0.5f, radius, size - radius);
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
+                float a = Mathf.Clamp01(radius - d + 0.5f);
+                px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255));
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            float b = Mathf.Min(radius, size / 2 - 1);
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
+                SpriteMeshType.FullRect, new Vector4(b, b, b, b));
+        }
+
+        public static RectTransform Node(string name, Transform parent)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            return (RectTransform)go.transform;
+        }
+
+        /// <summary>Anchor to a point of the parent (0..1), with pivot and size in reference pixels.</summary>
+        public static RectTransform Place(this RectTransform rt, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
+        {
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.pivot = pivot;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            return rt;
+        }
+
+        public static RectTransform Stretch(this RectTransform rt, float inset = 0f)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = new Vector2(inset, inset);
+            rt.offsetMax = new Vector2(-inset, -inset);
+            return rt;
+        }
+
+        public static Image Panel(string name, Transform parent, Color color, Sprite sprite = null)
+        {
+            var img = Node(name, parent).gameObject.AddComponent<Image>();
+            img.sprite = sprite != null ? sprite : Rounded;
+            img.type = Image.Type.Sliced;
+            img.color = color;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        public static TextMeshProUGUI Text(string name, Transform parent, float size, Color color,
+            TextAlignmentOptions align = TextAlignmentOptions.Center, bool bold = false, bool shadow = true)
+        {
+            var t = Node(name, parent).gameObject.AddComponent<TextMeshProUGUI>();
+            var fp = FontProvider.Instance;
+            if (fp != null && fp.Font != null)
+            {
+                t.font = fp.Font;
+                if (shadow && fp.UiMaterial != null) t.fontSharedMaterial = fp.UiMaterial;
+            }
+            t.fontSize = size;
+            t.color = color;
+            t.alignment = align;
+            t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+            t.textWrappingMode = TextWrappingModes.Normal;
+            t.overflowMode = TextOverflowModes.Truncate;
+            t.raycastTarget = false;
+            t.richText = true;
+            return t;
+        }
+
+        public static string Clock(float sec)
+        {
+            int s = Mathf.Max(0, Mathf.CeilToInt(sec));
+            return $"{s / 60:00}:{s % 60:00}";
+        }
+
+        /// <summary>Back-out ease for pop-ins (overshoots a little, settles at 1).</summary>
+        public static float Pop(float k)
+        {
+            k = Mathf.Clamp01(k);
+            const float c = 1.70158f;
+            float x = k - 1f;
+            return 1f + (c + 1f) * x * x * x + c * x * x;
+        }
+    }
+}

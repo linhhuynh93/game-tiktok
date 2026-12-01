@@ -59,6 +59,14 @@ namespace TinySiege.Hand
         public float pinchShakeDeg = 9f;
         public float pinchThrowSpeed = 9f;
 
+        [Header("Bắt tù binh (grab_to_tower)")]
+        [Tooltip("Lắc lính trước khi mang lên tháp canh (giây).")]
+        public float captureShakeSec = 0.5f;
+        [Tooltip("Thời gian mang lính tới tháp canh (giây).")]
+        public float captureCarrySec = 0.75f;
+        [Tooltip("Lơ lửng trên tháp trước khi thả xuống (đơn vị).")]
+        public float captureHoverHeight = 1.0f;
+
         [Header("Đập (slam)")]
         public float slamRadius = 2.0f;
         public float slamRaiseHeight = 3.5f;

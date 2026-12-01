@@ -31,6 +31,11 @@ namespace TinySiege.Units
         readonly Dictionary<string, List<Unit>> byUser = new(); // alive units only
         Quaternion labelRotation = Quaternion.identity;
         int aliveCount;
+        int spawnSeq;
+        float nextDeclutter;
+        readonly List<Unit> labelOrder = new();
+        readonly List<Rect> placedLabels = new();
+        static readonly Color PrisonerColor = new(0.45f, 1f, 0.45f);
 
         public int ActiveCount => aliveCount;
         public UnitBalance Balance => balance;
@@ -43,6 +48,8 @@ namespace TinySiege.Units
         public event Action<Unit> UnitKilled;
         /// <summary>Raised when a unit reaches its attack position at the castle.</summary>
         public event Action<Unit> UnitArrived;
+        /// <summary>Raised when the hand puts a captured unit on a watchtower (it changes sides).</summary>
+        public event Action<Unit> UnitCaptured;
 
         void Awake()
         {
@@ -65,6 +72,7 @@ namespace TinySiege.Units
 
             float speed = type.moveSpeed * (1f + Random.Range(-balance.moveSpeedJitter, balance.moveSpeedJitter));
             unit.Init(userId, displayName, type, position, PickCastleSlot(position, type), speed);
+            unit.SpawnSeq = ++spawnSeq;
 
             if (!byUser.TryGetValue(userId, out var list))
                 byUser[userId] = list = new List<Unit>();
@@ -126,6 +134,40 @@ namespace TinySiege.Units
             unit.PlayAnim(Unit.AnimFall, 0.08f);
             unit.ShowNameTag(true);
             return true;
+        }
+
+        /// <summary>
+        /// A held unit is set down on a watchtower: it changes sides, heals up and defends
+        /// the castle (towers shoot through PrisonerTowers). Keeps the viewer's name, in green.
+        /// </summary>
+        public bool MakePrisoner(Unit unit, int slot, Vector3 position, Quaternion rotation)
+        {
+            if (unit == null || unit.State != UnitState.Held) return false;
+            unit.State = UnitState.Prisoner;
+            unit.PrisonSlot = slot;
+            unit.Frozen = false;
+            unit.Hp = unit.MaxHp;
+            unit.FireTimer = Random.Range(0.3f, 0.8f);
+            unit.LungeTimer = 0f;
+            unit.transform.SetPositionAndRotation(position, rotation);
+            if (unit.Body != null) { unit.Body.localPosition = Vector3.zero; unit.Body.localRotation = Quaternion.identity; }
+            if (unit.Bar != null) unit.Bar.Hide();
+            unit.SetLabelColor(PrisonerColor);
+            unit.ShowNameTag(true);
+            unit.PlayAnim(Unit.AnimCheer, 0.1f);
+            unit.StunTimer = 1.2f; // cheer a moment before taking up the bow
+            UnitCaptured?.Invoke(unit);
+            return true;
+        }
+
+        /// <summary>A prisoner jumps off its tower (castle fell): back to the attackers' side.</summary>
+        public void FreePrisoner(Unit unit, Vector3 velocity)
+        {
+            if (unit == null || unit.State != UnitState.Prisoner) return;
+            unit.PrisonSlot = -1;
+            unit.SetLabelColor(Color.white);
+            unit.State = UnitState.Held; // so Impact treats it as a normal live unit
+            Impact(unit, 0, velocity, Random.insideUnitSphere * 300f, showName: true);
         }
 
         /// <summary>
@@ -208,7 +250,11 @@ namespace TinySiege.Units
         public void KillAll(float stagger = 1.5f)
         {
             for (int i = active.Count - 1; i >= 0; i--)
-                Kill(active[i], Random.Range(0f, stagger));
+            {
+                var u = active[i];
+                if (u.IsPrisoner) { u.PlayAnim(Unit.AnimCheer, 0.1f); u.StunTimer = 999f; continue; } // on the winning side
+                Kill(u, Random.Range(0f, stagger));
+            }
         }
 
         /// <summary>Instantly remove every unit (new match).</summary>
@@ -423,6 +469,10 @@ namespace TinySiege.Units
                         u.StunTimer -= dt;
                         if (u.StunTimer <= 0f) Recover(u);
                         break;
+                    case UnitState.Prisoner:
+                        UpdatePrisoner(u, dt);
+                        if (u.Label != null) u.Label.transform.rotation = labelRotation;
+                        continue;
                     case UnitState.Away:
                         u.AwayTimer -= dt;
                         if (u.AwayTimer <= 0f) ReturnToTable(u);
@@ -447,6 +497,74 @@ namespace TinySiege.Units
                 AnimateBody(u, t, dt);
                 if (u.LabelVisible && u.Label != null) u.Label.transform.rotation = labelRotation;
                 if (u.Bar != null && u.Bar.Visible) u.Bar.transform.rotation = labelRotation;
+            }
+
+            if (cam != null && t >= nextDeclutter)
+            {
+                nextDeclutter = t + balance.labelDeclutterSec;
+                DeclutterLabels(cam);
+            }
+        }
+
+        void UpdatePrisoner(Unit u, float dt)
+        {
+            if (u.StunTimer > 0f) { u.StunTimer -= dt; return; } // cheering
+            if (u.LungeTimer > 0f)
+            {
+                u.LungeTimer -= dt;
+                u.PlayAnim(Unit.AnimAttack, 0.05f);
+            }
+            else
+            {
+                u.PlayAnim(Unit.AnimIdle);
+            }
+        }
+
+        // ------------------------------------------------------------------ name tags
+
+        /// <summary>Label importance: hand's current victim > prisoners > siege engines > leaders.</summary>
+        static int LabelRank(Unit u)
+        {
+            if (u.State == UnitState.Held || u.State == UnitState.Knocked || u.State == UnitState.Flung) return 0;
+            if (u.IsPrisoner) return 1;
+            if (u.Type != null && u.Type.isSiege) return 2;
+            return 3;
+        }
+
+        /// <summary>
+        /// Name tags must not pile up on each other in a crowd: project every visible tag to
+        /// the screen and, from most to least important (older units first, so tags don't
+        /// flicker), hide the ones that would overlap a tag already placed.
+        /// </summary>
+        void DeclutterLabels(Camera cam)
+        {
+            labelOrder.Clear();
+            foreach (var u in active)
+                if (u.Label != null && u.LabelVisible && !u.Hidden && u.Label.gameObject.activeSelf) labelOrder.Add(u);
+            labelOrder.Sort((a, b) =>
+            {
+                int r = LabelRank(a).CompareTo(LabelRank(b));
+                return r != 0 ? r : a.SpawnSeq.CompareTo(b.SpawnSeq);
+            });
+
+            placedLabels.Clear();
+            float pad = balance.labelPaddingPx * Screen.height / 1920f;
+            foreach (var u in labelOrder)
+            {
+                var b = u.Label.bounds; // text bounds in the label's local space (the label faces the camera)
+                if (b.size.sqrMagnitude < 1e-6f) { u.SetLabelCulled(false); continue; }
+                var lt = u.Label.transform;
+                var p0 = cam.WorldToScreenPoint(lt.TransformPoint(b.min));
+                var p1 = cam.WorldToScreenPoint(lt.TransformPoint(b.max));
+                if (p0.z < 0f || p1.z < 0f) { u.SetLabelCulled(false); continue; }
+                var rect = Rect.MinMaxRect(Mathf.Min(p0.x, p1.x) - pad, Mathf.Min(p0.y, p1.y) - pad,
+                    Mathf.Max(p0.x, p1.x) + pad, Mathf.Max(p0.y, p1.y) + pad);
+                bool overlaps = false;
+                if (LabelRank(u) > 0) // the hand's victim always shows
+                    foreach (var r in placedLabels)
+                        if (r.Overlaps(rect)) { overlaps = true; break; }
+                u.SetLabelCulled(overlaps);
+                if (!overlaps) placedLabels.Add(rect);
             }
         }
 

@@ -1,0 +1,22 @@
+{
+  "id": "idle_capture_random",
+  "trigger": {
+    "event": "idle",
+    "seconds": 6
+  },
+  "target": "random_infantry",
+  "action": "grab_to_tower",
+  "lines": [
+    "capture_01",
+    "capture_02",
+    "capture_03"
+  ],
+  "fallbackLines": [
+    "capture_full_01"
+  ],
+  "vfx": "sparkle",
+  "cooldownSec": 16,
+  "weight": 1.0,
+  "priority": 1,
+  "waitSec": 3
+}

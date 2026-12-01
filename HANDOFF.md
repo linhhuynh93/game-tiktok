@@ -99,7 +99,7 @@ Màn kết thúc: "Thủ thành thành công", "Đợt 5 · streamer thắng", T
 
 ---
 
-## 7. Tình trạng hiện tại (01/12/2026) – đã xong bước 1–6 + nâng cấp đồ hoạ
+## 7. Tình trạng hiện tại (01/12/2026) – đã xong bước 1–7 + nâng cấp đồ hoạ
 
 Unity 6000.6.9f1 (URP) tại `unity/`. Scene dựng hoàn toàn bằng code: menu **Tiny Siege → Build Main Scene**
 (`Scripts/Editor/MainSceneBuilder*.cs`). Không chỉnh scene bằng tay; sửa builder rồi dựng lại.
@@ -126,10 +126,22 @@ Phím test (DebugHud, F1 ẩn): `1` join, `2` 20 tim, `3` follow, `4` share, `5`
   gift (minCoins/maxCoins theo tổng xu), like (minCount), follow, share, join. Trigger trận: siege_arrived (unitType),
   castle_hp_below (value), crowd (minCount), idle (seconds), wave_start, match_won, match_lost.
   Target: event_user_unit, event_unit, random_unit, random_infantry, biggest_siege, crowd, top_damage_user, none.
-  Action: flick, pinch, slam, point, wave, thumbs_up (grab_to_tower = pinch tới khi có tù binh ở bước 7).
+  Action: flick, pinch, slam, point, wave, thumbs_up, grab_to_tower (bắt tù binh; tháp đầy thì nhón-ném và dùng `fallbackLines`).
   Hồi chiêu theo kịch bản + theo hành động (`Config/DirectorConfig.asset`); sự kiện đến lúc đang hồi chiêu thì chờ (waitSec).
-  Thoại hiện bằng bong bóng (IMGUI tạm), hiệu ứng `HandVfx` (dust_poof, sparkle, shake).
+  Thoại hiện bằng bong bóng uGUI, hiệu ứng `HandVfx` (dust_poof, sparkle, shake).
   Sửa JSON lúc đang chạy: lệnh automation `scenario <id>` để bắn thử; nạp lại bằng cách Play lại.
+- **Tù binh (bước 7):** 2 tháp canh gỗ cạnh lâu đài (x ±3.4, z -5.8), mỗi tháp 2 chỗ (`Castle/PrisonerTowers.cs`).
+  Tay nhón lính bộ → lắc → mang lên tháp → lính đổi phe: hồi đầy máu, tên xanh lá, bắn tên vào quân chat
+  (12 sát thương/1.1 s, tầm 9, tăng tốc theo đợt như tháp – `MatchConfig` mục "Tù binh"). Không bị tay/tháp nhắm.
+  Thành sập / chat thắng → tù binh nhảy xuống, về lại phe chat. Streamer thắng → tù binh ăn mừng.
+  Kịch bản: comment "xin tha" → bị bắt lên tháp; tay rảnh 6 s → bắt ngẫu nhiên (`idle_capture_random`).
+  Thống kê mới: "Tù binh trung thành" (tù binh hạ nhiều lính nhất), "Bị bắt nhiều nhất".
+- **HUD uGUI (bước 7):** `UI/GameHud.cs` dựng bằng code (khung tham chiếu 1080x1920, chừa vùng TikTok phía trên
+  ~240 px và comment góc dưới-trái): viên LIVE + đợt/giờ + số người xem, thanh máu thành có vệt sát thương,
+  banner quà trượt vào (vàng/cam/tím theo xu; ≥1000 xu có thêm thông báo lớn giữa màn hình), banner bắt tù binh,
+  banner đợt, thẻ chuẩn bị, bảng kết quả. `UI/SpeechBubble.cs` cũng chuyển sang uGUI. DebugHud vẫn IMGUI (F1 ẩn).
+- **Tên không chồng nhau:** `UnitManager.DeclutterLabels` mỗi 0.15 s chiếu tên lên màn hình, ưu tiên
+  lính đang bị tay bắt > tù binh > xe công thành > đội trưởng (lính cũ trước để tên không nhấp nháy), tên chồng thì ẩn.
 
 **Asset tải về (CC0):** xem `unity/Assets/_Game/Art/CREDITS.md` (Poly Haven, Kenney Castle Kit, Kenney Mini Characters).
 
@@ -140,8 +152,8 @@ Play, đọc Console, chụp Game view để tự kiểm tra – không cần ng
 **Tự kiểm tra không cần MCP:** `Scripts/Editor/EditorAutomation.cs` nhận lệnh qua file (Unity chỉ cần đang mở,
 không cần được chọn). Từ terminal:
 `tools/unity-cmd.sh "stop" "refresh" "build" "play" "wait 4" "hand demo off" "match skip" "wait 10" "screenshot /đường/dẫn.png" "status" "errors"`
-Lệnh: refresh, build, play, stop, wait <giây>, screenshot <png>, hand flick|pinch|slam|demo on|demo off,
-match skip|chatwin|streamerwin, scenario <id>, status (có kịch bản vừa chạy + câu thoại), errors. Bắn sự kiện thử: `node bridge/src/tail.js --inject '<json>'`.
+Lệnh: refresh, build, play, stop, wait <giây>, screenshot <png>, hand flick|pinch|slam|capture|demo on|demo off,
+match skip|chatwin|streamerwin, scenario <id>, director on|off, prisoners (vị trí/tên tù binh), status (có kịch bản vừa chạy + câu thoại), errors. Bắn sự kiện thử: `node bridge/src/tail.js --inject '<json>'`.
 
 ---
 
@@ -151,8 +163,8 @@ match skip|chatwin|streamerwin, scenario <id>, status (có kịch bản vừa ch
 3. ~~Unity: scene, camera, lâu đài, WebSocket, spawn lính có tên~~ ✔
 4. ~~Lính đánh thành, máu, đợt, thắng thua~~ ✔
 5. ~~Bàn tay: búng, nhón, đập~~ ✔ (model procedural; model Blender có rig để sau)
-6. ~~Director + 24 kịch bản + câu thoại~~ ✔ (chờ người dùng duyệt giọng điệu trong `scenarios/_lines.json`)
-7. Tù binh đổi phe (nhón lính đặt lên tháp), banner quà, HUD thật (uGUI thay IMGUI tạm), tên không chồng nhau.
+6. ~~Director + 25 kịch bản + câu thoại~~ ✔ (giọng điệu đã duyệt)
+7. ~~Tù binh đổi phe, banner quà, HUD uGUI, tên không chồng nhau~~ ✔
 8. Đồ họa: quay/chụp nền bàn thật + fSpy (thay HDRI), model tay Blender có rig.
 9. Âm thanh: thu thoại, TTS tên, lọc từ cấm.
 10. OBS + chạy thử live riêng tư; cân bằng lại theo số liệu live thật.

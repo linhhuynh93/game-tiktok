@@ -19,7 +19,7 @@ namespace TinySiege.EditorTools
     ///   write  command.txt  – one command per line (see Run below), processed then deleted
     ///   read   result.txt   – "done <id>" + output, written when all lines finished
     /// Commands: refresh | build | play | stop | wait &lt;sec&gt; | screenshot &lt;path&gt; |
-    ///           hand flick|pinch|slam|demo on|demo off | match skip|chatwin|streamerwin | scenario <id> | status | errors
+    ///           hand flick|pinch|slam|capture|demo on|demo off | match skip|chatwin|streamerwin | scenario <id> | status | errors
     /// </summary>
     [InitializeOnLoad]
     public static class EditorAutomation
@@ -157,6 +157,16 @@ namespace TinySiege.EditorTools
                     var d = UnityEngine.Object.FindAnyObjectByType<HandDirector>();
                     return d != null && d.Fire(arg) ? $"queued {arg}" : $"ERROR no scenario '{arg}'";
                 }
+                case "director":
+                {
+                    if (!EditorApplication.isPlaying) return "ERROR not playing";
+                    var d = UnityEngine.Object.FindAnyObjectByType<HandDirector>();
+                    if (d == null) return "ERROR no HandDirector";
+                    d.enabled = arg != "off";
+                    return $"director {(d.enabled ? "on" : "off")}";
+                }
+                case "prisoners":
+                    return Prisoners();
                 case "status":
                     return Status();
                 case "errors":
@@ -204,7 +214,10 @@ namespace TinySiege.EditorTools
                 hand.AutoDemoEnabled = action == "demo on";
                 return $"auto demo {(hand.AutoDemoEnabled ? "on" : "off")}";
             }
-            var a = action switch { "pinch" => HandAction.Pinch, "slam" => HandAction.Slam, _ => HandAction.Flick };
+            var a = action switch
+            {
+                "pinch" => HandAction.Pinch, "slam" => HandAction.Slam, "capture" => HandAction.Capture, _ => HandAction.Flick,
+            };
             return hand.Perform(a) ? $"hand {a} started" : $"hand {a} refused (busy or no target)";
         }
 
@@ -222,6 +235,29 @@ namespace TinySiege.EditorTools
             }
         }
 
+        /// <summary>Debug dump: every slot and every prisoner's pose.</summary>
+        static string Prisoners()
+        {
+            if (!EditorApplication.isPlaying) return "ERROR not playing";
+            var sb = new StringBuilder();
+            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                if (t.name.StartsWith("PrisonerSlot_")) sb.AppendLine($"{t.name} pos={t.position}");
+            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                if (t.name.StartsWith("Watchtower_"))
+                {
+                    var rs = t.GetComponentsInChildren<Renderer>();
+                    var b = rs[0].bounds;
+                    foreach (var r in rs) b.Encapsulate(r.bounds);
+                    sb.AppendLine($"{t.name} bounds min={b.min} max={b.max}");
+                }
+            foreach (var u in UnityEngine.Object.FindObjectsByType<Unit>(FindObjectsSortMode.None))
+                if (u.IsPrisoner)
+                    sb.AppendLine($"prisoner {u.DisplayName} slot={u.PrisonSlot} pos={u.transform.position} rot={u.transform.eulerAngles} " +
+                                  $"label active={u.Label?.gameObject.activeSelf} enabled={u.Label?.enabled} culled={u.LabelCulled} " +
+                                  $"labelPos={u.Label?.transform.position} bounds={u.Label?.bounds.size}");
+            return sb.ToString().TrimEnd();
+        }
+
         static string Status()
         {
             var sb = new StringBuilder();
@@ -231,6 +267,8 @@ namespace TinySiege.EditorTools
             sb.AppendLine($"fps≈{1f / Mathf.Max(Time.smoothDeltaTime, 0.0001f):0}");
             var units = UnityEngine.Object.FindAnyObjectByType<UnitManager>();
             if (units != null) sb.AppendLine($"units alive={units.ActiveCount}");
+            var towers = UnityEngine.Object.FindAnyObjectByType<TinySiege.Castle.PrisonerTowers>();
+            if (towers != null) sb.AppendLine($"prisoners={towers.PrisonerCount}/{towers.SlotCount}");
             var m = UnityEngine.Object.FindAnyObjectByType<MatchDirector>();
             if (m != null)
                 sb.AppendLine($"match={m.State} wave={m.Wave}/{m.WaveCount} timeLeft={m.TimeLeft:0} castle={m.Castle.Hp}/{m.Castle.MaxHp}");
