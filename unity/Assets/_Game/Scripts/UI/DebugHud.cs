@@ -21,7 +21,18 @@ namespace TinySiege.UI
         [SerializeField] HandController hand;
         [SerializeField] OperatorConsole op;
         [SerializeField] HandDirector director;
-        [SerializeField] bool visible = true;
+        [Tooltip("Hiện lớp debug NGAY TRONG khung game (sẽ lọt lên stream). Mặc định tắt: dùng cửa sổ Tiny Siege → Bảng người trực.")]
+        [SerializeField] bool visible = false;
+
+        public bool Visible { get => visible; set => visible = value; }
+        public float Fps => fps;
+        public BridgeClient Bridge => bridge;
+        public UnitManager Units => units;
+        public ArmySpawner Spawner => spawner;
+        public MatchDirector Match => match;
+        public HandController Hand => hand;
+        public OperatorConsole Operator => op;
+        public HandDirector Director => director;
 
         float fps;
         GUIStyle style;
@@ -58,7 +69,7 @@ namespace TinySiege.UI
             }
         }
 
-        void InjectComment(string text)
+        public void InjectComment(string text)
         {
             int n = ++testCounter;
             bridge.Inject($"{{\"type\":\"comment\",\"user\":{{\"id\":\"test{n}\",\"name\":\"Tester {n}\"}},\"comment\":{{\"text\":\"{text}\"}}}}");
@@ -66,19 +77,19 @@ namespace TinySiege.UI
 
         string User(int n) => $"\"user\":{{\"id\":\"test{n}\",\"name\":\"Tester {n}\"}}";
 
-        void InjectSimple(string type)
+        public void InjectSimple(string type)
         {
             int n = ++testCounter;
             bridge.Inject($"{{\"type\":\"{type}\",{User(n)}}}");
         }
 
-        void InjectLikes(int count)
+        public void InjectLikes(int count)
         {
             int n = ++testCounter;
             bridge.Inject($"{{\"type\":\"like\",{User(n)},\"like\":{{\"count\":{count},\"total\":0}}}}");
         }
 
-        void InjectGift(string gift, int coins, int count)
+        public void InjectGift(string gift, int coins, int count)
         {
             int n = ++testCounter;
             bridge.Inject($"{{\"type\":\"gift\",\"user\":{{\"id\":\"test{n}\",\"name\":\"Tester {n}\"}},\"gift\":{{\"name\":\"{gift}\",\"coins\":{coins},\"count\":{count}}}}}");

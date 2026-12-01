@@ -346,6 +346,7 @@ namespace TinySiege.EditorTools
                 var ops = UnityEngine.Object.FindAnyObjectByType<LiveOps>();
                 if (ops != null)
                     sb.AppendLine($"liveops: voteOpen={ops.VotingOpen} forWave={ops.VotingForWave} votes={ops.VoteCount(0)}/{ops.VoteCount(1)}/{ops.VoteCount(2)} active={ops.ActiveVote?.label ?? "-"} jail={ops.JailbreakPoints}/{ops.JailbreakNeeded} golden={ops.GoldenHour} lastCombo={ops.LastCombo} lastMul={ops.LastGiftMultiplier:0.##}");
+                sb.AppendLine($"operatorWindow open={EditorWindow.HasOpenInstances<OperatorWindow>()} inGameOverlay={UnityEngine.Object.FindAnyObjectByType<TinySiege.UI.DebugHud>()?.Visible}");
                 var opc = UnityEngine.Object.FindAnyObjectByType<OperatorConsole>();
                 var dir = UnityEngine.Object.FindAnyObjectByType<HandDirector>();
                 if (opc != null)
