@@ -24,6 +24,8 @@ namespace TinySiege.Audio
 
         public float BaseVolume => baseSrc != null ? baseSrc.volume : 0f;
         public float DrumVolume => drumSrc != null ? drumSrc.volume : 0f;
+        /// <summary>Extra duck factor (1 = none), e.g. the operator talking on the mic.</summary>
+        public System.Func<float> ExtraDuck;
 
         void Awake()
         {
@@ -90,6 +92,7 @@ namespace TinySiege.Audio
             master = Mathf.MoveTowards(master, masterTarget, fade);
             drums = Mathf.MoveTowards(drums, drumsTarget, fade);
             float duckTarget = voice != null && voice.isPlaying ? config.musicDuckWhileTalking : 1f;
+            if (ExtraDuck != null) duckTarget = Mathf.Min(duckTarget, Mathf.Clamp01(ExtraDuck()));
             // duck fast, recover slowly
             duck = Mathf.MoveTowards(duck, duckTarget, dt * (duckTarget < duck ? 6f : 1.5f));
             float v = config.musicVolume * master * duck;

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa91fcdddcca64d57a8f2a086d79f5af, type: 3}
   m_Name: MatchConfig
   m_EditorClassIdentifier: Assembly-CSharp::TinySiege.Director.MatchConfig
-  lobbySec: 8
+  lobbySec: 15
   waveCount: 5
   waveDurationSec: 45
   endScreenSec: 12

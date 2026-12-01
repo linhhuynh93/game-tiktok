@@ -1,0 +1,20 @@
+{
+  "_comment": "Phím nóng cho người trực (bàn phím máy chạy game). key = tên phím Unity Input System (F5, F6, Numpad1...). scenario = id kịch bản trong scenarios/. Sửa xong bấm Play lại.",
+  "autoToggleKey": "F12",
+  "micToggleKey": "F11",
+  "hotkeys": [
+    { "key": "F5", "scenario": "idle_flick_random", "label": "Búng 1 lính" },
+    { "key": "F6", "scenario": "idle_pinch_random", "label": "Nhón 1 lính" },
+    { "key": "F7", "scenario": "idle_capture_random", "label": "Bắt tù binh" },
+    { "key": "F8", "scenario": "crowd_at_gate", "label": "Đập đám đông" },
+    { "key": "F9", "scenario": "top_damage_revenge", "label": "Trị top sát thương" },
+    { "key": "F10", "scenario": "wave_start_wave", "label": "Vẫy tay chào" }
+  ],
+  "mic": {
+    "enabled": false,
+    "device": "",
+    "threshold": 0.02,
+    "holdSec": 0.8,
+    "musicDuck": 0.35
+  }
+}

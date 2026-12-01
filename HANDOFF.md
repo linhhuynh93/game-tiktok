@@ -225,5 +225,15 @@ handinfo [TênPose] (vị trí đầu ngón trong không gian tay), plate synth 
      Banner quà ghi "COMBO x3 · GIỜ VÀNG".
    - Giả lập (`bridge/config/simulator.json`) có thêm comment 1/2/3, trái/phải/giữa, vượt ngục để test.
    - `status` có dòng `liveops:` và `progress:`. Banner "bị tay trêu" giờ tối đa 1 cái mỗi lúc.
-   - Còn lại (ưu tiên 3): màn chờ dài hơn (8 s hơi ngắn), việc cho tù binh, có người trực theo chính sách TikTok.
-12. OBS + chạy thử live riêng tư; cân bằng lại theo số liệu live thật.
+12. ~~Ưu tiên 3~~ ✔
+   - **Màn chờ** 15 s (`MatchConfig.lobbySec`); mỗi người xem MỚI có lính trong màn chờ +2 s, tối đa 25 s
+     (`lobbyExtendPerJoinSec`, `lobbyMaxSec`). Thẻ chờ ghi "(chờ thêm người vào)".
+   - **Tù binh có việc làm**: chủ tù binh thả 15 tim = 1 điểm vượt ngục (`jailbreakLikesPerPoint`); tù binh bắn hạ lính
+     được 3 XP/lính cho chủ (`xpPerPrisonerKill`). Banner bị bắt ghi "thả tim để tháo dây".
+   - **Người trực** (`Director/OperatorConsole.cs`, cấu hình `scenarios/_operator.json`): F5–F10 bắn kịch bản
+     (búng, nhón, bắt tù binh, đập đám đông, trị top sát thương, vẫy tay); F12 bật/tắt tay tự động (tắt = chỉ theo phím);
+     F11 bật/tắt theo dõi mic: đang nói thì nhạc giảm còn 35% và bàn tay không tự nói chen (kịch bản bấm phím vẫn chạy).
+     Mic mặc định TẮT (`"mic": {"enabled": false}`) vì macOS sẽ hỏi quyền micro cho Unity lần đầu.
+     Lớp phủ DebugHud (F1) có thêm dòng phím người trực. Lệnh automation: `operator <n> | auto | talk <mức>`.
+   - LƯU Ý khi phát: DebugHud đang hiện mặc định; ẩn bằng F1 hoặc chỉ cho OBS quay vùng Game không có lớp phủ.
+13. OBS + chạy thử live riêng tư; cân bằng lại theo số liệu live thật.

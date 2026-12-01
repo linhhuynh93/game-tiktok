@@ -19,6 +19,8 @@ namespace TinySiege.UI
         [SerializeField] ArmySpawner spawner;
         [SerializeField] MatchDirector match;
         [SerializeField] HandController hand;
+        [SerializeField] OperatorConsole op;
+        [SerializeField] HandDirector director;
         [SerializeField] bool visible = true;
 
         float fps;
@@ -103,8 +105,22 @@ namespace TinySiege.UI
                 $"   Chờ: {spawner.Queued}\n" +
                 $"FPS: {fps:0}   [1] join [2] 20 tim [3] follow [4] share [0] xoá lính\n" +
                 $"Quà: [5] Rose x5  [6] Doughnut  [7] Corgi  [8] Galaxy\n[N] qua pha  [W] chat thắng  [L] streamer thắng\nTay: [F] búng  [P] nhón  [S] đập   [F1] ẩn";
+            int lines = 7;
+            if (op != null)
+            {
+                // Operator hotkeys (the person on duty fires hand moves; F12 = automatic on/off).
+                var sb = new System.Text.StringBuilder("\n<b>Người trực:</b> ");
+                foreach (var h in op.Hotkeys) sb.Append($"[{h.key}] {h.label}  ");
+                bool auto = director == null || director.Automatic;
+                sb.Append($"\n[{op.AutoKeyName}] tay {(auto ? "<color=#6f6>TỰ ĐỘNG</color>" : "<color=#ff6>CHỈ THEO PHÍM</color>")}" +
+                          $"   [{op.MicKeyName}] mic {(op.MicOn ? $"<color=#6f6>BẬT</color> {op.MicLevel:0.000}" : "tắt")}" +
+                          (op.Talking ? "  <color=#ff6>đang nói</color>" : "") +
+                          (string.IsNullOrEmpty(op.LastMessage) ? "" : $"   · {op.LastMessage}"));
+                text += sb.ToString();
+                lines += 3;
+            }
             float w = Screen.width * 0.94f;
-            GUI.Box(new Rect(Screen.width * 0.03f, Screen.height * 0.01f, w, style.fontSize * 8.2f), text, style);
+            GUI.Box(new Rect(Screen.width * 0.03f, Screen.height * 0.01f, w, style.fontSize * (lines + 1.4f)), text, style);
         }
     }
 }

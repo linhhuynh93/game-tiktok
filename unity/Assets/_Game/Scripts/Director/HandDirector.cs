@@ -35,6 +35,7 @@ namespace TinySiege.Director
             public int count;
             public Unit eventUnit;
             public float expires;
+            public bool forced;
         }
 
         readonly ScenarioLibrary library = new();
@@ -48,6 +49,10 @@ namespace TinySiege.Director
 
         public ScenarioLibrary Library => library;
         public string LastFired { get; private set; } = "";
+        /// <summary>Off: the hand only does what the operator fires by hotkey (no automatic scenarios).</summary>
+        public bool Automatic { get; set; } = true;
+        /// <summary>While true (operator talking on the mic), automatic scenarios wait so the hand doesn't talk over them.</summary>
+        public System.Func<bool> HoldAutomatic;
 
         void Awake() => library.Load();
 
@@ -201,6 +206,7 @@ namespace TinySiege.Director
 
         void Enqueue(Scenario sc, string userId, string userName, string gift, int count, Unit eventUnit, bool force = false)
         {
+            if (!force && !Automatic) return;
             // Events arriving during a cooldown wait (up to waitSec) instead of being dropped.
             // One pending copy per scenario+viewer.
             foreach (var p in pending)
@@ -209,7 +215,7 @@ namespace TinySiege.Director
             pending.Add(new Pending
             {
                 scenario = sc, userId = userId, userName = userName, gift = gift, count = count,
-                eventUnit = eventUnit, expires = Time.time + Mathf.Max(0.5f, sc.waitSec),
+                eventUnit = eventUnit, expires = Time.time + Mathf.Max(0.5f, sc.waitSec), forced = force,
             });
             if (force) scenarioReady.Remove(sc.id);
         }
@@ -227,6 +233,8 @@ namespace TinySiege.Director
             }
             pending.RemoveAll(p => Time.time > p.expires);
             if (hand == null || hand.Busy || Time.time < nextAction || pending.Count == 0) return;
+            // Operator on the mic: only their own hotkey scenarios run.
+            if (HoldAutomatic != null && HoldAutomatic() && !pending.Exists(p => p.forced)) return;
 
             // Highest priority first; weighted random among equals; skip what can't run yet.
             pending.Sort((a, b) => b.scenario.priority.CompareTo(a.scenario.priority));
@@ -239,6 +247,8 @@ namespace TinySiege.Director
                 var group = pending.GetRange(i, j - i);
                 while (group.Count > 0)
                 {
+                    if (HoldAutomatic != null && HoldAutomatic()) group.RemoveAll(p => !p.forced);
+                    if (group.Count == 0) break;
                     var pick = WeightedPick(group);
                     group.Remove(pick);
                     if (TryRun(pick))

@@ -107,6 +107,7 @@ namespace TinySiege.Director
                 long gain = config.xpPerMatch
                             + Mathf.RoundToInt(e.damage * config.xpPerCastleDamage)
                             + Mathf.RoundToInt(coins * config.xpPerCoin)
+                            + e.prisonerKills * config.xpPerPrisonerKill
                             + (chatWon ? config.xpWinBonus : 0);
                 Add(e.userId, e.name, gain, week);
             }

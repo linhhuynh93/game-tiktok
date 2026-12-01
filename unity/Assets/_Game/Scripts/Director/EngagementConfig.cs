@@ -33,6 +33,8 @@ namespace TinySiege.Director
         public float xpPerCastleDamage = 0.05f;
         [Tooltip("XP cho mỗi xu quà.")]
         public float xpPerCoin = 1f;
+        [Tooltip("XP cho mỗi lính chat mà tù binh của người xem bắn hạ (làm tù binh vẫn có lợi).")]
+        public int xpPerPrisonerKill = 3;
         [Tooltip("XP thưởng thêm khi chat thắng (cho người có tham gia).")]
         public int xpWinBonus = 25;
         [Tooltip("Lên cấp L cần tổng XP = base × L(L-1)/2 (cấp 2: 50, cấp 3: 150, cấp 5: 500, cấp 10: 2250).")]
@@ -65,6 +67,8 @@ namespace TinySiege.Director
         public int jailbreakOwnerPoints = 3;
         [Tooltip("Mỗi người góp điểm tối đa 1 lần trong khoảng này (giây), chống spam.")]
         public float jailbreakUserCooldownSec = 3f;
+        [Tooltip("Chủ tù binh thả đủ chừng này tim = 1 điểm vượt ngục (tháo dây). 0 = tắt.")]
+        public int jailbreakLikesPerPoint = 15;
 
         [Header("Giờ vàng (cuối đợt cuối: quà nhân lính)")]
         public bool goldenHourEnabled = true;

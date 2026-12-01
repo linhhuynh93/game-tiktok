@@ -191,8 +191,13 @@ namespace TinySiege.EditorTools
             Wire(gameHud, ("match", match), ("spawner", spawner), ("units", manager), ("bridge", bridge),
                 ("liveOps", liveOps), ("progress", progress));
 
+            // Person on duty: hotkeys from scenarios/_operator.json, automatic on/off, mic ducking.
+            var op = systems.AddComponent<OperatorConsole>();
+            Wire(op, ("director", director), ("music", Object.FindAnyObjectByType<TinySiege.Audio.MusicPlayer>()));
+
             var hud = systems.AddComponent<DebugHud>();
-            Wire(hud, ("bridge", bridge), ("units", manager), ("spawner", spawner), ("match", match), ("hand", handCtl));
+            Wire(hud, ("bridge", bridge), ("units", manager), ("spawner", spawner), ("match", match), ("hand", handCtl),
+                ("op", op), ("director", director));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuild(ScenePath);

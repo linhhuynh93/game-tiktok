@@ -39,6 +39,10 @@ namespace TinySiege.Director
         const string HpPrefKey = "TinySiege.AdaptiveCastleHp";
         int matchDamage;
         float matchElapsed;
+        float lobbyElapsed;
+        readonly System.Collections.Generic.HashSet<string> lobbyViewers = new();
+        /// <summary>Seconds the lobby was stretched because new viewers kept joining.</summary>
+        public float LobbyExtendedSec { get; private set; }
 
         public event Action<MatchState> StateChanged;
         public event Action<int> WaveStarted;
@@ -77,6 +81,7 @@ namespace TinySiege.Director
         {
             TimeLeft -= Time.deltaTime;
             if (State == MatchState.Playing) matchElapsed += Time.deltaTime;
+            else if (State == MatchState.Lobby) lobbyElapsed += Time.deltaTime;
             if (TimeLeft > 0f) return;
 
             switch (State)
@@ -110,6 +115,9 @@ namespace TinySiege.Director
             Stats.Clear();
             Wave = 0;
             Result = MatchResult.None;
+            lobbyElapsed = 0f;
+            LobbyExtendedSec = 0f;
+            lobbyViewers.Clear();
             SetState(MatchState.Lobby, config.lobbySec);
         }
 
@@ -189,7 +197,21 @@ namespace TinySiege.Director
             if (State == MatchState.Playing) EndMatch(MatchResult.ChatWin);
         }
 
-        void OnUnitSpawned(Unit u) => Stats.AddSpawn(u.UserId, u.DisplayName);
+        void OnUnitSpawned(Unit u)
+        {
+            Stats.AddSpawn(u.UserId, u.DisplayName);
+            // People still arriving: give the lobby a little longer (capped), so late joiners make the start.
+            if (State == MatchState.Lobby && lobbyViewers.Add(u.UserId))
+            {
+                float room = config.lobbyMaxSec - lobbyElapsed - TimeLeft;
+                float add = Mathf.Clamp(config.lobbyExtendPerJoinSec, 0f, Mathf.Max(0f, room));
+                if (add > 0f && TimeLeft < config.lobbySec)
+                {
+                    TimeLeft += add;
+                    LobbyExtendedSec += add;
+                }
+            }
+        }
 
         void OnUnitKilled(Unit u)
         {

@@ -273,7 +273,7 @@ namespace TinySiege.UI
 
         void OnJailbreak(Unit u, string helper) =>
             ShowBanner($"jail:{u.UserId}:{u.SpawnSeq}", $"<b>{u.DisplayName}</b> vượt ngục thành công!",
-                $"Chat cứu ra · cú chót của {helper}", Teal);
+                helper == u.DisplayName ? "Tự tháo dây chạy thoát!" : $"Chat cứu ra · cú chót của {helper}", Teal);
 
         void OnEnded(MatchResult r)
         {
@@ -311,7 +311,7 @@ namespace TinySiege.UI
         }
 
         void OnCaptured(Unit u) =>
-            ShowBanner($"cap:{u.UserId}:{u.SpawnSeq}", $"<b>{u.DisplayName}</b> bị bắt làm tù binh!", "Giờ bắn tên cho phe thành", Green);
+            ShowBanner($"cap:{u.UserId}:{u.SpawnSeq}", $"<b>{u.DisplayName}</b> bị bắt làm tù binh!", "Bắn tên cho thành · thả tim để tháo dây", Green);
 
         // ------------------------------------------------------------------ banners
 
@@ -411,7 +411,8 @@ namespace TinySiege.UI
             if (Mathf.Abs(legendRt.sizeDelta.y - lh) > 1f) legendRt.sizeDelta = new Vector2(legendRt.sizeDelta.x, lh);
             legendGroup.alpha = Mathf.MoveTowards(legendGroup.alpha, match.State == MatchState.Ended ? 0f : 1f, 4f * Time.deltaTime);
             if (match.State == MatchState.Lobby)
-                lobbySub.text = $"Comment <b><color=#FFC83A>join</color></b> để gọi lính\nBắt đầu sau {Mathf.CeilToInt(match.TimeLeft)}s";
+                lobbySub.text = $"Comment <b><color=#FFC83A>join</color></b> để gọi lính\nBắt đầu sau {Mathf.CeilToInt(match.TimeLeft)}s"
+                                + (match.LobbyExtendedSec > 0f ? " <color=#FFFFFFAA>(chờ thêm người vào)</color>" : "");
 
             bool ended = match.State == MatchState.Ended;
             resultsGroup.alpha = ended ? Mathf.Clamp01((Time.time - resultsShownAt - 1.2f) / 0.4f) : 0f; // let the castle fall first
@@ -593,7 +594,7 @@ namespace TinySiege.UI
                 if (any) sb.Append('\n');
                 int p = liveOps.JailbreakPoints, need = liveOps.JailbreakNeeded;
                 int filled = Mathf.Clamp(Mathf.RoundToInt(10f * p / need), 0, 10);
-                sb.Append("<color=#5FD3E6><b>VƯỢT NGỤC</b></color> <color=#FFFFFFB0>· comment \"vượt ngục\"</color>\n")
+                sb.Append("<color=#5FD3E6><b>VƯỢT NGỤC</b></color>\n<color=#FFFFFFB0>comment \"vượt ngục\" · tù binh thả tim</color>\n")
                   .Append($"<color=#5FD3E6>{new string('|', filled)}</color><color=#FFFFFF40>{new string('|', 10 - filled)}</color> {p}/{need}\n");
                 any = true;
             }

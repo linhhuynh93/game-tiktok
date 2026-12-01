@@ -151,6 +151,20 @@ namespace TinySiege.EditorTools
                     return Hand(arg);
                 case "match":
                     return Match(arg);
+                case "operator":
+                {
+                    // "operator <n>" fire hotkey n (0-based) · "operator auto" toggle automatic ·
+                    // "operator talk <level>" simulate the mic level (-1 = off)
+                    if (!EditorApplication.isPlaying) return "ERROR not playing";
+                    var op = UnityEngine.Object.FindAnyObjectByType<OperatorConsole>();
+                    if (op == null) return "ERROR no OperatorConsole";
+                    var opArgs = arg.Split(' ');
+                    if (opArgs[0] == "auto") { op.ToggleAutomatic(); return op.LastMessage; }
+                    if (opArgs[0] == "talk" && opArgs.Length > 1 && float.TryParse(opArgs[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float lv))
+                    { op.SimulateLevel(lv); return $"mic level {lv}"; }
+                    if (int.TryParse(opArgs[0], out int idx)) return op.FireIndex(idx) ? op.LastMessage : "ERROR no hotkey";
+                    return "ERROR usage: operator <n> | auto | talk <level>";
+                }
                 case "progress":
                 {
                     // "progress reset": forget all viewer levels (deletes viewers.json).
@@ -332,6 +346,10 @@ namespace TinySiege.EditorTools
                 var ops = UnityEngine.Object.FindAnyObjectByType<LiveOps>();
                 if (ops != null)
                     sb.AppendLine($"liveops: voteOpen={ops.VotingOpen} forWave={ops.VotingForWave} votes={ops.VoteCount(0)}/{ops.VoteCount(1)}/{ops.VoteCount(2)} active={ops.ActiveVote?.label ?? "-"} jail={ops.JailbreakPoints}/{ops.JailbreakNeeded} golden={ops.GoldenHour} lastCombo={ops.LastCombo} lastMul={ops.LastGiftMultiplier:0.##}");
+                var opc = UnityEngine.Object.FindAnyObjectByType<OperatorConsole>();
+                var dir = UnityEngine.Object.FindAnyObjectByType<HandDirector>();
+                if (opc != null)
+                    sb.AppendLine($"operator: hotkeys={opc.Hotkeys.Count} auto={dir?.Automatic} mic={opc.MicOn} talking={opc.Talking} last=[{opc.LastMessage}] lobbyExtended={m.LobbyExtendedSec:0}s");
                 var prog = UnityEngine.Object.FindAnyObjectByType<ViewerProgress>();
                 if (prog != null)
                 {

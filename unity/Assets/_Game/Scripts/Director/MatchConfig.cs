@@ -8,7 +8,11 @@ namespace TinySiege.Director
     {
         [Header("Nhịp trận (giây)")]
         [Tooltip("Chuẩn bị trước trận: lính kéo tới nhưng chưa đánh được.")]
-        public float lobbySec = 8f;
+        public float lobbySec = 15f;
+        [Tooltip("Mỗi người xem MỚI vào trong màn chờ kéo dài thêm chừng này giây...")]
+        public float lobbyExtendPerJoinSec = 2f;
+        [Tooltip("...nhưng màn chờ không dài quá chừng này giây.")]
+        public float lobbyMaxSec = 25f;
         public int waveCount = 5;
         public float waveDurationSec = 45f;
         [Tooltip("Màn kết quả trước khi sang ván mới.")]

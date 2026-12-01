@@ -28,6 +28,7 @@ namespace TinySiege.Director
         readonly Dictionary<string, float> jailbreakLast = new();
         readonly Dictionary<string, (float at, int combo)> combos = new();
         string lastOwnerHelper;
+        readonly Dictionary<string, int> ownerLikes = new();
 
         public EngagementConfig Config => config;
         /// <summary>Votes are open (lobby and every wave but the last).</summary>
@@ -98,6 +99,7 @@ namespace TinySiege.Director
             units.ResetModifiers();
             ActiveOption = -1;
             JailbreakPoints = 0;
+            ownerLikes.Clear();
             goldenAnnounced = false;
             combos.Clear();
             if (s == MatchState.Lobby) ClearVotes();
@@ -130,7 +132,13 @@ namespace TinySiege.Director
 
         void OnEvent(BridgeEvent ev)
         {
-            if (ev.type != "comment" || ev.user == null || string.IsNullOrEmpty(ev.user.id) || config == null) return;
+            if (ev.user == null || string.IsNullOrEmpty(ev.user.id) || config == null) return;
+            if (ev.type == "like")
+            {
+                OnLike(ev);
+                return;
+            }
+            if (ev.type != "comment") return;
             var text = ev.comment?.text;
             if (string.IsNullOrEmpty(text)) return;
             var t = text.Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormC);
@@ -153,19 +161,37 @@ namespace TinySiege.Director
                 if (jailbreakLast.TryGetValue(ev.user.id, out float last) && Time.time - last < config.jailbreakUserCooldownSec) return;
                 jailbreakLast[ev.user.id] = Time.time;
                 bool owner = prisoners.PickPrisoner(ev.user.id) is { } p && p.UserId == ev.user.id;
-                JailbreakPoints += owner ? Mathf.Max(1, config.jailbreakOwnerPoints) : 1;
                 if (owner) lastOwnerHelper = ev.user.id;
-                if (JailbreakPoints >= JailbreakNeeded)
-                {
-                    var freed = prisoners.PickPrisoner(lastOwnerHelper);
-                    JailbreakPoints = 0;
-                    lastOwnerHelper = null;
-                    if (freed != null && prisoners.Release(freed))
-                    {
-                        Debug.Log($"[TinySiege] Vượt ngục: {freed.DisplayName} (cú chót: {ev.user.name})");
-                        JailbreakDone?.Invoke(freed, ev.user.name);
-                    }
-                }
+                AddJailbreak(owner ? Mathf.Max(1, config.jailbreakOwnerPoints) : 1, ev.user.name);
+            }
+        }
+
+        /// <summary>A prisoner's owner tapping likes loosens the ropes (fills the jailbreak meter).</summary>
+        void OnLike(BridgeEvent ev)
+        {
+            if (!JailbreakOpen || config.jailbreakLikesPerPoint <= 0) return;
+            var p = prisoners.PickPrisoner(ev.user.id);
+            if (p == null || p.UserId != ev.user.id) return;
+            ownerLikes.TryGetValue(ev.user.id, out int bank);
+            bank += Mathf.Max(1, ev.like?.count ?? 1);
+            int points = bank / config.jailbreakLikesPerPoint;
+            ownerLikes[ev.user.id] = bank % config.jailbreakLikesPerPoint;
+            if (points <= 0) return;
+            lastOwnerHelper = ev.user.id;
+            AddJailbreak(points, ev.user.name);
+        }
+
+        void AddJailbreak(int points, string helperName)
+        {
+            JailbreakPoints += points;
+            if (JailbreakPoints < JailbreakNeeded) return;
+            var freed = prisoners.PickPrisoner(lastOwnerHelper);
+            JailbreakPoints = 0;
+            lastOwnerHelper = null;
+            if (freed != null && prisoners.Release(freed))
+            {
+                Debug.Log($"[TinySiege] Vượt ngục: {freed.DisplayName} (cú chót: {helperName})");
+                JailbreakDone?.Invoke(freed, helperName);
             }
         }
 
