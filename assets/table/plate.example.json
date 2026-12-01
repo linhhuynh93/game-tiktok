@@ -1,0 +1,9 @@
+{
+  "image": "table.jpg",
+  "camera": "table_camera.json",
+  "tableWidthCm": 120,
+  "unitsPerFspyUnit": 0.1,
+  "origin": [],
+  "lightEuler": [58, -30, 0],
+  "shadowAlpha": 0.6
+}

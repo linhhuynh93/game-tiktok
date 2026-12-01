@@ -82,12 +82,15 @@ namespace TinySiege.EditorTools
             mats = new Materials();
             kitMat = AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/KenneyCastle.mat");
 
+            var plate = LoadPlateSettings();
             var cam = BuildCamera();
             ConfigureCameraLook(cam);
-            BuildLight();
+            var sun = BuildLight();
             BuildEnvironment(cam);
-            BuildPostFx();
-            BuildTable(WoodTableMaterial());
+            BuildPostFx(photo: plate != null);
+            var table = BuildTable(WoodTableMaterial());
+            // Step 8: real-photo table when assets/table/plate.json exists.
+            if (plate != null) ApplyPlate(plate, cam, table, sun);
             var castle = BuildKitCastle(kitMat, out var archerPoints);
             BuildDecor(kitMat);
             var prisonerSlots = BuildWatchtowers(kitMat);
@@ -204,7 +207,7 @@ namespace TinySiege.EditorTools
             return cam;
         }
 
-        static void BuildLight()
+        static Light BuildLight()
         {
             var go = new GameObject("Sun");
             var light = go.AddComponent<Light>();
@@ -215,13 +218,15 @@ namespace TinySiege.EditorTools
             light.shadows = LightShadows.Soft;
             light.shadowStrength = 0.85f;
             go.transform.rotation = Quaternion.Euler(58f, -30f, 0f);
+            return light;
         }
 
-        static void BuildTable(Material wood)
+        static GameObject BuildTable(Material wood)
         {
             var table = Make("Table", PrimitiveType.Cube, null, new Vector3(TableArea.center.x, -0.2f, TableArea.center.y),
                 new Vector3(TableArea.width, 0.4f, TableArea.height), wood, keepCollider: true);
             table.isStatic = true;
+            return table;
         }
 
         /// <summary>Invisible spawn stretch on a table edge; +Z of the transform points off the table.</summary>

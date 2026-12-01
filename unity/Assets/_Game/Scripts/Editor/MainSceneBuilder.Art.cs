@@ -197,8 +197,9 @@ namespace TinySiege.EditorTools
             data.renderShadows = true;
         }
 
-        /// <summary>Warm, filmic grade with a miniature (tilt-shift-like) far blur.</summary>
-        static void BuildPostFx()
+        /// <summary>Warm, filmic grade with a miniature (tilt-shift-like) far blur.
+        /// photo: the background is a real photo, so leave its colours alone and don't blur it.</summary>
+        static void BuildPostFx(bool photo = false)
         {
             string path = $"{ConfigDir}/PostFX.asset";
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
@@ -218,7 +219,7 @@ namespace TinySiege.EditorTools
                 return c;
             }
 
-            Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
+            Add<Tonemapping>().mode.Override(photo ? TonemappingMode.None : TonemappingMode.ACES);
 
             var bloom = Add<Bloom>();
             bloom.threshold.Override(1.0f);
@@ -226,25 +227,29 @@ namespace TinySiege.EditorTools
             bloom.scatter.Override(0.65f);
             bloom.highQualityFiltering.Override(true);
 
-            var color = Add<ColorAdjustments>();
-            color.postExposure.Override(0.25f);
-            color.contrast.Override(14f);
-            color.saturation.Override(8f);
-
-            var wb = Add<WhiteBalance>();
-            wb.temperature.Override(10f);
-
             var vignette = Add<Vignette>();
             vignette.intensity.Override(0.3f);
             vignette.smoothness.Override(0.45f);
 
-            var dof = Add<DepthOfField>();
-            dof.mode.Override(DepthOfFieldMode.Gaussian);
-            // Far table edge is ~31 units away: keep it sharp (units climb up there), blur the room behind.
-            dof.gaussianStart.Override(33f);
-            dof.gaussianEnd.Override(70f);
-            dof.gaussianMaxRadius.Override(1.4f);
-            dof.highQualitySampling.Override(true);
+            // Real photo: keep its colours and focus.
+            if (!photo)
+            {
+                var color = Add<ColorAdjustments>();
+                color.postExposure.Override(0.25f);
+                color.contrast.Override(14f);
+                color.saturation.Override(8f);
+
+                var wb = Add<WhiteBalance>();
+                wb.temperature.Override(10f);
+
+                var dof = Add<DepthOfField>();
+                dof.mode.Override(DepthOfFieldMode.Gaussian);
+                // Far table edge is ~31 units away: keep it sharp (units climb up there), blur the room behind.
+                dof.gaussianStart.Override(33f);
+                dof.gaussianEnd.Override(70f);
+                dof.gaussianMaxRadius.Override(1.4f);
+                dof.highQualitySampling.Override(true);
+            }
 
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();

@@ -99,7 +99,7 @@ Màn kết thúc: "Thủ thành thành công", "Đợt 5 · streamer thắng", T
 
 ---
 
-## 7. Tình trạng hiện tại (01/12/2026) – đã xong bước 1–7 + nâng cấp đồ hoạ
+## 7. Tình trạng hiện tại (01/12/2026) – đã xong bước 1–7 + nâng cấp đồ hoạ; bước 8: tay Blender xong, nền bàn thật chờ ảnh
 
 Unity 6000.6.9f1 (URP) tại `unity/`. Scene dựng hoàn toàn bằng code: menu **Tiny Siege → Build Main Scene**
 (`Scripts/Editor/MainSceneBuilder*.cs`). Không chỉnh scene bằng tay; sửa builder rồi dựng lại.
@@ -153,7 +153,8 @@ Play, đọc Console, chụp Game view để tự kiểm tra – không cần ng
 không cần được chọn). Từ terminal:
 `tools/unity-cmd.sh "stop" "refresh" "build" "play" "wait 4" "hand demo off" "match skip" "wait 10" "screenshot /đường/dẫn.png" "status" "errors"`
 Lệnh: refresh, build, play, stop, wait <giây>, screenshot <png>, hand flick|pinch|slam|capture|demo on|demo off,
-match skip|chatwin|streamerwin, scenario <id>, director on|off, prisoners (vị trí/tên tù binh), status (có kịch bản vừa chạy + câu thoại), errors. Bắn sự kiện thử: `node bridge/src/tail.js --inject '<json>'`.
+match skip|chatwin|streamerwin, scenario <id>, director on|off, prisoners (vị trí/tên tù binh),
+handinfo [TênPose] (vị trí đầu ngón trong không gian tay), plate synth (tạo ảnh bàn giả + file fSpy để test) | plate clear, status (có kịch bản vừa chạy + câu thoại), errors. Bắn sự kiện thử: `node bridge/src/tail.js --inject '<json>'`.
 
 ---
 
@@ -165,6 +166,13 @@ match skip|chatwin|streamerwin, scenario <id>, director on|off, prisoners (vị 
 5. ~~Bàn tay: búng, nhón, đập~~ ✔ (model procedural; model Blender có rig để sau)
 6. ~~Director + 25 kịch bản + câu thoại~~ ✔ (giọng điệu đã duyệt)
 7. ~~Tù binh đổi phe, banner quà, HUD uGUI, tên không chồng nhau~~ ✔
-8. Đồ họa: quay/chụp nền bàn thật + fSpy (thay HDRI), model tay Blender có rig.
+8. Đồ họa:
+   - ~~Model tay Blender có rig~~ ✔ `tools/blender/build_hand.py` (chạy Blender nền, metaball → mesh ~20k mặt,
+     23 xương, trọng số tự tính) → `unity/Assets/_Game/Art/Hand/Hand.fbx`. HandRig xoay quanh trục không gian tay
+     trên tư thế bind lưu sẵn (không phụ thuộc hướng xương), nên đổi model khác chỉ cần đặt tên xương giống.
+     Chạy lại: `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/blender/build_hand.py -- <repo>/unity/Assets/_Game/Art/Hand/Hand.fbx <repo>/art-src/hand.blend`
+   - Nền bàn thật: đường ống xong và đã test bằng ảnh giả (khớp camera, cắt ảnh 3:4 → 9:16, bóng đổ lên ảnh).
+     **Chờ người dùng chụp ảnh + fSpy** theo `assets/table/README.md`. Cần chỉnh khi có ảnh thật: hướng đèn,
+     độ đậm bóng, có thể đổi kích thước bàn game nếu tỉ lệ bàn thật khác nhiều (bàn game 14×22 = 1,4×2,2 m).
 9. Âm thanh: thu thoại, TTS tên, lọc từ cấm.
 10. OBS + chạy thử live riêng tư; cân bằng lại theo số liệu live thật.

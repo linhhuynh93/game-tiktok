@@ -169,6 +169,21 @@ namespace TinySiege.EditorTools
                     return Prisoners();
                 case "handinfo":
                     return HandInfo(arg);
+                case "plate":
+                {
+                    // plate synth [w h]  → fake real-table photo + fSpy file in assets/table/
+                    // plate clear        → remove assets/table/plate.json (back to the 3D table)
+                    if (EditorApplication.isPlaying) return "ERROR stop play mode first";
+                    var a = arg.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    if (a.Length > 0 && a[0] == "clear")
+                    {
+                        var f = Path.Combine(MainSceneBuilder.PlateDir, "plate.json");
+                        if (File.Exists(f)) File.Delete(f);
+                        return "plate.json removed";
+                    }
+                    int w = a.Length > 2 ? int.Parse(a[1]) : 1440, h = a.Length > 2 ? int.Parse(a[2]) : 1920;
+                    return MainSceneBuilder.WriteSyntheticPlate(w, h, new Vector3(1.5f, -1f, 1f), 56f);
+                }
                 case "status":
                     return Status();
                 case "errors":
