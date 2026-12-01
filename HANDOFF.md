@@ -235,9 +235,9 @@ handinfo [TênPose] (vị trí đầu ngón trong không gian tay), plate synth 
      F11 bật/tắt theo dõi mic: đang nói thì nhạc giảm còn 35% và bàn tay không tự nói chen (kịch bản bấm phím vẫn chạy).
      Mic mặc định TẮT (`"mic": {"enabled": false}`) vì macOS sẽ hỏi quyền micro cho Unity lần đầu.
      Lớp phủ DebugHud (F1) có thêm dòng phím người trực. Lệnh automation: `operator <n> | auto | talk <mức>`.
-   - Bố cục HUD (sau góp ý): bảng "CÁCH GỌI QUÂN" (trái) và bảng bình chọn/vượt ngục (phải) nằm cùng hàng ngay dưới
-     thanh máu (y 428 px, trên phần tường, không che bàn), nền trong 68% + viền mảnh; banner quà từ y 745,
-     chữ đợt ở 1010, thẻ chuẩn bị ở 1250. Lớp DebugHud thu nhỏ để không đè ô LIVE.
+   - Bố cục HUD (sau góp ý): một hàng ở y 250 (ngay dưới vùng TikTok): bảng "CÁCH GỌI QUÂN" (trái, rộng 332),
+     cột giữa rộng 356 gồm ô LIVE + thanh máu (bỏ số người xem vì TikTok đã hiện), bảng bình chọn/vượt ngục (phải, 332).
+     Nền bảng trong 68% + viền mảnh. Banner quà từ y 520, chữ đợt ở 1010, thẻ chuẩn bị ở 1250.
    - **Bảng người trực** là cửa sổ Editor riêng (`Editor/OperatorWindow.cs`, menu Tiny Siege → Bảng người trực), tự mở
      khi Play (không chiếm focus Game view): trạng thái bridge/trận, nút giả lập người xem, bàn tay, trận, phím người trực,
      tay tự động, mic. Lớp DebugHud trong khung game giờ TẮT mặc định (F1 hoặc ô tick trong cửa sổ để bật) nên không lọt

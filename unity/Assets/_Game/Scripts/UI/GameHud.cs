@@ -26,14 +26,18 @@ namespace TinySiege.UI
 
         [Header("Vị trí (pixel ở khung 1080x1920, tính từ mép trên)")]
         [SerializeField] float topY = 250f;
-        [SerializeField] float bannerY = 745f;
+        [SerializeField] float bannerY = 520f;
         [SerializeField] float waveBannerY = 1010f;
+        [Tooltip("Bề rộng cột giữa (ô LIVE + thanh máu); hai bảng bên chiếm phần còn lại.")]
+        [SerializeField] float centerWidth = 356f;
+        [Tooltip("Bề rộng mỗi bảng bên (cách gọi quân / bình chọn).")]
+        [SerializeField] float sidePanelWidth = 332f;
         [Tooltip("Thẻ \"Chuẩn bị công thành\" (tâm, px từ trên) – dưới chồng banner quà.")]
         [SerializeField] float lobbyY = 1250f;
         [Tooltip("Bảng \"cách gọi quân\" bên trái: mép trên (px từ trên xuống).")]
-        [SerializeField] float legendY = 428f;
+        [SerializeField] float legendY = 250f;
         [Tooltip("Bảng bình chọn / vượt ngục bên phải: mép trên (px).")]
-        [SerializeField] float opsY = 428f;
+        [SerializeField] float opsY = 250f;
         [Tooltip("Màn kết quả: sau chừng này giây chuyển sang bảng xếp hạng.")]
         [SerializeField] float leaderboardAfterSec = 6.5f;
 
@@ -165,20 +169,22 @@ namespace TinySiege.UI
             var top = new Vector2(0.5f, 1f);
 
             // --- LIVE pill: [LIVE] Đợt 2/5 · 00:41   123 xem ---
-            var pill = UiKit.Panel("StatusPill", root, Dark).rectTransform.Place(top, top, new Vector2(0f, -topY), new Vector2(620f, 78f));
-            var chip = UiKit.Panel("LiveChip", pill, Red).rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(104f, 50f));
-            var live = UiKit.Text("Live", chip, 30f, Color.white, TextAlignmentOptions.Center, bold: true, shadow: false);
+            // Centre column between the two side panels (all three start at topY, under TikTok's own overlay).
+            var pill = UiKit.Panel("StatusPill", root, Dark).rectTransform.Place(top, top, new Vector2(0f, -topY), new Vector2(centerWidth, 70f));
+            var chip = UiKit.Panel("LiveChip", pill, Red).rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(86f, 46f));
+            var live = UiKit.Text("Live", chip, 25f, Color.white, TextAlignmentOptions.Center, bold: true, shadow: false);
             live.rectTransform.Stretch();
             live.text = "LIVE";
-            phaseText = UiKit.Text("Phase", pill, 38f, Color.white, TextAlignmentOptions.Center, bold: true);
+            phaseText = UiKit.Text("Phase", pill, 29f, Color.white, TextAlignmentOptions.Center, bold: true);
             phaseText.rectTransform.Stretch();
-            phaseText.rectTransform.offsetMin = new Vector2(124f, 0f);
-            phaseText.rectTransform.offsetMax = new Vector2(-124f, 0f);
-            viewersText = UiKit.Text("Viewers", pill, 26f, new Color(1f, 1f, 1f, 0.8f), TextAlignmentOptions.Right);
-            viewersText.rectTransform.Place(new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-20f, 0f), new Vector2(110f, 50f));
+            phaseText.rectTransform.offsetMin = new Vector2(100f, 0f);
+            phaseText.rectTransform.offsetMax = new Vector2(-8f, 0f);
+            // TikTok already shows the viewer count; no room for it in the narrow pill.
+            viewersText = UiKit.Text("Viewers", pill, 22f, new Color(1f, 1f, 1f, 0.8f), TextAlignmentOptions.Right);
+            viewersText.gameObject.SetActive(false);
 
             // --- Castle HP bar ---
-            var bar = UiKit.Panel("CastleHp", root, Dark).rectTransform.Place(top, top, new Vector2(0f, -topY - 96f), new Vector2(800f, 60f));
+            var bar = UiKit.Panel("CastleHp", root, Dark).rectTransform.Place(top, top, new Vector2(0f, -topY - 82f), new Vector2(centerWidth, 54f));
             hpTrail = UiKit.Panel("Trail", bar, new Color(1f, 0.95f, 0.85f, 0.85f)).rectTransform;
             hpFillImg = UiKit.Panel("Fill", bar, Green);
             hpFill = hpFillImg.rectTransform;
@@ -190,30 +196,30 @@ namespace TinySiege.UI
                 r.offsetMin = new Vector2(6f, 6f);
                 r.offsetMax = new Vector2(-6f, -6f);
             }
-            hpText = UiKit.Text("Label", bar, 32f, Color.white, TextAlignmentOptions.Center, bold: true);
+            hpText = UiKit.Text("Label", bar, 28f, Color.white, TextAlignmentOptions.Center, bold: true);
             hpText.rectTransform.Stretch();
 
             // --- "How to call troops" legend: always up (except on the results board) so viewers
             // who arrive mid-match know what to comment or send. Left side, above TikTok's comments.
             // Gold rim + near-opaque inside: the walnut table is as dark as the panel itself.
             var legend = UiKit.Panel("Legend", root, PanelFill).rectTransform
-                .Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -legendY), new Vector2(450f, 300f));
+                .Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -legendY), new Vector2(sidePanelWidth, 300f));
             legendRt = legend;
             legendGroup = legend.gameObject.AddComponent<CanvasGroup>();
             UiKit.Panel("Rim", legend, PanelRimGold, UiKit.Frame).rectTransform.Stretch();
-            legendText = UiKit.Text("Text", legend, 21f, Color.white, TextAlignmentOptions.TopLeft);
-            legendText.rectTransform.Stretch(14f);
+            legendText = UiKit.Text("Text", legend, 18.5f, Color.white, TextAlignmentOptions.TopLeft);
+            legendText.rectTransform.Stretch(12f);
             legendText.lineSpacing = -6f;
             legendText.text = BuildLegend();
 
             // --- Right panel: wave vote, active bonus, jailbreak meter, golden hour ---
             var ops = UiKit.Panel("LiveOps", root, PanelFill);
-            opsRt = ops.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-20f, -opsY), new Vector2(380f, 200f));
+            opsRt = ops.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-14f, -opsY), new Vector2(sidePanelWidth, 200f));
             opsGroup = opsRt.gameObject.AddComponent<CanvasGroup>();
             opsRim = UiKit.Panel("Rim", opsRt, PanelRimTeal, UiKit.Frame);
             opsRim.rectTransform.Stretch();
-            opsText = UiKit.Text("Text", opsRt, 22f, Color.white, TextAlignmentOptions.TopLeft);
-            opsText.rectTransform.Stretch(14f);
+            opsText = UiKit.Text("Text", opsRt, 19.5f, Color.white, TextAlignmentOptions.TopLeft);
+            opsText.rectTransform.Stretch(12f);
             opsText.lineSpacing = -6f;
             opsGroup.alpha = 0f;
 
@@ -413,7 +419,7 @@ namespace TinySiege.UI
             lobbyGroup.alpha = match.State == MatchState.Lobby ? 1f : 0f;
             UpdateOps();
             // Fit the panel to the text (the font may only be ready after the first frame).
-            float lh = legendText.preferredHeight + 28f;
+            float lh = legendText.preferredHeight + 24f;
             if (Mathf.Abs(legendRt.sizeDelta.y - lh) > 1f) legendRt.sizeDelta = new Vector2(legendRt.sizeDelta.x, lh);
             legendGroup.alpha = Mathf.MoveTowards(legendGroup.alpha, match.State == MatchState.Ended ? 0f : 1f, 4f * Time.deltaTime);
             if (match.State == MatchState.Lobby)
@@ -473,7 +479,7 @@ namespace TinySiege.UI
             foreach (var t in tiers)
                 Row($"Quà {Mathf.Max(1, t.minCoinsPerGift)}+ xu", t.grants, t.minCoinsPerGift <= 1 ? 2 : 1);
             if (r.laneLeftWords?.Length > 0 && r.laneRightWords?.Length > 0)
-                sb.Append($"<b><color=#FFC83A>{r.laneLeftWords[0]}</color> / <color=#FFC83A>{r.laneRightWords[0]}</color> / <color=#FFC83A>{(r.laneMiddleWords?.Length > 0 ? r.laneMiddleWords[0] : "giữa")}</color></b> → chọn hướng đánh\n");
+                sb.Append($"<b><color=#FFC83A>{r.laneLeftWords[0]}</color> / <color=#FFC83A>{r.laneRightWords[0]}</color> / <color=#FFC83A>{(r.laneMiddleWords?.Length > 0 ? r.laneMiddleWords[0] : "giữa")}</color></b> → chọn hướng\n");
             if (r.onHandHit != null && r.onHandHit.Count > 0)
                 sb.Append($"<color=#5FD3E6>Bị tay trêu → +{Names(r.onHandHit, 1)} báo thù</color>");
             return sb.ToString().TrimEnd('\n');
@@ -606,7 +612,7 @@ namespace TinySiege.UI
             }
             opsText.text = sb.ToString().TrimEnd('\n');
             opsRim.color = liveOps.GoldenHour ? PanelRimGold : PanelRimTeal;
-            float h = opsText.preferredHeight + 28f;
+            float h = opsText.preferredHeight + 24f;
             if (Mathf.Abs(opsRt.sizeDelta.y - h) > 1f) opsRt.sizeDelta = new Vector2(opsRt.sizeDelta.x, h);
             bool show = any && match.State != MatchState.Ended;
             opsGroup.alpha = Mathf.MoveTowards(opsGroup.alpha, show ? 1f : 0f, 4f * Time.deltaTime);
