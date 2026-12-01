@@ -189,7 +189,8 @@ handinfo [TênPose] (vị trí đầu ngón trong không gian tay), plate synth 
    - Nhạc nền: `tools/audio/make_music.py` tổng hợp 2 lớp lặp khớp nhịp (D thứ, 112 BPM, 16 ô nhịp ~34 s):
      `music_base` (đàn gảy, bass, sáo) và `music_drums` (trống + bass dồn). `Audio/MusicPlayer`: chờ trận chỉ lớp nền,
      trong trận thêm trống (đợt cuối trống to nhất), giảm nhạc khi bàn tay nói, hết trận tắt cho nhạc thắng/thua rồi bật lại.
-   - Giọng TikTok (chị Google TikTok, `BV074_streaming`): `engine: "tiktok"` trong `tts.json`, cần
+   - Giọng mặc định: chị Google (Google Dịch, `engine: "google"`), không cần tài khoản; lỗi → đọc bằng "Linh".
+   - Giọng TikTok ( `BV074_streaming`): `engine: "tiktok"` trong `tts.json`, cần
      `TIKTOK_TTS_SESSIONID` (cookie sessionid của TK TikTok PHỤ) trong `bridge/.env`. API không chính thức:
      lỗi/mất mạng → câu đó đọc bằng "Linh"; sessionid hỏng → bridge chuyển hẳn sang "Linh" tới khi chạy lại.
      MP3 được đổi sang WAV bằng `afconvert`. Nghe thử: `cd bridge && npm run tts -- "Mày hả bưởi"`.

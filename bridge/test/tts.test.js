@@ -76,7 +76,7 @@ test('TtsService falls back to macOS say and stops calling TikTok after a dead s
   const r1 = await tts.synth('xin chào bạn');
   assert.equal(r1.ok, true);
   assert.equal(r1.engine, 'say');
-  assert.equal(tts.tiktokOk, false);
+  assert.equal(tts.remote, null);
   await tts.synth('câu thứ hai');
   assert.equal(n, 1);
   rmSync(root, { recursive: true, force: true });
@@ -84,6 +84,6 @@ test('TtsService falls back to macOS say and stops calling TikTok after a dead s
 
 test('TtsService with engine tiktok but no sessionid uses the macOS voice', () => {
   const tts = new TtsService({ ...loadTtsConfig('/nonexistent'), engine: 'tiktok' }, { filter, root: '/tmp', sessionId: '', platform: 'darwin' });
-  assert.equal(tts.tiktokOk, false);
+  assert.equal(tts.remote, null);
   assert.equal(tts.enabled, true);
 });

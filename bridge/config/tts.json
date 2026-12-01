@@ -1,5 +1,5 @@
 {
-  "engine": "tiktok",
+  "engine": "google",
   "voice": "Linh",
   "rate": 185,
   "maxChars": 140,
@@ -12,6 +12,11 @@
       "api16-normal-c-useast1a.tiktokv.com",
       "api22-normal-c-alisg.tiktokv.com"
     ],
+    "timeoutMs": 6000
+  },
+  "google": {
+    "lang": "vi",
+    "slow": false,
     "timeoutMs": 6000
   }
 }

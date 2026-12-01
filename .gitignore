@@ -61,3 +61,4 @@ bridge/cache/
 # Demo audio for listening (not part of the game)
 /audio_demo_buoc9.wav
 /music_demo.wav
+/tts_demo.wav
