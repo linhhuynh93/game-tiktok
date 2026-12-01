@@ -18,7 +18,9 @@ Phím tắt giả lập: `c` comment · `j` join · `l` like · `f` follow · `s
 `x` combo quà · `t` storm 300 lính · `a` bật/tắt auto · `+/-` tốc độ · `v` bật/tắt log · `q` thoát.
 
 ## Cấu hình
-- `bridge/.env` (copy từ `/.env.example`): `TIKTOK_USERNAME`, `TIKTOK_SIGN_API_KEY` (tùy chọn), `BRIDGE_PORT`.
+- `bridge/.env` (copy từ `/.env.example`): `TIKTOK_USERNAME`, `TIKTOK_SIGN_API_KEY` (tùy chọn), `BRIDGE_PORT`,
+  `TIKTOK_TTS_SESSIONID` (giọng đọc TikTok; để trống = giọng macOS "Linh").
+- Nghe thử giọng TTS: `npm run tts -- "Mày hả bưởi"`.
 - `config/banned-words.txt`: từ cấm. Từ **có dấu** khớp nguyên từ; từ **không dấu** khớp sau khi bỏ dấu
   (≥4 ký tự còn bắt cả khi viết dính/chèn dấu chấm). Tên tục → `Lính #1234`; comment tục → `***`.
 - `config/simulator.json`: tên người xem giả, câu comment, danh sách quà, trọng số chế độ auto.

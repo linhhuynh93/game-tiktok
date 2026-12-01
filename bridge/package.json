@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/index.js",
     "simulate": "node src/index.js --simulate",
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "tts": "node src/tts-try.js"
   },
   "type": "module",
   "dependencies": {

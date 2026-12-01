@@ -64,7 +64,7 @@ const emit = (source) => (raw) => {
 };
 
 const tts = new TtsService(loadTtsConfig(path.join(ROOT, 'config', 'tts.json')), { filter, root: ROOT });
-if (tts.enabled) log.info(`TTS: giọng "${tts.cfg.voice}" (say), cache ${tts.dir}`);
+if (tts.enabled) log.info(`TTS: ${tts.describe()}, cache ${tts.dir}`);
 
 const injectEnabled = args.simulate || args['allow-inject'];
 hub = new Hub({

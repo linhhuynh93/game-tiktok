@@ -4,19 +4,35 @@
 // absolute path to a cached WAV. Text is cleaned for speech and run through the profanity
 // filter AGAIN before it is spoken (names are already filtered, but never trust the caller).
 //
+// Engine "tiktok": the TikTok in-app TTS voice (Vietnamese female BV074_streaming, the voice
+//   viewers know from TikTok videos). Unofficial endpoint: needs a TikTok `sessionid` cookie in
+//   bridge/.env (TIKTOK_TTS_SESSIONID) and may break or change any time, so every failure falls
+//   back to "say". Use a spare account's sessionid, never the streaming account's.
 // Engine "say": macOS built-in voices (Vietnamese "Linh"), offline and free.
 // Engine "none": disabled (Unity then shows the subtitle only).
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { log } from './log.js';
 
-const DEFAULTS = { engine: 'say', voice: 'Linh', rate: 185, maxChars: 140, cacheDir: 'cache/tts', maxCacheFiles: 2000 };
+const DEFAULTS = {
+  engine: 'say', voice: 'Linh', rate: 185, maxChars: 140, cacheDir: 'cache/tts', maxCacheFiles: 2000,
+  tiktok: {
+    voice: 'BV074_streaming',
+    hosts: ['api16-normal-v6.tiktokv.com', 'api16-normal-c-useast1a.tiktokv.com', 'api22-normal-c-alisg.tiktokv.com'],
+    timeoutMs: 6000,
+  },
+};
+
+// TikTok status codes worth explaining.
+const TIKTOK_ERRORS = { 1: 'sessionid sai hoặc hết hạn', 2: 'câu quá dài', 4: 'sai mã giọng', 5: 'thiếu sessionid' };
+const TIKTOK_UA = 'com.zhiliaoapp.musically/2022600030 (Linux; U; Android 7.1.2; es_ES; SM-G988N; Build/NRD90M;tt-ok/3.12.13.1)';
 
 export function loadTtsConfig(file) {
   if (!existsSync(file)) return { ...DEFAULTS };
-  return { ...DEFAULTS, ...JSON.parse(readFileSync(file, 'utf8')) };
+  const cfg = JSON.parse(readFileSync(file, 'utf8'));
+  return { ...DEFAULTS, ...cfg, tiktok: { ...DEFAULTS.tiktok, ...(cfg.tiktok ?? {}) } };
 }
 
 /** Make a line safe and pleasant to speak. Returns '' if nothing speakable is left. */
@@ -47,43 +63,117 @@ function run(cmd, args) {
   });
 }
 
+/**
+ * One TikTok TTS request. Resolves to an MP3 Buffer, rejects with an Error that has `.code`
+ * (TikTok status code) or `.network` set. `fetchImpl` is injectable for tests.
+ */
+export async function tiktokSpeech(text, { sessionId, voice, hosts, timeoutMs }, fetchImpl = fetch) {
+  let lastErr;
+  for (const host of hosts) {
+    const url = `https://${host}/media/api/text/speech/invoke/?text_speaker=${encodeURIComponent(voice)}`
+      + `&req_text=${encodeURIComponent(text)}&speaker_map_type=0&aid=1233`;
+    let res;
+    try {
+      res = await fetchImpl(url, {
+        method: 'POST',
+        headers: { 'User-Agent': TIKTOK_UA, Cookie: `sessionid=${sessionId}`, 'Accept-Encoding': 'gzip,deflate' },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (e) {
+      lastErr = Object.assign(new Error(`${host}: ${e.message}`), { network: true });
+      continue; // try the next host
+    }
+    let body;
+    try { body = await res.json(); } catch { lastErr = Object.assign(new Error(`${host}: HTTP ${res.status}`), { network: true }); continue; }
+    if (body?.status_code === 0 && body?.data?.v_str) return Buffer.from(body.data.v_str, 'base64');
+    const code = body?.status_code;
+    throw Object.assign(new Error(TIKTOK_ERRORS[code] ?? `TikTok trả mã ${code} (${body?.status_msg ?? body?.message ?? '?'})`), { code });
+  }
+  throw lastErr ?? new Error('không có host TikTok nào');
+}
+
 export class TtsService {
-  /** @param {object} cfg see DEFAULTS; cfg.root resolves a relative cacheDir */
-  constructor(cfg, { filter, root }) {
+  /**
+   * @param {object} cfg see DEFAULTS; cfg.root resolves a relative cacheDir
+   * @param {{filter, root, sessionId?, fetchImpl?, platform?}} opts
+   */
+  constructor(cfg, { filter, root, sessionId = process.env.TIKTOK_TTS_SESSIONID, fetchImpl, platform = process.platform }) {
     this.cfg = cfg;
     this.filter = filter;
+    this.fetchImpl = fetchImpl;
     this.dir = path.resolve(root, cfg.cacheDir);
     this.queue = Promise.resolve();
-    this.enabled = cfg.engine === 'say' && process.platform === 'darwin';
-    if (cfg.engine === 'say' && process.platform !== 'darwin') log.warn('TTS "say" chỉ có trên macOS; tắt TTS.');
+    this.sayOk = platform === 'darwin';
+    this.sessionId = (sessionId ?? '').trim();
+    this.tiktokOk = cfg.engine === 'tiktok' && !!this.sessionId;
+    if (cfg.engine === 'tiktok' && !this.sessionId) log.warn('TTS "tiktok" cần TIKTOK_TTS_SESSIONID trong bridge/.env; dùng tạm giọng macOS.');
+    this.enabled = this.tiktokOk || ((cfg.engine === 'say' || cfg.engine === 'tiktok') && this.sayOk);
+    if (cfg.engine === 'say' && !this.sayOk) log.warn('TTS "say" chỉ có trên macOS; tắt TTS.');
     if (this.enabled) mkdirSync(this.dir, { recursive: true });
   }
 
-  /** Resolves to { ok, path?, text?, error? }. Never rejects. */
+  /** Human-readable description of the active voice (for the startup log). */
+  describe() {
+    if (this.tiktokOk) return `giọng TikTok "${this.cfg.tiktok.voice}" (dự phòng: "${this.cfg.voice}" macOS)`;
+    return `giọng "${this.cfg.voice}" (say)`;
+  }
+
+  /** Resolves to { ok, path?, text?, engine?, error? }. Never rejects. */
   synth(text) {
     if (!this.enabled) return Promise.resolve({ ok: false, error: 'tts disabled' });
     const spoken = speechText(text, this.filter, this.cfg.maxChars);
     if (!spoken) return Promise.resolve({ ok: false, error: 'nothing to say' });
-    const key = createHash('sha1').update(`${this.cfg.engine}|${this.cfg.voice}|${this.cfg.rate}|${spoken}`).digest('hex').slice(0, 20);
-    const file = path.join(this.dir, `${key}.wav`);
-    if (existsSync(file)) return Promise.resolve({ ok: true, path: file, text: spoken, cached: true });
-    // One synthesis at a time: `say` is fast (~0.3 s) and lines are short.
+    // Fast path: the preferred engine already has this line cached.
+    const first = this.tiktokOk ? 'tiktok' : 'say';
+    const cached = this.#file(first, spoken);
+    if (existsSync(cached)) return Promise.resolve({ ok: true, path: cached, text: spoken, engine: first, cached: true });
+    // One synthesis at a time; lines are short.
     const job = this.queue.then(async () => {
-      if (existsSync(file)) return { ok: true, path: file, text: spoken, cached: true };
-      const tmp = `${file}.${process.pid}.tmp.wav`;
-      try {
-        await run('say', ['-v', this.cfg.voice, '-r', String(this.cfg.rate), '--file-format=WAVE', '--data-format=LEI16@22050', '-o', tmp, spoken]);
-        renameSync(tmp, file);
-        this.#prune();
-        return { ok: true, path: file, text: spoken };
-      } catch (e) {
-        try { unlinkSync(tmp); } catch { /* ignore */ }
-        log.warn(`TTS lỗi: ${e.message}`);
-        return { ok: false, error: e.message };
+      let lastErr = 'no engine';
+      for (const engine of [this.tiktokOk ? 'tiktok' : null, this.sayOk ? 'say' : null].filter(Boolean)) {
+        const file = this.#file(engine, spoken);
+        if (existsSync(file)) return { ok: true, path: file, text: spoken, engine, cached: true };
+        const tmp = `${file}.${process.pid}.tmp.wav`;
+        try {
+          if (engine === 'tiktok') await this.#tiktok(spoken, tmp);
+          else await run('say', ['-v', this.cfg.voice, '-r', String(this.cfg.rate), '--file-format=WAVE', '--data-format=LEI16@22050', '-o', tmp, spoken]);
+          renameSync(tmp, file);
+          this.#prune();
+          return { ok: true, path: file, text: spoken, engine };
+        } catch (e) {
+          try { unlinkSync(tmp); } catch { /* ignore */ }
+          lastErr = e.message;
+          if (engine === 'tiktok') {
+            // A dead session won't heal by itself: stop asking TikTok until the bridge restarts.
+            if (e.code === 1 || e.code === 5) {
+              this.tiktokOk = false;
+              log.warn(`TTS TikTok: ${e.message}. Chuyển hẳn sang giọng macOS; cập nhật TIKTOK_TTS_SESSIONID rồi chạy lại bridge.`);
+            } else log.warn(`TTS TikTok lỗi (${e.message}), dùng giọng macOS cho câu này.`);
+          } else log.warn(`TTS lỗi: ${e.message}`);
+        }
       }
+      return { ok: false, error: lastErr };
     });
     this.queue = job.catch(() => {});
     return job;
+  }
+
+  #file(engine, spoken) {
+    const voice = engine === 'tiktok' ? this.cfg.tiktok.voice : `${this.cfg.voice}|${this.cfg.rate}`;
+    const key = createHash('sha1').update(`${engine}|${voice}|${spoken}`).digest('hex').slice(0, 20);
+    return path.join(this.dir, `${key}.wav`);
+  }
+
+  /** TikTok returns MP3; convert to 16-bit WAV with macOS afconvert so Unity loads it like the rest. */
+  async #tiktok(spoken, outWav) {
+    const mp3 = await tiktokSpeech(spoken, { sessionId: this.sessionId, ...this.cfg.tiktok }, this.fetchImpl);
+    const tmpMp3 = `${outWav}.mp3`;
+    writeFileSync(tmpMp3, mp3);
+    try {
+      await run('afconvert', ['-f', 'WAVE', '-d', 'LEI16@24000', tmpMp3, outWav]);
+    } finally {
+      try { unlinkSync(tmpMp3); } catch { /* ignore */ }
+    }
   }
 
   #prune() {

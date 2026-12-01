@@ -1,8 +1,17 @@
 {
-  "engine": "say",
+  "engine": "tiktok",
   "voice": "Linh",
   "rate": 185,
   "maxChars": 140,
   "cacheDir": "cache/tts",
-  "maxCacheFiles": 2000
+  "maxCacheFiles": 2000,
+  "tiktok": {
+    "voice": "BV074_streaming",
+    "hosts": [
+      "api16-normal-v6.tiktokv.com",
+      "api16-normal-c-useast1a.tiktokv.com",
+      "api22-normal-c-alisg.tiktokv.com"
+    ],
+    "timeoutMs": 6000
+  }
 }
