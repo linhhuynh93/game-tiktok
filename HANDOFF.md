@@ -238,6 +238,8 @@ handinfo [TênPose] (vị trí đầu ngón trong không gian tay), plate synth 
    - Bố cục HUD (sau góp ý): một hàng ở y 250 (ngay dưới vùng TikTok): bảng "CÁCH GỌI QUÂN" (trái, rộng 332),
      cột giữa rộng 356 gồm ô LIVE + thanh máu (bỏ số người xem vì TikTok đã hiện), bảng bình chọn/vượt ngục (phải, 332).
      Nền bảng trong 68% + viền mảnh. Banner quà từ y 520, chữ đợt ở 1010, thẻ chuẩn bị ở 1250.
+   - Thông báo trong suốt: banner 760×96, nền tối 50% + viền màu mảnh (màu = loại tin), không bóng đổ;
+     bong bóng thoại trắng mờ 78%; thẻ chuẩn bị nền 45%.
    - **Bảng người trực** là cửa sổ Editor riêng (`Editor/OperatorWindow.cs`, menu Tiny Siege → Bảng người trực), tự mở
      khi Play (không chiếm focus Game view): trạng thái bridge/trận, nút giả lập người xem, bàn tay, trận, phím người trực,
      tay tự động, mic. Lớp DebugHud trong khung game giờ TẮT mặc định (F1 hoặc ô tick trong cửa sổ để bật) nên không lọt

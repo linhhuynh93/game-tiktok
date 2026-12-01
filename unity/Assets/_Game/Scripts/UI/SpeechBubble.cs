@@ -54,15 +54,13 @@ namespace TinySiege.UI
             bubble.pivot = new Vector2(0.5f, 0f);
             group = bubble.gameObject.AddComponent<CanvasGroup>();
 
-            var shadow = UiKit.Panel("Shadow", bubble, new Color(0f, 0f, 0f, 0.3f)).rectTransform;
-            shadow.Stretch();
-            shadow.offsetMin += new Vector2(5f, -7f);
-            shadow.offsetMax += new Vector2(5f, -7f);
+            // Frosted (see-through) white so the battle shows behind the hand's line.
+            var frost = new Color(1f, 1f, 1f, 0.78f);
             // Tail: a rotated square peeking out under the bubble, pointing at the hand.
-            tail = UiKit.Panel("Tail", bubble, Color.white, UiKit.Rounded).rectTransform;
+            tail = UiKit.Panel("Tail", bubble, frost, UiKit.Rounded).rectTransform;
             tail.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(40f, 40f));
             tail.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            var back = UiKit.Panel("Back", bubble, Color.white).rectTransform;
+            var back = UiKit.Panel("Back", bubble, frost).rectTransform;
             back.Stretch();
             label = UiKit.Text("Line", bubble, 44f, new Color(0.1f, 0.08f, 0.08f), TextAlignmentOptions.Center, bold: true, shadow: false);
             label.rectTransform.Stretch();

@@ -57,6 +57,7 @@ namespace TinySiege.UI
         static readonly Color Green = new(0.25f, 0.78f, 0.35f, 1f);
         static readonly Color Red = new(0.92f, 0.16f, 0.22f, 1f);
         static readonly Color Teal = new(0.2f, 0.75f, 0.85f, 1f);
+        const float BannerW = 760f, BannerH = 96f;
         // Side panels: see-through so the table shows behind them.
         static readonly Color PanelFill = new(0.05f, 0.04f, 0.035f, 0.68f);
         static readonly Color PanelRimGold = new(1f, 0.78f, 0.22f, 0.55f);
@@ -233,7 +234,7 @@ namespace TinySiege.UI
             waveGroup.alpha = 0f;
 
             // --- Lobby card ---
-            var lobby = UiKit.Panel("Lobby", root, Dark).rectTransform.Place(top, new Vector2(0.5f, 0.5f), new Vector2(0f, -lobbyY), new Vector2(920f, 230f));
+            var lobby = UiKit.Panel("Lobby", root, new Color(0.05f, 0.04f, 0.035f, 0.45f)).rectTransform.Place(top, new Vector2(0.5f, 0.5f), new Vector2(0f, -lobbyY), new Vector2(920f, 230f));
             lobbyGroup = lobby.gameObject.AddComponent<CanvasGroup>();
             var lt = UiKit.Text("Title", lobby, 62f, Gold, TextAlignmentOptions.Center, bold: true);
             lt.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(880f, 90f));
@@ -361,20 +362,16 @@ namespace TinySiege.UI
 
         Banner CreateBanner()
         {
-            var rt = UiKit.Node("Banner", root).Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(880f, 118f));
+            // See-through card: dark glass + thin coloured rim (the colour says what kind of news it is).
+            var rt = UiKit.Node("Banner", root).Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(BannerW, BannerH));
             var b = new Banner { rt = rt, group = rt.gameObject.AddComponent<CanvasGroup>() };
-            var shadow = UiKit.Panel("Shadow", rt, new Color(0f, 0f, 0f, 0.35f)).rectTransform;
-            shadow.Stretch();
-            shadow.offsetMin += new Vector2(6f, -8f);
-            shadow.offsetMax += new Vector2(6f, -8f);
-            b.back = UiKit.Panel("Back", rt, Gold);
+            UiKit.Panel("Fill", rt, new Color(0.05f, 0.04f, 0.035f, 0.5f)).rectTransform.Stretch();
+            b.back = UiKit.Panel("Rim", rt, Gold, UiKit.Frame);
             b.back.rectTransform.Stretch();
-            var inner = UiKit.Panel("Inner", rt, new Color(0.08f, 0.06f, 0.05f, 0.82f)).rectTransform;
-            inner.Stretch(5f);
-            b.title = UiKit.Text("Title", rt, 40f, Color.white, TextAlignmentOptions.Left, shadow: true);
-            b.title.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(32f, -12f), new Vector2(816f, 56f));
-            b.sub = UiKit.Text("Sub", rt, 32f, new Color(1f, 0.9f, 0.6f), TextAlignmentOptions.Left);
-            b.sub.rectTransform.Place(new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(32f, 12f), new Vector2(816f, 46f));
+            b.title = UiKit.Text("Title", rt, 34f, Color.white, TextAlignmentOptions.Left, shadow: true);
+            b.title.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26f, -8f), new Vector2(BannerW - 52f, 46f));
+            b.sub = UiKit.Text("Sub", rt, 27f, new Color(1f, 0.9f, 0.6f), TextAlignmentOptions.Left);
+            b.sub.rectTransform.Place(new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(26f, 8f), new Vector2(BannerW - 52f, 38f));
             return b;
         }
 
@@ -397,7 +394,7 @@ namespace TinySiege.UI
                 b.slot = Mathf.Lerp(b.slot, i, 1f - Mathf.Exp(-12f * Time.deltaTime)); // slide up when one leaves
                 float slideIn = 1f - UiKit.Pop(age / 0.3f);                                // from the left, with a bounce
                 float fade = Mathf.Clamp01((bannerHoldSec + 0.4f - age) / 0.4f);
-                b.rt.anchoredPosition = new Vector2(-1100f * slideIn, -bannerY - b.slot * 132f);
+                b.rt.anchoredPosition = new Vector2(-1100f * slideIn, -bannerY - b.slot * (BannerH + 12f));
                 b.group.alpha = Mathf.Clamp01(age / 0.12f) * fade;
             }
         }
