@@ -55,3 +55,4 @@ unity/*.app
 unity/crashlytics-build.properties
 unity/Assets/StreamingAssets/aa/
 unity/Assets/AddressableAssetsData/*/*.bin*
+*.blend1

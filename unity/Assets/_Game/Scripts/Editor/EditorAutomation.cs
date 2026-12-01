@@ -167,6 +167,8 @@ namespace TinySiege.EditorTools
                 }
                 case "prisoners":
                     return Prisoners();
+                case "handinfo":
+                    return HandInfo(arg);
                 case "status":
                     return Status();
                 case "errors":
@@ -233,6 +235,31 @@ namespace TinySiege.EditorTools
                 case "streamerwin": m.ForceEnd(MatchResult.StreamerWin); return "streamer wins";
                 default: return $"ERROR unknown match action '{what}'";
             }
+        }
+
+        /// <summary>Hand markers in hand space (optionally after applying a named HandPose), forearm, mesh bounds.</summary>
+        static string HandInfo(string pose)
+        {
+            var rig = UnityEngine.Object.FindAnyObjectByType<HandRig>();
+            if (rig == null) return "ERROR no HandRig";
+            if (!string.IsNullOrEmpty(pose))
+            {
+                var f = typeof(HandPose).GetField(pose, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                if (f == null) return $"ERROR no pose '{pose}'";
+                rig.Apply((HandPose)f.GetValue(null));
+            }
+            var sb = new StringBuilder();
+            var root = rig.transform;
+            foreach (var n in new[] { "PalmCenter", "Index_0", "Index_Tip", "Middle_End", "Pinky_End", "Thumb_0", "Thumb_Tip", "Forearm" })
+            {
+                var t = HandRig.FindDeep(root, n);
+                if (t == null) { sb.AppendLine($"{n}: missing"); continue; }
+                sb.AppendLine($"{n}: local={root.InverseTransformPoint(t.position):F3} fwd={root.InverseTransformDirection(t.forward):F2}");
+            }
+            foreach (var r in root.GetComponentsInChildren<Renderer>())
+                if (r is SkinnedMeshRenderer smr) sb.AppendLine($"skinned {smr.name} bones={smr.bones.Length} bounds={smr.bounds.size:F2} mat={smr.sharedMaterial?.name}");
+            sb.AppendLine($"renderers={root.GetComponentsInChildren<Renderer>().Length}");
+            return sb.ToString().TrimEnd();
         }
 
         /// <summary>Debug dump: every slot and every prisoner's pose.</summary>

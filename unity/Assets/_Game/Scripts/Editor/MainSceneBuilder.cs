@@ -139,8 +139,14 @@ namespace TinySiege.EditorTools
                 ("prisoners", prisoners));
 
             var shake = cam.gameObject.AddComponent<CameraShake>();
-            var hand = BuildHand(HandMaterial(), handConfig.restPosition);
+            var hand = BuildHandModel(HandMaterial(), handConfig.restPosition, out var bindYaw, out var bindPitch)
+                ?? BuildHand(HandMaterial(), handConfig.restPosition);
             var rig = hand.gameObject.AddComponent<HandRig>();
+            var rigSo = new SerializedObject(rig);
+            rigSo.FindProperty("bindThumbYaw").floatValue = bindYaw;
+            rigSo.FindProperty("bindThumbPitch").floatValue = bindPitch;
+            rigSo.ApplyModifiedPropertiesWithoutUndo();
+            rig.BakeBindPose();
             var handCtl = hand.gameObject.AddComponent<HandController>();
             Wire(handCtl, ("config", handConfig), ("rig", rig), ("units", manager), ("castle", castle),
                 ("match", match), ("cameraShake", shake), ("prisoners", prisoners));
@@ -243,6 +249,34 @@ namespace TinySiege.EditorTools
         }
 
         // ------------------------------------------------------------------ hand
+
+        const string HandModelPath = "Assets/_Game/Art/Hand/Hand.fbx";
+
+        /// <summary>
+        /// Skinned hand made by tools/blender/build_hand.py (authored in the same hand space as
+        /// the procedural one). Returns null when the FBX isn't there.
+        /// </summary>
+        static Transform BuildHandModel(Material skin, Vector3 position, out float bindYaw, out float bindPitch)
+        {
+            bindYaw = 0f; bindPitch = 0f;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(HandModelPath);
+            if (prefab == null) return null;
+            var root = new GameObject("Hand").transform;
+            root.position = position;
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root);
+            model.name = "HandModel";
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one;
+            foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                smr.sharedMaterial = skin;
+                smr.updateWhenOffscreen = true; // one big mesh whose forearm swings around
+                smr.shadowCastingMode = ShadowCastingMode.On;
+            }
+            bindYaw = -30f; bindPitch = 10f; // THUMB_BIND_YAW/PITCH in build_hand.py
+            return root;
+        }
 
         /// <summary>
         /// Placeholder giant right hand from capsules. Hand space: wrist at origin, fingers +Z,

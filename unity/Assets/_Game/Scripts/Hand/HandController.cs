@@ -198,6 +198,7 @@ namespace TinySiege.Hand
         }
 
         Transform forearm;
+        Quaternion forearmRest; // forearm rotation in hand space at rest (it points back along -Z)
 
         /// <summary>The forearm pivots at the wrist and always runs back toward the virtual shoulder
         /// (behind-right of the camera), so the arm enters from the bottom-right like a real arm
@@ -206,12 +207,16 @@ namespace TinySiege.Hand
         {
             if (forearm == null)
             {
-                forearm = transform.Find("Forearm");
+                forearm = HandRig.FindDeep(transform, "Forearm");
                 if (forearm == null) return;
+                // Works for any bone orientation: remember the bone's rotation relative to a
+                // "looking back along the arm" frame, then aim that frame at the shoulder.
+                var restFrame = Quaternion.LookRotation(Vector3.back, Vector3.up);
+                forearmRest = Quaternion.Inverse(restFrame) * (Quaternion.Inverse(transform.rotation) * forearm.rotation);
             }
             var toShoulder = config.shoulderPosition - forearm.position;
             if (toShoulder.sqrMagnitude > 0.01f)
-                forearm.rotation = Quaternion.LookRotation(toShoulder.normalized, Vector3.up);
+                forearm.rotation = Quaternion.LookRotation(toShoulder.normalized, Vector3.up) * forearmRest;
         }
 
         void IdleBob()

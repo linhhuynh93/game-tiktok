@@ -8,8 +8,10 @@ namespace TinySiege.Hand
     /// Drives finger joints from a HandPose (forward kinematics).
     /// Hand space: wrist at origin, fingers along +Z, palm facing -Y, thumb on -X (right hand).
     /// Joints are found by name: Index_0..2, Middle_0..2, Ring_0..2, Pinky_0..2,
-    /// Thumb_0..2, plus Index_Tip, Thumb_Tip and PalmCenter markers. A real rigged
-    /// model can be swapped in later by naming its bones the same way.
+    /// Thumb_0..2, plus Index_Tip, Thumb_Tip and PalmCenter markers.
+    /// Works with any bone orientation (e.g. the Blender FBX): rotations are applied about
+    /// hand-space axes on top of each joint's rest rotation. The fingers' bind pose must be
+    /// straight along +Z; the thumb's bind pose is given by bindThumbYaw/Pitch.
     /// </summary>
     public class HandRig : MonoBehaviour
     {
@@ -22,6 +24,17 @@ namespace TinySiege.Hand
         [SerializeField] float distalCurlDeg = 65f;
         [SerializeField] float thumbCurlProxDeg = 45f;
         [SerializeField] float thumbCurlDistDeg = 70f;
+        [Tooltip("Hướng ngón cái ở tư thế bind của model (độ). Tay procedural: 0, 0.")]
+        [SerializeField] float bindThumbYaw;
+        [SerializeField] float bindThumbPitch;
+
+        [Tooltip("Góc xoay gốc (bind) của 15 khớp, lưu lúc dựng scene: Index..Pinky 0..2 rồi Thumb 0..2.")]
+        [SerializeField, HideInInspector] Quaternion[] bindRotations;
+
+        // Per joint: rest local rotation and hand-space X/Y axes expressed in the parent's frame.
+        struct Joint { public Transform t; public Quaternion rest; public Vector3 x, y; }
+        Joint[][] fingerJ;
+        Joint[] thumbJ;
 
         Transform[][] fingers;
         Transform[] thumb;
@@ -35,7 +48,7 @@ namespace TinySiege.Hand
         void Init()
         {
             // Check the arrays, not a flag: a script reload during Play keeps bools but drops jagged arrays.
-            if (ready && fingers != null && thumb != null) return;
+            if (ready && fingerJ != null && thumbJ != null) return;
             fingers = new Transform[4][];
             for (int f = 0; f < 4; f++)
             {
@@ -47,8 +60,58 @@ namespace TinySiege.Hand
             indexTip = FindDeep(transform, "Index_Tip");
             thumbTip = FindDeep(transform, "Thumb_Tip");
             palmCenter = FindDeep(transform, "PalmCenter");
+            // Start from the stored bind pose, never from whatever pose the bones were left in.
+            if (bindRotations != null && bindRotations.Length == 15)
+            {
+                int k = 0;
+                for (int f = 0; f < 4; f++)
+                    for (int j = 0; j < 3; j++, k++) if (fingers[f][j] != null) fingers[f][j].localRotation = bindRotations[k];
+                for (int j = 0; j < 3; j++, k++) if (thumb[j] != null) thumb[j].localRotation = bindRotations[k];
+            }
+            fingerJ = new Joint[4][];
+            for (int f = 0; f < 4; f++)
+            {
+                fingerJ[f] = new Joint[3];
+                for (int j = 0; j < 3; j++) fingerJ[f][j] = Capture(fingers[f][j], Quaternion.identity);
+            }
+            var bind = BindThumb;
+            thumbJ = new Joint[3];
+            for (int j = 0; j < 3; j++) thumbJ[j] = Capture(thumb[j], j == 0 ? Quaternion.identity : bind);
             ready = true;
             Apply(Current);
+        }
+
+        /// <summary>Editor: store the joints' current local rotations as the bind pose (call on a freshly built hand).</summary>
+        public void BakeBindPose()
+        {
+            var list = new System.Collections.Generic.List<Quaternion>();
+            foreach (var f in FingerNames)
+                for (int j = 0; j < 3; j++) list.Add(FindDeep(transform, $"{f}_{j}") is { } t ? t.localRotation : Quaternion.identity);
+            for (int j = 0; j < 3; j++) list.Add(FindDeep(transform, $"Thumb_{j}") is { } t ? t.localRotation : Quaternion.identity);
+            bindRotations = list.ToArray();
+            ready = false;
+        }
+
+        Quaternion BindThumb => Quaternion.Euler(bindThumbPitch, bindThumbYaw, 0f);
+
+        /// <summary>Record a joint at rest. axisFrame: extra hand-space rotation for the curl axes
+        /// (the thumb's children curl about the thumb's own axes, not the palm's).</summary>
+        Joint Capture(Transform t, Quaternion axisFrame)
+        {
+            var j = new Joint { t = t };
+            if (t == null) return j;
+            j.rest = t.localRotation;
+            var toParent = Quaternion.Inverse(t.parent.rotation) * transform.rotation * axisFrame;
+            j.x = toParent * Vector3.right;
+            j.y = toParent * Vector3.up;
+            return j;
+        }
+
+        /// <summary>Rotate about hand-space Y (yaw) then X (pitch), like Quaternion.Euler(pitch, yaw, 0).</summary>
+        static void Set(in Joint j, float pitch, float yaw)
+        {
+            if (j.t == null) return;
+            j.t.localRotation = Quaternion.AngleAxis(yaw, j.y) * Quaternion.AngleAxis(pitch, j.x) * j.rest;
         }
 
         public void Apply(HandPose p)
@@ -58,16 +121,22 @@ namespace TinySiege.Hand
             float[] curls = { p.index, p.middle, p.ring, p.pinky };
             for (int f = 0; f < 4; f++)
             {
-                var chain = fingers[f];
-                if (chain[0] == null) continue;
+                var chain = fingerJ[f];
                 float c = curls[f];
-                chain[0].localRotation = Quaternion.Euler(c * proximalCurlDeg + 3f, SplayDeg[f] * p.splay, 0f);
-                if (chain[1] != null) chain[1].localRotation = Quaternion.Euler(c * middleCurlDeg, 0f, 0f);
-                if (chain[2] != null) chain[2].localRotation = Quaternion.Euler(c * distalCurlDeg, 0f, 0f);
+                Set(chain[0], c * proximalCurlDeg + 3f, SplayDeg[f] * p.splay);
+                Set(chain[1], c * middleCurlDeg, 0f);
+                Set(chain[2], c * distalCurlDeg, 0f);
             }
-            if (thumb[0] != null) thumb[0].localRotation = Quaternion.Euler(p.thumbPitch, p.thumbYaw, 0f);
-            if (thumb[1] != null) thumb[1].localRotation = Quaternion.Euler(p.thumbCurl * thumbCurlProxDeg, 0f, 0f);
-            if (thumb[2] != null) thumb[2].localRotation = Quaternion.Euler(p.thumbCurl * thumbCurlDistDeg, 0f, 0f);
+            var t0 = thumbJ[0];
+            if (t0.t != null)
+            {
+                // Thumb root: target orientation relative to its bind direction.
+                var target = Quaternion.AngleAxis(p.thumbYaw, t0.y) * Quaternion.AngleAxis(p.thumbPitch, t0.x);
+                var bind = Quaternion.AngleAxis(bindThumbYaw, t0.y) * Quaternion.AngleAxis(bindThumbPitch, t0.x);
+                t0.t.localRotation = target * Quaternion.Inverse(bind) * t0.rest;
+            }
+            Set(thumbJ[1], p.thumbCurl * thumbCurlProxDeg, 0f);
+            Set(thumbJ[2], p.thumbCurl * thumbCurlDistDeg, 0f);
         }
 
         /// <summary>Where a hand point would be (in hand-root space) for a pose, without changing the visible pose.</summary>
@@ -96,7 +165,7 @@ namespace TinySiege.Hand
             }
         }
 
-        static Transform FindDeep(Transform t, string name)
+        public static Transform FindDeep(Transform t, string name)
         {
             if (t.name == name) return t;
             for (int i = 0; i < t.childCount; i++)

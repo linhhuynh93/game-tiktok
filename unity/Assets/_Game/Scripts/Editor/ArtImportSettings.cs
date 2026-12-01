@@ -14,6 +14,7 @@ namespace TinySiege.EditorTools
         static readonly string[] LoopingClips = { "idle", "walk", "sprint", "attack-melee-right", "emote-yes", "fall", "holding-right" };
 
         bool IsCharacter => assetPath.Contains("/MiniCharacters/character-");
+        bool IsHand => assetPath.Contains("/Art/Hand/");
 
         void OnPreprocessModel()
         {
@@ -22,7 +23,18 @@ namespace TinySiege.EditorTools
             mi.importCameras = false;
             mi.importLights = false;
             mi.materialImportMode = ModelImporterMaterialImportMode.None; // we assign our own URP materials
-            if (IsCharacter)
+            if (IsHand)
+            {
+                // Skinned hand from tools/blender/build_hand.py; HandRig poses its bones by code.
+                mi.animationType = ModelImporterAnimationType.Generic;
+                mi.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
+                mi.optimizeGameObjects = false;
+                mi.importAnimation = false;
+                mi.importBlendShapes = false;
+                mi.isReadable = false;
+                mi.bakeAxisConversion = true;
+            }
+            else if (IsCharacter)
             {
                 mi.animationType = ModelImporterAnimationType.Generic;
                 mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
