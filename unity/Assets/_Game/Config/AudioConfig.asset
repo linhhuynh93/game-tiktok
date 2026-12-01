@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e2e80f6674784316b8d57723877046f, type: 3}
+  m_Name: AudioConfig
+  m_EditorClassIdentifier: Assembly-CSharp::TinySiege.Audio.AudioConfig
+  linesDir: assets/audio/lines
+  useTts: 1
+  ttsForMissingRecordings: 1
+  ttsMaxLatencySec: 2.5
+  voiceVolume: 1
+  voicePitch: 1
+  subtitlePadSec: 0.5
+  sfxVolume: 0.7
+  sfxMinGapSec: 0.06

@@ -1,0 +1,70 @@
+using TinySiege.Audio;
+using TinySiege.Bridge;
+using TinySiege.Castle;
+using TinySiege.Director;
+using TinySiege.Hand;
+using TinySiege.Units;
+using UnityEditor;
+using UnityEngine;
+
+namespace TinySiege.EditorTools
+{
+    /// <summary>Step 9: voice (recordings + bridge TTS) and synthesized sound effects.</summary>
+    public static partial class MainSceneBuilder
+    {
+        const string SfxDir = Root + "/Audio/Sfx"; // made by tools/audio/make_sfx.py
+
+        // id, file, volume, pitch jitter
+        static readonly (Sfx id, string file, float volume, float jitter)[] SfxTable =
+        {
+            (Sfx.Flick, "flick", 0.8f, 0.08f),
+            (Sfx.Slam, "slam", 1f, 0.05f),
+            (Sfx.Pinch, "pinch", 0.6f, 0.1f),
+            (Sfx.Capture, "capture", 0.6f, 0f),
+            (Sfx.Gift, "gift", 0.5f, 0.04f),
+            (Sfx.BigGift, "gift_big", 0.7f, 0f),
+            (Sfx.Wave, "wave", 0.7f, 0f),
+            (Sfx.Win, "win", 0.8f, 0f),
+            (Sfx.Lose, "lose", 0.8f, 0f),
+            (Sfx.CastleHit, "castle_hit", 0.35f, 0.12f),
+        };
+
+        static VoicePlayer BuildAudio(GameObject systems, BridgeClient bridge, HandController hand, MatchDirector match,
+            CastleController castle, UnitManager units)
+        {
+            var config = LoadOrCreate<AudioConfig>($"{ConfigDir}/AudioConfig.asset");
+
+            var voiceGo = new GameObject("Voice");
+            voiceGo.transform.SetParent(systems.transform, false);
+            voiceGo.AddComponent<AudioSource>();
+            var voice = voiceGo.AddComponent<VoicePlayer>();
+            Wire(voice, ("config", config), ("bridge", bridge));
+
+            var sfxGo = new GameObject("Sfx");
+            sfxGo.transform.SetParent(systems.transform, false);
+            var sfx = sfxGo.AddComponent<SfxPlayer>();
+            Wire(sfx, ("config", config));
+            var so = new SerializedObject(sfx);
+            var arr = so.FindProperty("entries");
+            arr.arraySize = SfxTable.Length;
+            for (int i = 0; i < SfxTable.Length; i++)
+            {
+                var (id, file, volume, jitter) = SfxTable[i];
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{SfxDir}/{file}.wav");
+                if (clip == null) Debug.LogWarning($"[TinySiege] Thiếu {SfxDir}/{file}.wav (chạy tools/audio/make_sfx.py)");
+                var e = arr.GetArrayElementAtIndex(i);
+                e.FindPropertyRelative("id").enumValueIndex = (int)id;
+                var clips = e.FindPropertyRelative("clips");
+                clips.arraySize = 1;
+                clips.GetArrayElementAtIndex(0).objectReferenceValue = clip;
+                e.FindPropertyRelative("volume").floatValue = volume;
+                e.FindPropertyRelative("pitchJitter").floatValue = jitter;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var game = sfxGo.AddComponent<GameAudio>();
+            Wire(game, ("sfx", sfx), ("hand", hand), ("match", match), ("castle", castle), ("units", units), ("bridge", bridge));
+            return voice;
+        }
+    }
+}

@@ -174,5 +174,17 @@ handinfo [TênPose] (vị trí đầu ngón trong không gian tay), plate synth 
    - Nền bàn thật: đường ống xong và đã test bằng ảnh giả (khớp camera, cắt ảnh 3:4 → 9:16, bóng đổ lên ảnh).
      **Chờ người dùng chụp ảnh + fSpy** theo `assets/table/README.md`. Cần chỉnh khi có ảnh thật: hướng đèn,
      độ đậm bóng, có thể đổi kích thước bàn game nếu tỉ lệ bàn thật khác nhiều (bàn game 14×22 = 1,4×2,2 m).
-9. Âm thanh: thu thoại, TTS tên, lọc từ cấm.
+9. ~~Âm thanh: thu thoại, TTS tên, lọc từ cấm~~ ✔
+   - TTS ở bridge (`bridge/src/tts.js`, cấu hình `bridge/config/tts.json`): giọng macOS "Linh" (offline, miễn phí),
+     cache WAV ở `bridge/cache/tts/`. Unity gửi `{type:"tts",id,text}`, bridge lọc từ cấm LẦN NỮA, bỏ emoji/link,
+     đọc "#" thành "số", rồi trả `{type:"tts",id,ok,path}`. Lần đầu ~1 s, có cache ~5 ms; trễ quá 2,5 s thì bỏ.
+   - Unity `Audio/VoicePlayer`: câu không có tên → file thu âm `assets/audio/lines/<id>.wav` (biến thể `<id>-2.wav`),
+     chưa thu thì đọc TTS; câu có {name}/{gift}/{count} → TTS. Phụ đề giữ tới khi nói xong. Câu mới cắt câu cũ.
+     Danh sách câu cần thu: `assets/audio/lines/KICH_BAN_THU_AM.md` (tạo lại: `python3 tools/audio/recording_script.py`).
+   - SFX tổng hợp bằng code `tools/audio/make_sfx.py` → `unity/Assets/_Game/Audio/Sfx` (búng, đập, nhón, bắt tù binh,
+     quà, quà lớn, đầu đợt, thắng, thua, thành bị đánh); `Audio/GameAudio` nối sự kiện game → âm thanh.
+     Âm lượng/khoảng cách chống ồn ở `Config/AudioConfig.asset`.
+   - Lọc từ cấm: bỏ kiểu "ghép cả câu" gây bắt nhầm ("đủ mấy", "Dư Mai" chứa "duma"); giờ chỉ ghép các mẩu 1–2 chữ
+     ("đ.m", "f u c k") và tìm trong một từ dài với từ cấm ≥ 5 chữ. Có test (`npm test` trong bridge).
+   - Chưa làm: giọng TTS hay hơn (FPT.AI/Azure cần API key), nhạc nền.
 10. OBS + chạy thử live riêng tư; cân bằng lại theo số liệu live thật.

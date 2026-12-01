@@ -168,9 +168,11 @@ namespace TinySiege.EditorTools
             pm.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             pm.renderQueue = 3000;
             Wire(vfx, ("particleMaterial", pm), ("cameraShake", shake));
+            // Step 9: voice + sound effects.
+            var voice = BuildAudio(systems, bridge, handCtl, match, castle, manager);
             var director = systems.AddComponent<HandDirector>();
             Wire(director, ("config", directorConfig), ("bridge", bridge), ("hand", handCtl), ("units", manager),
-                ("match", match), ("speech", speech), ("vfx", vfx));
+                ("match", match), ("speech", speech), ("vfx", vfx), ("voice", voice));
 
             // Step 7: real uGUI HUD (replaces the IMGUI placeholder).
             var gameHud = systems.AddComponent<GameHud>();

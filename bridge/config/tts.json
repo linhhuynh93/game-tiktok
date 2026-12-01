@@ -1,0 +1,8 @@
+{
+  "engine": "say",
+  "voice": "Linh",
+  "rate": 185,
+  "maxChars": 140,
+  "cacheDir": "cache/tts",
+  "maxCacheFiles": 2000
+}

@@ -320,6 +320,13 @@ namespace TinySiege.EditorTools
             if (director != null) sb.AppendLine($"director last={director.LastFired} scenarios={director.Library.Scenarios.Count}");
             var speech = UnityEngine.Object.FindAnyObjectByType<TinySiege.UI.SpeechBubble>();
             if (speech != null && speech.Current != null) sb.AppendLine($"speech=\"{speech.Current}\"");
+            var voice = UnityEngine.Object.FindAnyObjectByType<TinySiege.Audio.VoicePlayer>();
+            var br = UnityEngine.Object.FindAnyObjectByType<TinySiege.Bridge.BridgeClient>();
+            if (voice != null)
+            {
+                var src = voice.GetComponent<AudioSource>();
+                sb.AppendLine($"voice last={voice.LastSource} playing={src.isPlaying} recordings={voice.RecordingCount} tts={br?.TtsAvailable}");
+            }
             return sb.ToString().TrimEnd();
         }
     }

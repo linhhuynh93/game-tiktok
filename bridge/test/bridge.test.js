@@ -17,6 +17,14 @@ test('profanity: catches Vietnamese with and without diacritics', () => {
   assert.equal(filter.isClean('fuuuck'), true); // known limitation, documented
 });
 
+test('profanity: spelled-out words caught, innocent squashes not', () => {
+  assert.equal(filter.isClean('đ.m'), false);
+  assert.equal(filter.isClean('v c l'), false);
+  assert.equal(filter.isClean('đủ mấy người'), true);
+  assert.equal(filter.isClean('Dư Mai'), true);
+  assert.equal(filter.isClean('cái lớn quá'), true);
+});
+
 test('profanity: does not flag normal Vietnamese words', () => {
   for (const ok of ['lâu đài lớn quá', 'các bạn ơi', 'mày hả bưởi', 'đi đâu đó', 'đít', 'Lan_99', 'Hùng_vn']) {
     assert.equal(filter.isClean(ok), true, ok);

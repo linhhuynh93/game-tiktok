@@ -24,6 +24,7 @@ namespace TinySiege.Director
         [SerializeField] MatchDirector match;
         [SerializeField] SpeechBubble speech;
         [SerializeField] HandVfx vfx;
+        [SerializeField] TinySiege.Audio.VoicePlayer voice;
 
         class Pending
         {
@@ -61,10 +62,18 @@ namespace TinySiege.Director
                 match.StateChanged += OnMatchState;
             }
             if (hand != null) hand.ActionImpact += OnImpact;
+            if (voice != null) voice.Started += OnVoiceStarted;
+        }
+
+        // The subtitle stays while the voice is still talking.
+        void OnVoiceStarted(string lineId, float seconds)
+        {
+            if (speech != null) speech.HoldFor(seconds + (voice.Config != null ? voice.Config.subtitlePadSec : 0.4f));
         }
 
         void OnDisable()
         {
+            if (voice != null) voice.Started -= OnVoiceStarted;
             if (bridge != null) bridge.EventReceived -= OnBridgeEvent;
             if (units != null) units.UnitArrived -= OnUnitArrived;
             if (match != null)
@@ -343,11 +352,14 @@ namespace TinySiege.Director
         {
             if (speech == null || lines == null || lines.Length == 0) return;
             string id = lines[Random.Range(0, lines.Length)];
-            string text = library.LineText(id)
+            string template = library.LineText(id);
+            bool personalized = template.Contains("{name}") || template.Contains("{gift}") || template.Contains("{count}");
+            string text = template
                 .Replace("{name}", string.IsNullOrEmpty(p.userName) ? "mấy đứa" : p.userName)
                 .Replace("{gift}", p.gift ?? "quà")
                 .Replace("{count}", p.count.ToString());
             speech.Show(text, config.subtitleSec);
+            if (voice != null) voice.Speak(id, text, personalized);
         }
 
         void OnImpact(HandAction action, Unit unit, int count)

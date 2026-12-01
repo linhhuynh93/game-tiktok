@@ -12,6 +12,7 @@ import { ProfanityFilter } from './profanity.js';
 import { finalizeEvent } from './events.js';
 import { TikTokSource } from './tiktok-source.js';
 import { Simulator, attachKeyboard, KEY_HELP } from './simulator.js';
+import { TtsService, loadTtsConfig } from './tts.js';
 import { log } from './log.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,12 +63,16 @@ const emit = (source) => (raw) => {
   hub.broadcast(ev);
 };
 
+const tts = new TtsService(loadTtsConfig(path.join(ROOT, 'config', 'tts.json')), { filter, root: ROOT });
+if (tts.enabled) log.info(`TTS: giọng "${tts.cfg.voice}" (say), cache ${tts.dir}`);
+
 const injectEnabled = args.simulate || args['allow-inject'];
 hub = new Hub({
   port: Number(args.port),
   host: args.host,
   mode,
   onInject: injectEnabled ? emit('inject') : null,
+  onTts: (text) => tts.synth(text),
 });
 
 let source;

@@ -56,6 +56,8 @@ namespace TinySiege.Bridge
         public string state;
         public string mode;
         public int viewers;
+        // hello
+        public bool tts;
 
         public bool IsGameplay =>
             type == "comment" || type == "gift" || type == "like" ||

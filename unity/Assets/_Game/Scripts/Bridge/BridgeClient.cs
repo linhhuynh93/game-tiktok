@@ -25,6 +25,9 @@ namespace TinySiege.Bridge
 
         public event Action<BridgeEvent> EventReceived;
         public event Action<BridgeEvent> StatusReceived;
+        /// <summary>Answer to RequestTts: (requestId, ok, absolute wav path).</summary>
+        public event Action<string, bool, string> TtsReplied;
+        public bool TtsAvailable { get; private set; }
 
         public ConnectionState State => (ConnectionState)state;
         public string LiveStatus { get; private set; } = "";
@@ -78,6 +81,12 @@ namespace TinySiege.Bridge
                 return;
             }
 
+            if (ev.type == "tts")
+            {
+                var r = JsonUtility.FromJson<TtsReply>(json);
+                TtsReplied?.Invoke(r.id, r.ok, r.path);
+                return;
+            }
             if (ev.type == "status")
             {
                 if (ev.state == "viewers") Viewers = ev.viewers;
@@ -86,6 +95,7 @@ namespace TinySiege.Bridge
             else if (ev.type == "hello")
             {
                 LiveStatus = ev.mode;
+                TtsAvailable = ev.tts;
             }
             StatusReceived?.Invoke(ev);
         }
@@ -139,19 +149,44 @@ namespace TinySiege.Bridge
             }
         }
 
+        [Serializable]
+        class TtsReply { public string id; public bool ok; public string path; }
+
+        /// <summary>Ask the bridge to speak a line; the answer arrives via TtsReplied.</summary>
+        public void RequestTts(string id, string text)
+        {
+            var sb = new StringBuilder("{\"type\":\"tts\",\"id\":\"");
+            sb.Append(id).Append("\",\"text\":\"").Append(JsonEscape(text)).Append("\"}");
+            Send(sb.ToString());
+        }
+
+        static string JsonEscape(string s)
+        {
+            var sb = new StringBuilder(s.Length + 8);
+            foreach (char c in s)
+            {
+                if (c == '"' || c == '\\') sb.Append('\\').Append(c);
+                else if (c < ' ') sb.Append(' ');
+                else sb.Append(c);
+            }
+            return sb.ToString();
+        }
+
+        async void Send(string json)
+        {
+            var ws = socket;
+            if (ws == null || ws.State != WebSocketState.Open) return;
+            var bytes = Encoding.UTF8.GetBytes(json);
+            await sendLock.WaitAsync();
+            try { await ws.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None); }
+            catch (Exception e) { Debug.LogWarning($"[Bridge] Gửi lỗi: {e.Message}"); }
+            finally { sendLock.Release(); }
+        }
+
         /// <summary>
         /// Send a fake event through the bridge (works when bridge runs with
         /// --simulate or --allow-inject). eventJson uses the bridge event format.
         /// </summary>
-        public async void Inject(string eventJson)
-        {
-            var ws = socket;
-            if (ws == null || ws.State != WebSocketState.Open) return;
-            var bytes = Encoding.UTF8.GetBytes("{\"type\":\"inject\",\"event\":" + eventJson + "}");
-            await sendLock.WaitAsync();
-            try { await ws.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None); }
-            catch (Exception e) { Debug.LogWarning($"[Bridge] Inject lỗi: {e.Message}"); }
-            finally { sendLock.Release(); }
-        }
+        public void Inject(string eventJson) => Send("{\"type\":\"inject\",\"event\":" + eventJson + "}");
     }
 }

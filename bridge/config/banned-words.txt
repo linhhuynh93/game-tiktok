@@ -12,6 +12,12 @@ buồi
 đĩ
 đéo
 dái
+đcm
+đm
+đmm
+đkm
+đjt
+phò
 
 # --- Tiếng Việt không dấu / teencode ---
 dm
@@ -33,6 +39,7 @@ dume
 duma
 conchomay
 occho
+ditmay
 
 # --- English ---
 fuck

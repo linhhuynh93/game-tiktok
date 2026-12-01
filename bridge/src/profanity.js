@@ -4,8 +4,10 @@
 //   - Entry containing Vietnamese diacritics (e.g. "địt") is matched as an exact
 //     lower-case token, so "địt" is banned but "đít"/"lớn"/"các" are not.
 //   - ASCII entry (e.g. "dcm", "fuck") is matched against tokens with diacritics
-//     stripped; ASCII entries of 4+ chars are also matched as substrings of the
-//     squashed text, catching "f.u.c.k" or "ditmemay".
+//     stripped. ASCII entries of 4+ chars are also searched in "squashed" text:
+//       * runs of 1–2 letter pieces glued together ("f.u.c.k", "d i t m e");
+//       * inside one long token for entries of 5+ chars ("ditmemaynha").
+//     Squashing whole sentences was dropped: "đủ mấy" / "Dư Mai" contained "duma".
 import { readFileSync } from 'node:fs';
 
 const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's' };
@@ -57,8 +59,23 @@ export class ProfanityFilter {
   }
 
   hasSquashedHit(text) {
-    const sq = deLeet(stripDiacritics(text.toLowerCase())).replace(/[^a-z0-9]/g, '');
-    return this.squashed.some((w) => sq.includes(w));
+    const tokens = deLeet(stripDiacritics(text.toLowerCase())).split(/[^a-z0-9]+/).filter(Boolean);
+    const pieces = [];
+    const runs = [];
+    let run = '';
+    for (const t of tokens) {
+      if (t.length <= 2) run += t;
+      else {
+        if (run) runs.push(run);
+        run = '';
+        pieces.push(t);
+      }
+    }
+    if (run) runs.push(run);
+    // A spelled-out short word ("đ.m", "v c l") is a hit too.
+    if (runs.some((r) => r.length > 1 && r.length <= 4 && this.ascii.has(r))) return true;
+    pieces.push(...runs);
+    return pieces.some((p) => this.squashed.some((w) => (w.length >= 5 || p.length <= w.length + 2 ? p.includes(w) : false)));
   }
 
   /** Returns { text, flagged } with bad tokens replaced by asterisks. */

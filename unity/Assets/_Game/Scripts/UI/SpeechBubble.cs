@@ -39,6 +39,12 @@ namespace TinySiege.UI
             bubble.sizeDelta = new Vector2(Mathf.Min(maxWidth, pref.x + 64f), pref.y + 40f);
         }
 
+        /// <summary>Keep the current line up for at least this many more seconds (voice still talking).</summary>
+        public void HoldFor(float seconds)
+        {
+            if (!string.IsNullOrEmpty(text)) until = Mathf.Max(until, Time.time + seconds);
+        }
+
         void Build()
         {
             var canvas = GameHud.CreateCanvas("SpeechCanvas", 20, transform);

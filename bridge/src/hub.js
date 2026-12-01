@@ -10,10 +10,12 @@ export class Hub {
    * @param {string} opts.host
    * @param {string} opts.mode  'tiktok' | 'simulate'
    * @param {(msg: any) => void} [opts.onInject] handler for {type:"inject"} messages; null = disabled
+   * @param {(text: string) => Promise<object>} [opts.onTts] handler for {type:"tts", id, text}; reply goes to the sender
    */
-  constructor({ port, host, mode, onInject = null }) {
+  constructor({ port, host, mode, onInject = null, onTts = null }) {
     this.mode = mode;
     this.onInject = onInject;
+    this.onTts = onTts;
     this.lastStatus = null;
     this.wss = new WebSocketServer({ port, host });
     this.wss.on('listening', () => log.info(`WebSocket: ws://${host}:${port}`));
@@ -29,18 +31,23 @@ export class Hub {
     ws.isAlive = true;
     ws.on('pong', () => (ws.isAlive = true));
     log.info(`Client kết nối (${req.socket.remoteAddress}), tổng: ${this.wss.clients.size}`);
-    ws.send(JSON.stringify({ type: 'hello', protocol: 1, mode: this.mode, inject: Boolean(this.onInject) }));
+    ws.send(JSON.stringify({ type: 'hello', protocol: 1, mode: this.mode, inject: Boolean(this.onInject), tts: Boolean(this.onTts) }));
     if (this.lastStatus) ws.send(JSON.stringify(this.lastStatus));
 
     ws.on('message', (buf) => {
-      if (!this.onInject) return;
       let msg;
       try {
         msg = JSON.parse(buf.toString());
       } catch {
         return;
       }
-      if (msg?.type === 'inject' && msg.event) this.onInject(msg.event);
+      if (msg?.type === 'inject' && msg.event && this.onInject) this.onInject(msg.event);
+      else if (msg?.type === 'tts' && typeof msg.text === 'string' && this.onTts) {
+        const id = String(msg.id ?? '').slice(0, 64);
+        this.onTts(msg.text).then((res) => {
+          if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ type: 'tts', id, ...res }));
+        });
+      }
     });
     ws.on('close', () => log.info(`Client ngắt, còn: ${this.wss.clients.size}`));
     ws.on('error', () => {});
