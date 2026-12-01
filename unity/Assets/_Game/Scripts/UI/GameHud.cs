@@ -26,6 +26,8 @@ namespace TinySiege.UI
         [SerializeField] float topY = 250f;
         [SerializeField] float bannerY = 455f;
         [SerializeField] float waveBannerY = 760f;
+        [Tooltip("Bảng \"cách gọi quân\" bên trái: mép trên (px từ trên xuống).")]
+        [SerializeField] float legendY = 900f;
 
         [Header("Banner")]
         [SerializeField] float bannerHoldSec = 3.2f;
@@ -42,6 +44,7 @@ namespace TinySiege.UI
         static readonly Color Purple = new(0.62f, 0.32f, 1f, 1f);
         static readonly Color Green = new(0.25f, 0.78f, 0.35f, 1f);
         static readonly Color Red = new(0.92f, 0.16f, 0.22f, 1f);
+        static readonly Color Teal = new(0.2f, 0.75f, 0.85f, 1f);
 
         RectTransform root;
         TextMeshProUGUI phaseText, viewersText, hpText;
@@ -67,6 +70,10 @@ namespace TinySiege.UI
         TextMeshProUGUI waveText, waveSub;
         float waveShownAt = -99f;
 
+        CanvasGroup legendGroup;
+        RectTransform legendRt;
+        TextMeshProUGUI legendText;
+
         CanvasGroup lobbyGroup;
         TextMeshProUGUI lobbySub;
 
@@ -83,7 +90,11 @@ namespace TinySiege.UI
                 match.WaveStarted += OnWave;
                 match.MatchEnded += OnEnded;
             }
-            if (spawner != null) spawner.GiftSpawned += OnGift;
+            if (spawner != null)
+            {
+                spawner.GiftSpawned += OnGift;
+                spawner.RevengeGranted += OnRevenge;
+            }
             if (units != null) units.UnitCaptured += OnCaptured;
         }
 
@@ -94,7 +105,11 @@ namespace TinySiege.UI
                 match.WaveStarted -= OnWave;
                 match.MatchEnded -= OnEnded;
             }
-            if (spawner != null) spawner.GiftSpawned -= OnGift;
+            if (spawner != null)
+            {
+                spawner.GiftSpawned -= OnGift;
+                spawner.RevengeGranted -= OnRevenge;
+            }
             if (units != null) units.UnitCaptured -= OnCaptured;
         }
 
@@ -147,6 +162,19 @@ namespace TinySiege.UI
             }
             hpText = UiKit.Text("Label", bar, 32f, Color.white, TextAlignmentOptions.Center, bold: true);
             hpText.rectTransform.Stretch();
+
+            // --- "How to call troops" legend: always up (except on the results board) so viewers
+            // who arrive mid-match know what to comment or send. Left side, above TikTok's comments.
+            // Gold rim + near-opaque inside: the walnut table is as dark as the panel itself.
+            var legend = UiKit.Panel("Legend", root, new Color(1f, 0.78f, 0.22f, 0.9f)).rectTransform
+                .Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -legendY), new Vector2(470f, 360f));
+            legendRt = legend;
+            legendGroup = legend.gameObject.AddComponent<CanvasGroup>();
+            UiKit.Panel("Inner", legend, new Color(0.07f, 0.055f, 0.045f, 0.88f)).rectTransform.Stretch(4f);
+            legendText = UiKit.Text("Text", legend, 25f, Color.white, TextAlignmentOptions.TopLeft);
+            legendText.rectTransform.Stretch(16f);
+            legendText.lineSpacing = -6f;
+            legendText.text = BuildLegend();
 
             // --- Wave banner ---
             waveRt = UiKit.Node("WaveBanner", root).Place(top, new Vector2(0.5f, 0.5f), new Vector2(0f, -waveBannerY), new Vector2(1000f, 220f));
@@ -216,12 +244,20 @@ namespace TinySiege.UI
             }
         }
 
+        void OnRevenge(string userId, string name, int n)
+        {
+            string unit = spawner.Rules != null && spawner.Rules.onHandHit.Count > 0 && spawner.Rules.onHandHit[0].type != null
+                ? spawner.Rules.onHandHit[0].type.displayName : "lính";
+            ShowBanner($"rev:{userId}", $"<b>{name}</b> bị bàn tay trêu!", $"+{n} {unit} báo thù", Teal, lowPriority: true);
+        }
+
         void OnCaptured(Unit u) =>
             ShowBanner($"cap:{u.UserId}:{u.SpawnSeq}", $"<b>{u.DisplayName}</b> bị bắt làm tù binh!", "Giờ bắn tên cho phe thành", Green);
 
         // ------------------------------------------------------------------ banners
 
-        public void ShowBanner(string key, string title, string sub, Color color)
+        /// <param name="lowPriority">Skipped when the banner stack is busy, so it never pushes a gift card out.</param>
+        public void ShowBanner(string key, string title, string sub, Color color, bool lowPriority = false)
         {
             // Same viewer + same gift while the card is still up: refresh it instead of stacking.
             foreach (var b in banners)
@@ -232,6 +268,7 @@ namespace TinySiege.UI
                     b.born = Time.time - 0.25f;
                     return;
                 }
+            if (lowPriority && banners.Count >= maxBanners - 1) return;
             if (banners.Count >= maxBanners) RecycleBanner(banners[0]);
 
             var bn = bannerPool.Count > 0 ? bannerPool.Pop() : CreateBanner();
@@ -303,6 +340,10 @@ namespace TinySiege.UI
             if (waveOn) waveRt.localScale = Vector3.one * Mathf.Lerp(0.5f, 1f, UiKit.Pop(wa / 0.35f));
 
             lobbyGroup.alpha = match.State == MatchState.Lobby ? 1f : 0f;
+            // Fit the panel to the text (the font may only be ready after the first frame).
+            float lh = legendText.preferredHeight + 32f;
+            if (Mathf.Abs(legendRt.sizeDelta.y - lh) > 1f) legendRt.sizeDelta = new Vector2(legendRt.sizeDelta.x, lh);
+            legendGroup.alpha = Mathf.MoveTowards(legendGroup.alpha, match.State == MatchState.Ended ? 0f : 1f, 4f * Time.deltaTime);
             if (match.State == MatchState.Lobby)
                 lobbySub.text = $"Comment <b><color=#FFC83A>join</color></b> để gọi lính\nBắt đầu sau {Mathf.CeilToInt(match.TimeLeft)}s";
 
@@ -336,6 +377,45 @@ namespace TinySiege.UI
             hpText.text = $"THÀNH {Mathf.CeilToInt(f * 100f)}%";
         }
 
+        /// <summary>Legend text from ArmyRules, so rebalancing the asset updates the screen.</summary>
+        string BuildLegend()
+        {
+            var r = spawner != null ? spawner.Rules : null;
+            var sb = new StringBuilder("<color=#FFC83A><b>CÁCH GỌI QUÂN</b></color>\n");
+            if (r == null) return sb.ToString();
+            void Row(string how, List<SpawnGrant> grants, int maxNames = 2)
+            {
+                string what = Names(grants, maxNames);
+                if (what.Length > 0) sb.Append($"<b>{how}</b> <color=#FFFFFFB0>→</color> {what}\n");
+            }
+            string join = r.joinKeywords != null && r.joinKeywords.Length > 0 ? r.joinKeywords[0] : "join";
+            Row($"Comment <color=#FFC83A>{join}</color>", r.onJoin);
+            Row($"{r.likesPerReward} tim", r.onLikeReward);
+            Row("Follow", r.onFollow);
+            Row("Share", r.onShare);
+            var tiers = new List<GiftTier>(r.giftTiers);
+            tiers.Sort((a, b) => a.minCoinsPerGift.CompareTo(b.minCoinsPerGift));
+            foreach (var t in tiers)
+                Row($"Quà {Mathf.Max(1, t.minCoinsPerGift)}+ xu", t.grants, t.minCoinsPerGift <= 1 ? 2 : 1);
+            if (r.onHandHit != null && r.onHandHit.Count > 0)
+                sb.Append($"<color=#5FD3E6>Bị tay trêu → +{Names(r.onHandHit, 1)} báo thù</color>");
+            return sb.ToString().TrimEnd('\n');
+        }
+
+        static string Names(List<SpawnGrant> grants, int maxNames)
+        {
+            if (grants == null) return "";
+            var names = new List<string>();
+            foreach (var g in grants)
+            {
+                if (g?.type == null || names.Count >= maxNames) continue;
+                bool fixedCount = g.perCoin <= 0f && g.perGiftItem <= 0;
+                string n = fixedCount && g.baseCount > 1 ? $"{g.baseCount} {g.type.displayName}" : g.type.displayName;
+                if (!names.Contains(n)) names.Add(n);
+            }
+            return string.Join(" + ", names);
+        }
+
         void UpdateResults()
         {
             var s = match.Stats;
@@ -361,7 +441,9 @@ namespace TinySiege.UI
             var captured = s.MostCaptured();
             var lost = s.MostLost();
             var spawned = s.MostSpawned();
+            var avenged = s.MostAvenged();
             Title("Tù binh trung thành", loyal, loyal?.prisonerKills ?? 0);
+            Title("Bị tay trêu nhiều nhất", avenged, avenged?.revenge ?? 0);
             Title("Bị bắt nhiều nhất", captured, captured?.captured ?? 0);
             Title("Bị hạ nhiều nhất", lost, lost?.unitsLost ?? 0);
             Title("Đông quân nhất", spawned, spawned?.unitsSpawned ?? 0);

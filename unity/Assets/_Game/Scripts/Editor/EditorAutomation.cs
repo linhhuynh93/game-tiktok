@@ -151,6 +151,11 @@ namespace TinySiege.EditorTools
                     return Hand(arg);
                 case "match":
                     return Match(arg);
+                case "difficulty":
+                    // "difficulty reset": forget the remembered adaptive castle HP (takes effect next Play).
+                    UnityEngine.PlayerPrefs.DeleteKey("TinySiege.AdaptiveCastleHp");
+                    UnityEngine.PlayerPrefs.Save();
+                    return "adaptive castle HP reset";
                 case "scenario":
                 {
                     if (!EditorApplication.isPlaying) return "ERROR not playing";
@@ -314,6 +319,7 @@ namespace TinySiege.EditorTools
             var m = UnityEngine.Object.FindAnyObjectByType<MatchDirector>();
             if (m != null)
                 sb.AppendLine($"match={m.State} wave={m.Wave}/{m.WaveCount} timeLeft={m.TimeLeft:0} castle={m.Castle.Hp}/{m.Castle.MaxHp}");
+                sb.AppendLine($"difficulty: nextHp={m.CastleHp} last=[{m.LastAdaptNote}] revengeUnits={m.Stats.TotalRevenge}");
             var hand = UnityEngine.Object.FindAnyObjectByType<HandController>();
             if (hand != null) sb.AppendLine($"hand busy={hand.Busy} action={hand.CurrentAction}");
             var director = UnityEngine.Object.FindAnyObjectByType<HandDirector>();

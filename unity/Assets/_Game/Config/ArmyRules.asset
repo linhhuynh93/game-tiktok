@@ -45,6 +45,14 @@ MonoBehaviour:
     perCoin: 0
     perGiftItem: 0
     max: 3
+  onHandHit:
+  - type: {fileID: 11400000, guid: 1a920d13b3e2e41a89871741d1109771, type: 2}
+    baseCount: 1
+    perCoin: 0
+    perGiftItem: 0
+    max: 1
+  revengeCooldownSec: 8
+  revengeMaxPerMatch: 6
   giftTiers:
   - label: "Qu\xE0 nh\u1ECF"
     minCoinsPerGift: 0

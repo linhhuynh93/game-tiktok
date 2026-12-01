@@ -57,6 +57,13 @@ namespace TinySiege.Units
         public List<SpawnGrant> onFollow = new();
         public List<SpawnGrant> onShare = new();
 
+        [Header("Lính báo thù (lính bị bàn tay búng/nhón/đập/bắt → chủ lính được bù)")]
+        public List<SpawnGrant> onHandHit = new();
+        [Tooltip("Mỗi người xem được báo thù tối đa 1 lần trong khoảng này (giây).")]
+        public float revengeCooldownSec = 8f;
+        [Tooltip("Mỗi người xem được báo thù tối đa chừng này lần mỗi ván (0 = không giới hạn).")]
+        public int revengeMaxPerMatch = 6;
+
         [Header("Quà (xếp từ mức thấp đến cao; chọn mức cao nhất thoả điều kiện)")]
         public List<GiftTier> giftTiers = new();
 

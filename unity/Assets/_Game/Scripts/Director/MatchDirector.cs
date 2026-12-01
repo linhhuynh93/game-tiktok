@@ -31,6 +31,14 @@ namespace TinySiege.Director
         public int MatchNumber { get; private set; }
         public MatchStats Stats { get; } = new();
         public CastleController Castle => castle;
+        /// <summary>Castle HP this match starts with (adaptive or fixed).</summary>
+        public int CastleHp { get; private set; }
+        /// <summary>Last adaptive step, for the status line: "12000 → 8400 (chat thua, 9300 st)".</summary>
+        public string LastAdaptNote { get; private set; } = "";
+
+        const string HpPrefKey = "TinySiege.AdaptiveCastleHp";
+        int matchDamage;
+        float matchElapsed;
 
         public event Action<MatchState> StateChanged;
         public event Action<int> WaveStarted;
@@ -56,11 +64,19 @@ namespace TinySiege.Director
             arrows.ShooterKill -= OnShooterKill;
         }
 
-        void Start() => EnterLobby();
+        void Start()
+        {
+            CastleHp = config.adaptiveCastleHp
+                ? (config.adaptiveRemember ? PlayerPrefs.GetInt(HpPrefKey, config.adaptiveStartHp) : config.adaptiveStartHp)
+                : config.castleMaxHp;
+            CastleHp = config.adaptiveCastleHp ? Mathf.Clamp(CastleHp, config.adaptiveMinHp, config.adaptiveMaxHp) : CastleHp;
+            EnterLobby();
+        }
 
         void Update()
         {
             TimeLeft -= Time.deltaTime;
+            if (State == MatchState.Playing) matchElapsed += Time.deltaTime;
             if (TimeLeft > 0f) return;
 
             switch (State)
@@ -86,7 +102,8 @@ namespace TinySiege.Director
             units.DespawnAll();
             if (prisoners != null) prisoners.ClearAll();
             units.Celebrating = false;
-            castle.ResetCastle(config.castleMaxHp);
+            castle.ResetCastle(CastleHp);
+            spawner.ResetRevenge();
             castle.Vulnerable = false;
             castle.DefenseActive = false;
             spawner.Paused = false; // queued joins from the results screen spawn now
@@ -99,6 +116,8 @@ namespace TinySiege.Director
         void StartMatch()
         {
             MatchNumber++;
+            matchDamage = 0;
+            matchElapsed = 0f;
             castle.Vulnerable = true;
             castle.DefenseActive = true;
             SetState(MatchState.Playing, 0f);
@@ -110,7 +129,7 @@ namespace TinySiege.Director
             Wave = wave;
             TimeLeft = config.waveDurationSec;
             castle.DefenseRate = config.TowerRateMultiplier(wave);
-            if (wave > 1) castle.Heal(Mathf.RoundToInt(config.castleMaxHp * config.castleHealPerWave));
+            if (wave > 1) castle.Heal(Mathf.RoundToInt(castle.MaxHp * config.castleHealPerWave));
             WaveStarted?.Invoke(wave);
         }
 
@@ -129,7 +148,24 @@ namespace TinySiege.Director
                 if (prisoners != null) prisoners.ReleaseAll(); // the prisoners rejoin the winning side
             }
             else units.KillAll();
+            Adapt(result == MatchResult.ChatWin);
             MatchEnded?.Invoke(result);
+        }
+
+        /// <summary>Pick the next match's castle HP so chat wins about half the time.</summary>
+        void Adapt(bool chatWon)
+        {
+            if (!config.adaptiveCastleHp) return;
+            int before = CastleHp;
+            float used = matchElapsed / Mathf.Max(1f, config.MatchDurationSec);
+            CastleHp = config.NextAdaptiveHp(before, matchDamage, chatWon, used);
+            LastAdaptNote = $"{before} → {CastleHp} (chat {(chatWon ? "thắng" : "thua")}, {matchDamage} st, {used:P0} thời gian)";
+            if (config.adaptiveRemember)
+            {
+                PlayerPrefs.SetInt(HpPrefKey, CastleHp);
+                PlayerPrefs.Save();
+            }
+            Debug.Log($"[TinySiege] Máu thành ván sau: {LastAdaptNote}");
         }
 
         void SetState(MatchState s, float duration)
@@ -143,7 +179,9 @@ namespace TinySiege.Director
 
         void OnCastleDamaged(int amount, string userId, string name)
         {
-            if (State == MatchState.Playing) Stats.AddDamage(userId, name, amount);
+            if (State != MatchState.Playing) return;
+            Stats.AddDamage(userId, name, amount);
+            matchDamage += amount;
         }
 
         void OnCastleDestroyed()

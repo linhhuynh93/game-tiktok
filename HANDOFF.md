@@ -195,4 +195,17 @@ handinfo [TênPose] (vị trí đầu ngón trong không gian tay), plate synth 
      lỗi/mất mạng → câu đó đọc bằng "Linh"; sessionid hỏng → bridge chuyển hẳn sang "Linh" tới khi chạy lại.
      MP3 được đổi sang WAV bằng `afconvert`. Nghe thử: `cd bridge && npm run tts -- "Mày hả bưởi"`.
    - Chưa làm: nhạc thật do người soạn (thay 2 file wav cùng độ dài là xong).
-10. OBS + chạy thử live riêng tư; cân bằng lại theo số liệu live thật.
+10. ~~Sửa theo đánh giá Game Designer (ưu tiên 1)~~ ✔
+   - **Tự cân bằng độ khó** (`MatchConfig` mục "Tự cân bằng"): máu thành mỗi ván tính từ sức chat ván trước.
+     Chat thua → sức = sát thương gây được; chat thắng sớm → sức = sát thương / tỉ lệ thời gian đã dùng (≥ 35%).
+     Máu mới = tiến 60% về (sức × 0,9), kẹp 1200–80000, làm tròn 100, nhớ qua các lần mở game (PlayerPrefs).
+     Ván đầu 3000. Tắt bằng `adaptiveCastleHp = false` (dùng `castleMaxHp` cố định). Lệnh `difficulty` xoá giá trị nhớ;
+     `status` in dòng `difficulty:`. Lưu ý: phím W/L ép kết quả cũng làm đổi máu ván sau.
+   - **Bảng "CÁCH GỌI QUÂN"** bên trái (y 900 px, trên vùng comment TikTok), luôn hiện trừ màn kết quả,
+     chữ sinh từ `ArmyRules` nên đổi cân bằng là bảng tự đổi.
+   - **Lính báo thù** (`Director/HandRevenge.cs`, `ArmyRules` mục "Lính báo thù"): lính bị tay búng/nhón/đập/bắt
+     trong trận → chủ lính được +1 Lính giáo (hồi 8 s/người, tối đa 6 lần/ván). Banner xanh ngọc ưu tiên thấp
+     (không đẩy banner quà), danh hiệu "Bị tay trêu nhiều nhất" ở bảng kết quả.
+   - Còn lại từ đánh giá: lưu cấp/xếp hạng người xem giữa các ván, lệnh comment (trái/phải, vote đợt, vượt ngục),
+     giờ vàng + combo quà, màn chờ dài hơn, việc cho tù binh.
+11. OBS + chạy thử live riêng tư; cân bằng lại theo số liệu live thật.

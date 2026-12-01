@@ -17,6 +17,8 @@ namespace TinySiege.Director
             public int captured;
             /// <summary>Attackers shot down by this viewer's captured soldiers ("loyal prisoner").</summary>
             public int prisonerKills;
+            /// <summary>Revenge units this viewer got for being picked on by the hand.</summary>
+            public int revenge;
         }
 
         readonly Dictionary<string, Entry> entries = new();
@@ -56,6 +58,17 @@ namespace TinySiege.Director
 
         public void AddPrisonerKill(string userId, string name) => Get(userId, name).prisonerKills++;
 
+        public void AddRevenge(string userId, string name, int units)
+        {
+            Get(userId, name).revenge += units;
+            TotalRevenge += units;
+        }
+
+        public int TotalRevenge { get; private set; }
+
+        public Entry MostAvenged() =>
+            entries.Values.Where(e => e.revenge > 0).OrderByDescending(e => e.revenge).FirstOrDefault();
+
         public Entry MostCaptured() =>
             entries.Values.Where(e => e.captured > 0).OrderByDescending(e => e.captured).FirstOrDefault();
 
@@ -74,7 +87,7 @@ namespace TinySiege.Director
         public void Clear()
         {
             entries.Clear();
-            TotalDamage = TotalSpawned = TotalLost = 0;
+            TotalDamage = TotalSpawned = TotalLost = TotalRevenge = 0;
         }
     }
 }

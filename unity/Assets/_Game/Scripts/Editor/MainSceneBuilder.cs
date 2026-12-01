@@ -174,6 +174,10 @@ namespace TinySiege.EditorTools
             Wire(director, ("config", directorConfig), ("bridge", bridge), ("hand", handCtl), ("units", manager),
                 ("match", match), ("speech", speech), ("vfx", vfx), ("voice", voice));
 
+            // Being picked on by the hand earns "revenge" units.
+            var revenge = systems.AddComponent<HandRevenge>();
+            Wire(revenge, ("hand", handCtl), ("spawner", spawner), ("match", match));
+
             // Step 7: real uGUI HUD (replaces the IMGUI placeholder).
             var gameHud = systems.AddComponent<GameHud>();
             Wire(gameHud, ("match", match), ("spawner", spawner), ("units", manager), ("bridge", bridge));

@@ -42,6 +42,8 @@ namespace TinySiege.Hand
         public event Action<HandAction, Unit> ActionStarted;
         /// <summary>Moment of contact: (action, main unit or null, units affected).</summary>
         public event Action<HandAction, Unit, int> ActionImpact;
+        /// <summary>A viewer's unit was flicked, pinched, captured or caught in a slam (once per unit).</summary>
+        public event Action<HandAction, Unit> UnitHit;
 
         Unit target;
         Unit held;
@@ -293,6 +295,7 @@ namespace TinySiege.Hand
             // Flick hurts a little and sends it flying: it loses time (dazed or climbing back) too.
             units.Impact(unit, config.flick.For(unit.MaxHp), vel, spin, showName: true);
             ActionImpact?.Invoke(HandAction.Flick, unit, 1);
+            UnitHit?.Invoke(HandAction.Flick, unit);
             cameraShake?.Shake(0.04f, 0.12f);
             yield return PoseTo(HandPose.FlickRelease, 0.035f);
             yield return Wait(0.3f);
@@ -324,6 +327,7 @@ namespace TinySiege.Hand
             yield return GrabRoutine(unit, rot);
             if (held == null) yield break;
             ActionImpact?.Invoke(HandAction.Pinch, unit, 1);
+            UnitHit?.Invoke(HandAction.Pinch, unit);
 
             // Lift up and bring it toward the camera.
             var liftTo = transform.position + Vector3.up * config.pinchLiftHeight - AwayFromShoulder(transform.position) * 0.8f;
@@ -362,6 +366,7 @@ namespace TinySiege.Hand
             yield return GrabRoutine(unit, rot);
             if (held == null) yield break;
             ActionImpact?.Invoke(HandAction.Capture, unit, 1);
+            UnitHit?.Invoke(HandAction.Capture, unit);
 
             // Lift and shake ("Bắt được mày rồi!").
             var liftTo = transform.position + Vector3.up * config.pinchLiftHeight * 0.7f;
@@ -426,6 +431,7 @@ namespace TinySiege.Hand
                 float dist = Flat(u.transform.position - point).magnitude;
                 float falloff = Mathf.Lerp(1f, config.slamEdgeDamageFactor, Mathf.Clamp01(dist / config.slamRadius));
                 units.Impact(u, config.slam.For(u.MaxHp, falloff), vel, Random.insideUnitSphere * 600f);
+                UnitHit?.Invoke(HandAction.Slam, u);
             }
             ActionImpact?.Invoke(HandAction.Slam, null, hits.Count);
             cameraShake?.Shake(config.slamShake, 0.3f);

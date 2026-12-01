@@ -29,6 +29,7 @@ namespace TinySiege.Units
 
         readonly Queue<SpawnRequest> queue = new();
         readonly Dictionary<string, int> likeBank = new();
+        readonly Dictionary<string, (float lastAt, int count)> revenge = new();
         int nextEdge;
         int nextGate;
 
@@ -39,7 +40,32 @@ namespace TinySiege.Units
         /// results screen get into the next match) but nobody is spawned.</summary>
         public bool Paused { get; set; }
 
+        public ArmyRules Rules => rules;
+
         public void ClearQueue() => queue.Clear();
+
+        /// <summary>Raised when a viewer gets revenge units: (userId, name, units granted).</summary>
+        public event System.Action<string, string, int> RevengeGranted;
+
+        /// <summary>New match: everyone may be avenged again.</summary>
+        public void ResetRevenge() => revenge.Clear();
+
+        /// <summary>
+        /// The hand picked on this viewer's unit: grant ArmyRules.onHandHit (with a per-viewer
+        /// cooldown and cap), so being teased is a reward, not a loss. Returns units queued.
+        /// </summary>
+        public int GrantRevenge(string userId, string name)
+        {
+            if (rules == null || string.IsNullOrEmpty(userId) || rules.onHandHit == null || rules.onHandHit.Count == 0) return 0;
+            revenge.TryGetValue(userId, out var r);
+            if (r.count > 0 && Time.time - r.lastAt < rules.revengeCooldownSec) return 0;
+            if (rules.revengeMaxPerMatch > 0 && r.count >= rules.revengeMaxPerMatch) return 0;
+            int n = Grant(new BridgeUser { id = userId, name = name }, rules.onHandHit);
+            if (n <= 0) return 0;
+            revenge[userId] = (Time.time, r.count + 1);
+            RevengeGranted?.Invoke(userId, name, n);
+            return n;
+        }
 
         /// <summary>Raised for every accepted gift: (event, gift tier label, units granted). UI banner hooks here.</summary>
         public event System.Action<BridgeEvent, string, int> GiftSpawned;

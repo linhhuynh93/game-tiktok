@@ -678,10 +678,21 @@ namespace TinySiege.EditorTools
         {
             string path = $"{ConfigDir}/ArmyRules.asset";
             var rules = AssetDatabase.LoadAssetAtPath<ArmyRules>(path);
-            if (rules != null) return rules;
 
             SpawnGrant G(string id, int baseCount, int max, float perCoin = 0f, int perItem = 0) =>
                 new() { type = types[id], baseCount = baseCount, max = max, perCoin = perCoin, perGiftItem = perItem };
+
+            if (rules != null)
+            {
+                // Assets made before "lính báo thù" existed: add the default grant, keep everything else.
+                if (rules.onHandHit == null || rules.onHandHit.Count == 0)
+                {
+                    rules.onHandHit = new List<SpawnGrant> { G("Spearman", 1, 1) };
+                    EditorUtility.SetDirty(rules);
+                    AssetDatabase.SaveAssetIfDirty(rules);
+                }
+                return rules;
+            }
 
             rules = ScriptableObject.CreateInstance<ArmyRules>();
             rules.onJoin = new List<SpawnGrant> { G("Footman", 1, 1) };
@@ -689,6 +700,7 @@ namespace TinySiege.EditorTools
             rules.onLikeReward = new List<SpawnGrant> { G("Spearman", 1, 1) };
             rules.onFollow = new List<SpawnGrant> { G("ShieldKnight", 1, 1) };
             rules.onShare = new List<SpawnGrant> { G("Archer", 3, 3) };
+            rules.onHandHit = new List<SpawnGrant> { G("Spearman", 1, 1) };
             rules.giftTiers = new List<GiftTier>
             {
                 new() { label = "Quà nhỏ", minCoinsPerGift = 0, grants = new List<SpawnGrant>
