@@ -21,6 +21,17 @@ namespace TinySiege.Audio
         [Tooltip("Phụ đề ở lại thêm chừng này sau khi nói xong.")]
         public float subtitlePadSec = 0.5f;
 
+        [Header("Nhạc nền")]
+        [Range(0f, 1f)] public float musicVolume = 0.35f;
+        [Tooltip("Mức trống trong trận (đợt cuối luôn 1).")]
+        [Range(0f, 1f)] public float musicBattleDrums = 0.75f;
+        [Tooltip("Nhân âm lượng nhạc khi bàn tay đang nói.")]
+        [Range(0f, 1f)] public float musicDuckWhileTalking = 0.45f;
+        [Tooltip("Thời gian chuyển lớp nhạc (giây).")]
+        public float musicFadeSec = 1.5f;
+        [Tooltip("Hết trận: tắt nhạc chừng này giây cho nhạc thắng/thua, rồi bật lại nhẹ.")]
+        public float musicPauseAfterEndSec = 4f;
+
         [Header("Hiệu ứng âm thanh")]
         [Range(0f, 1f)] public float sfxVolume = 0.7f;
         [Tooltip("Chống ồn: một loại âm thanh không phát lại trong chừng này giây.")]

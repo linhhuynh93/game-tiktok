@@ -327,6 +327,8 @@ namespace TinySiege.EditorTools
                 var src = voice.GetComponent<AudioSource>();
                 sb.AppendLine($"voice last={voice.LastSource} playing={src.isPlaying} recordings={voice.RecordingCount} tts={br?.TtsAvailable}");
             }
+            var music = UnityEngine.Object.FindAnyObjectByType<TinySiege.Audio.MusicPlayer>();
+            if (music != null) sb.AppendLine($"music base={music.BaseVolume:0.00} drums={music.DrumVolume:0.00}");
             return sb.ToString().TrimEnd();
         }
     }

@@ -13,6 +13,7 @@ namespace TinySiege.EditorTools
     public static partial class MainSceneBuilder
     {
         const string SfxDir = Root + "/Audio/Sfx"; // made by tools/audio/make_sfx.py
+        const string MusicDir = Root + "/Audio/Music"; // made by tools/audio/make_music.py
 
         // id, file, volume, pitch jitter
         static readonly (Sfx id, string file, float volume, float jitter)[] SfxTable =
@@ -61,6 +62,13 @@ namespace TinySiege.EditorTools
                 e.FindPropertyRelative("pitchJitter").floatValue = jitter;
             }
             so.ApplyModifiedPropertiesWithoutUndo();
+
+            var musicGo = new GameObject("Music");
+            musicGo.transform.SetParent(systems.transform, false);
+            var music = musicGo.AddComponent<MusicPlayer>();
+            Wire(music, ("config", config), ("match", match), ("voice", voiceGo.GetComponent<AudioSource>()),
+                ("baseLayer", AssetDatabase.LoadAssetAtPath<AudioClip>($"{MusicDir}/music_base.wav")),
+                ("drumLayer", AssetDatabase.LoadAssetAtPath<AudioClip>($"{MusicDir}/music_drums.wav")));
 
             var game = sfxGo.AddComponent<GameAudio>();
             Wire(game, ("sfx", sfx), ("hand", hand), ("match", match), ("castle", castle), ("units", units), ("bridge", bridge));

@@ -186,5 +186,8 @@ handinfo [TênPose] (vị trí đầu ngón trong không gian tay), plate synth 
      Âm lượng/khoảng cách chống ồn ở `Config/AudioConfig.asset`.
    - Lọc từ cấm: bỏ kiểu "ghép cả câu" gây bắt nhầm ("đủ mấy", "Dư Mai" chứa "duma"); giờ chỉ ghép các mẩu 1–2 chữ
      ("đ.m", "f u c k") và tìm trong một từ dài với từ cấm ≥ 5 chữ. Có test (`npm test` trong bridge).
-   - Chưa làm: giọng TTS hay hơn (FPT.AI/Azure cần API key), nhạc nền.
+   - Nhạc nền: `tools/audio/make_music.py` tổng hợp 2 lớp lặp khớp nhịp (D thứ, 112 BPM, 16 ô nhịp ~34 s):
+     `music_base` (đàn gảy, bass, sáo) và `music_drums` (trống + bass dồn). `Audio/MusicPlayer`: chờ trận chỉ lớp nền,
+     trong trận thêm trống (đợt cuối trống to nhất), giảm nhạc khi bàn tay nói, hết trận tắt cho nhạc thắng/thua rồi bật lại.
+   - Chưa làm: giọng TTS hay hơn (FPT.AI/Azure cần API key); nhạc thật do người soạn (thay 2 file wav cùng độ dài là xong).
 10. OBS + chạy thử live riêng tư; cân bằng lại theo số liệu live thật.

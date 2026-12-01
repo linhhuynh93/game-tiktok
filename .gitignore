@@ -57,3 +57,7 @@ unity/Assets/StreamingAssets/aa/
 unity/Assets/AddressableAssetsData/*/*.bin*
 *.blend1
 bridge/cache/
+
+# Demo audio for listening (not part of the game)
+/audio_demo_buoc9.wav
+/music_demo.wav
