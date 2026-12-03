@@ -228,6 +228,17 @@ namespace TinySiege.EditorTools
                     }
                     OperatorWindow.Open();
                     return "operator window open";
+                case "save": // save open scenes + assets (before quitting the Editor)
+                    if (EditorApplication.isPlaying) return "ERROR stop play mode first";
+                    UnityEditor.SceneManagement.EditorSceneManager.SaveOpenScenes();
+                    AssetDatabase.SaveAssets();
+                    return "saved";
+                case "quit": // quit the Editor (after "save"); the result file is written first
+                    EditorApplication.delayCall += () => EditorApplication.Exit(0);
+                    return "quitting";
+                case "player": // player win|mac  → Builds/<Platform>/TinySiegeLive
+                    if (EditorApplication.isPlaying) return "ERROR stop play mode first";
+                    return PlayerBuilder.Build(arg == "mac" ? BuildTarget.StandaloneOSX : BuildTarget.StandaloneWindows64);
                 case "perf":
                     return arg == "start" ? PerfProbe.Start() : arg == "deep start" ? PerfProbe.DeepStart() : arg == "deep" ? PerfProbe.DeepReport() : arg == "deep time" ? PerfProbe.DeepReport(true, 40) : PerfProbe.Report();
                 case "status":

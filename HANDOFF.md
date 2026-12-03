@@ -253,3 +253,13 @@ handinfo [TênPose] (vị trí đầu ngón trong không gian tay), plate synth 
 - Pool lính được tạo sẵn lúc mở game (UnitBalance.prewarm*), quà lớn đầu tiên không còn Instantiate hàng loạt.
 - Lệnh đo: `tools/unity-cmd.sh "perf start" "wait 5" "perf"` (thời gian khung + GC), `"perf deep start" "wait 4" "perf deep"` (ai cấp phát), `"perf deep time"` (ai tốn thời gian), `"component <Tên> off|on"` (tắt bớt để so).
 - Sau khi test nhớ `difficulty` + `progress` để xoá máu thành tự điều chỉnh và cấp người xem giả.
+
+## Build ra app (2026-12-03)
+- Unity: menu Tiny Siege → Build Windows / Build macOS, hoặc `tools/unity-cmd.sh "player win"` / `"player mac"`.
+- Kết quả: `Builds/<Windows|macOS>/TinySiegeLive/` = game + scenarios/ + assets/audio/ + bridge/ (kèm node_modules, không có .env) + start.bat/start-simulate.bat (Windows) hoặc start.command (Mac) + HUONG-DAN.txt. Thư mục Builds/ không commit.
+- Game tìm dữ liệu theo GamePaths: cạnh .exe → cạnh .app → repo (Editor) → StreamingAssets.
+- Cửa sổ bản build: 9:16 lớn nhất vừa màn hình; F2 = đúng 1080x1920.
+- Tự kiểm tra bản build: `<game> -selftest <thư mục> 25` → selftest.txt + selftest.png rồi tự tắt.
+- Bridge trên Windows/Linux giữ MP3 của giọng Google (không có afconvert); Unity phát MP3.
+- Sau khi cài module build mới phải khởi động lại Unity, nếu không Unity báo build OK mà không xuất file.
+- Bản Windows CHƯA chạy thử trên máy Windows thật (chỉ thử bản macOS cùng mã nguồn).

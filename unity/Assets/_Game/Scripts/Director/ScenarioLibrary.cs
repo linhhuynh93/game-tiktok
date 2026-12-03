@@ -17,10 +17,8 @@ namespace TinySiege.Director
 
         public static string FindDir()
         {
-            var streaming = Path.Combine(Application.streamingAssetsPath, "scenarios");
-            if (Directory.Exists(streaming)) return streaming;
-            var repo = Path.GetFullPath(Path.Combine(Application.dataPath, "../../scenarios"));
-            return Directory.Exists(repo) ? repo : null;
+            var dir = GamePaths.Resolve("scenarios");
+            return Directory.Exists(dir) ? dir : null;
         }
 
         public void Load()

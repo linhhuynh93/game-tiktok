@@ -87,3 +87,20 @@ test('TtsService with engine tiktok but no sessionid uses the macOS voice', () =
   assert.equal(tts.remote, null);
   assert.equal(tts.enabled, true);
 });
+
+test('TtsService on Windows keeps the Google MP3 (no afconvert)', async () => {
+  const { mkdtempSync, readFileSync } = await import('node:fs');
+  const os = await import('node:os');
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'tts-win-'));
+  const mp3 = Buffer.alloc(400, 7);
+  const fetchImpl = async () => ({ status: 200, arrayBuffer: async () => mp3 });
+  const tts = new TtsService({ ...loadTtsConfig('/nonexistent'), engine: 'google', cacheDir: dir },
+    { filter, root: dir, fetchImpl, platform: 'win32' });
+  const r = await tts.synth('Xin chào Lan');
+  assert.equal(r.ok, true);
+  assert.equal(r.engine, 'google');
+  assert.ok(r.path.endsWith('.mp3'));
+  assert.deepEqual(readFileSync(r.path), mp3);
+  const again = await tts.synth('Xin chào Lan');
+  assert.equal(again.cached, true);
+});

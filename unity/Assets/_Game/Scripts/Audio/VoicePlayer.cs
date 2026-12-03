@@ -46,8 +46,7 @@ namespace TinySiege.Audio
         void OnEnable() { if (bridge != null) bridge.TtsReplied += OnTts; }
         void OnDisable() { if (bridge != null) bridge.TtsReplied -= OnTts; }
 
-        public static string RepoPath(string relative) =>
-            Path.IsPathRooted(relative) ? relative : Path.GetFullPath(Path.Combine(Application.dataPath, "../..", relative));
+        public static string RepoPath(string relative) => Director.GamePaths.Resolve(relative);
 
         public void ScanRecordings()
         {

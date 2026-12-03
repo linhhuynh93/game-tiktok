@@ -152,7 +152,7 @@ export class TtsService {
       for (const engine of [this.remote, this.sayOk ? 'say' : null].filter(Boolean)) {
         const file = this.#file(engine, spoken);
         if (existsSync(file)) return { ok: true, path: file, text: spoken, engine, cached: true };
-        const tmp = `${file}.${process.pid}.tmp.wav`;
+        const tmp = `${file}.${process.pid}.tmp${path.extname(file)}`;
         try {
           if (engine === 'tiktok' || engine === 'google') await this.#remote(engine, spoken, tmp);
           else await run('say', ['-v', this.cfg.voice, '-r', String(this.cfg.rate), '--file-format=WAVE', '--data-format=LEI16@22050', '-o', tmp, spoken]);
@@ -182,14 +182,23 @@ export class TtsService {
     const voice = engine === 'tiktok' ? this.cfg.tiktok.voice
       : engine === 'google' ? `${this.cfg.google.lang}|${this.cfg.google.slow}` : `${this.cfg.voice}|${this.cfg.rate}`;
     const key = createHash('sha1').update(`${engine}|${voice}|${spoken}`).digest('hex').slice(0, 20);
-    return path.join(this.dir, `${key}.wav`);
+    // Without macOS afconvert (Windows/Linux) online voices stay MP3; Unity plays both.
+    const ext = engine !== 'say' && !this.sayOk ? 'mp3' : 'wav';
+    return path.join(this.dir, `${key}.${ext}`);
   }
 
-  /** Online voices return MP3; convert to 16-bit WAV with macOS afconvert so Unity loads it like the rest. */
+  /**
+   * Online voices return MP3. On macOS convert to 16-bit WAV with afconvert (loads like the
+   * recordings); elsewhere keep the MP3 as is.
+   */
   async #remote(engine, spoken, outWav) {
     const mp3 = engine === 'tiktok'
       ? await tiktokSpeech(spoken, { sessionId: this.sessionId, ...this.cfg.tiktok }, this.fetchImpl)
       : await googleSpeech(spoken, this.cfg.google, this.fetchImpl);
+    if (!this.sayOk) {
+      writeFileSync(outWav, mp3);
+      return;
+    }
     const tmpMp3 = `${outWav}.mp3`;
     writeFileSync(tmpMp3, mp3);
     try {
@@ -200,7 +209,7 @@ export class TtsService {
   }
 
   #prune() {
-    const files = readdirSync(this.dir).filter((f) => f.endsWith('.wav'));
+    const files = readdirSync(this.dir).filter((f) => f.endsWith('.wav') || f.endsWith('.mp3'));
     if (files.length <= this.cfg.maxCacheFiles) return;
     const byAge = files.map((f) => ({ f, t: statSync(path.join(this.dir, f)).mtimeMs })).sort((a, b) => a.t - b.t);
     for (const { f } of byAge.slice(0, files.length - this.cfg.maxCacheFiles)) {
