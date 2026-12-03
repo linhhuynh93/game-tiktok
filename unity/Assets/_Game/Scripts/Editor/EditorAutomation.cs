@@ -212,6 +212,24 @@ namespace TinySiege.EditorTools
                     int w = a.Length > 2 ? int.Parse(a[1]) : 1440, h = a.Length > 2 ? int.Parse(a[2]) : 1920;
                     return MainSceneBuilder.WriteSyntheticPlate(w, h, new Vector3(1.5f, -1f, 1f), 56f);
                 }
+                case "component": // component <TypeName> on|off  (bisect per-frame costs)
+                {
+                    var ca = arg.Split(' ');
+                    int hits = 0;
+                    foreach (var mb in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                        if (mb.GetType().Name == ca[0]) { mb.enabled = ca.Length < 2 || ca[1] != "off"; hits++; }
+                    return $"{ca[0]}: {hits} component(s) {(ca.Length < 2 || ca[1] != "off" ? "on" : "off")}";
+                }
+                case "opwindow":
+                    if (arg == "close")
+                    {
+                        foreach (var w in Resources.FindObjectsOfTypeAll<OperatorWindow>()) w.Close();
+                        return "operator window closed";
+                    }
+                    OperatorWindow.Open();
+                    return "operator window open";
+                case "perf":
+                    return arg == "start" ? PerfProbe.Start() : arg == "deep start" ? PerfProbe.DeepStart() : arg == "deep" ? PerfProbe.DeepReport() : arg == "deep time" ? PerfProbe.DeepReport(true, 40) : PerfProbe.Report();
                 case "status":
                     return Status();
                 case "errors":

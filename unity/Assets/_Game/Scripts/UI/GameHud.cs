@@ -104,6 +104,8 @@ namespace TinySiege.UI
         TextMeshProUGUI resultsTitle, resultsSub, resultsTop, resultsTitles, resultsFooter;
         float resultsShownAt;
         int lastSecond = -1;
+        // Change keys: rebuild HUD strings only when what they show changes (no garbage per frame).
+        int lastHpPct = -1, lobbyKey = -1, resultsKey = -1, opsKey = int.MinValue;
 
         void Start()
         {
@@ -419,13 +421,26 @@ namespace TinySiege.UI
             float lh = legendText.preferredHeight + 24f;
             if (Mathf.Abs(legendRt.sizeDelta.y - lh) > 1f) legendRt.sizeDelta = new Vector2(legendRt.sizeDelta.x, lh);
             legendGroup.alpha = Mathf.MoveTowards(legendGroup.alpha, match.State == MatchState.Ended ? 0f : 1f, 4f * Time.deltaTime);
-            if (match.State == MatchState.Lobby)
+            int lk = match.State != MatchState.Lobby ? -1
+                : Mathf.CeilToInt(match.TimeLeft) * 2 + (match.LobbyExtendedSec > 0f ? 1 : 0);
+            bool lobbyChanged = lk != lobbyKey;
+            lobbyKey = lk;
+            if (lk >= 0 && lobbyChanged)
                 lobbySub.text = $"Comment <b><color=#FFC83A>join</color></b> để gọi lính\nBắt đầu sau {Mathf.CeilToInt(match.TimeLeft)}s"
                                 + (match.LobbyExtendedSec > 0f ? " <color=#FFFFFFAA>(chờ thêm người vào)</color>" : "");
 
             bool ended = match.State == MatchState.Ended;
             resultsGroup.alpha = ended ? Mathf.Clamp01((Time.time - resultsShownAt - 1.2f) / 0.4f) : 0f; // let the castle fall first
-            if (ended) UpdateResults();
+            if (ended)
+            {
+                int rk = Mathf.CeilToInt(match.TimeLeft) * 2 + (Time.time - resultsShownAt > leaderboardAfterSec ? 1 : 0);
+                if (rk != resultsKey)
+                {
+                    resultsKey = rk;
+                    UpdateResults();
+                }
+            }
+            else resultsKey = -1;
         }
 
         void UpdateTop()
@@ -452,7 +467,12 @@ namespace TinySiege.UI
             hpFill.anchorMax = new Vector2(Mathf.Max(0.001f, shownFrac), 1f);
             hpTrail.anchorMax = new Vector2(Mathf.Max(0.001f, trailFrac), 1f);
             hpFillImg.color = f > 0.5f ? Green : f > 0.25f ? new Color(1f, 0.7f, 0.15f) : Red;
-            hpText.text = $"THÀNH {Mathf.CeilToInt(f * 100f)}%";
+            int pct = Mathf.CeilToInt(f * 100f);
+            if (pct != lastHpPct)
+            {
+                lastHpPct = pct;
+                hpText.text = $"THÀNH {pct}%";
+            }
         }
 
         /// <summary>Legend text from ArmyRules, so rebalancing the asset updates the screen.</summary>
@@ -573,6 +593,14 @@ namespace TinySiege.UI
                 return;
             }
             var c = liveOps.Config;
+            bool show = match.State != MatchState.Ended;
+            int key = OpsKey();
+            if (key == opsKey)
+            {
+                opsGroup.alpha = Mathf.MoveTowards(opsGroup.alpha, show && opsAny ? 1f : 0f, 4f * Time.deltaTime);
+                return;
+            }
+            opsKey = key;
             var sb = new StringBuilder();
             bool any = false;
             if (liveOps.GoldenHour)
@@ -611,8 +639,26 @@ namespace TinySiege.UI
             opsRim.color = liveOps.GoldenHour ? PanelRimGold : PanelRimTeal;
             float h = opsText.preferredHeight + 24f;
             if (Mathf.Abs(opsRt.sizeDelta.y - h) > 1f) opsRt.sizeDelta = new Vector2(opsRt.sizeDelta.x, h);
-            bool show = any && match.State != MatchState.Ended;
-            opsGroup.alpha = Mathf.MoveTowards(opsGroup.alpha, show ? 1f : 0f, 4f * Time.deltaTime);
+            opsAny = any;
+            opsGroup.alpha = Mathf.MoveTowards(opsGroup.alpha, show && any ? 1f : 0f, 4f * Time.deltaTime);
+        }
+
+        bool opsAny;
+
+        /// <summary>Everything the ops panel shows, folded into one number.</summary>
+        int OpsKey()
+        {
+            var h = new System.HashCode();
+            h.Add(match.State);
+            h.Add(liveOps.GoldenHour);
+            h.Add(liveOps.ActiveOption);
+            h.Add(liveOps.VotingOpen);
+            h.Add(liveOps.VotingForWave);
+            h.Add(liveOps.TotalVotes);
+            for (int i = 0; i < liveOps.Config.voteOptions.Length; i++) h.Add(liveOps.VoteCount(i));
+            h.Add(liveOps.JailbreakOpen);
+            h.Add(liveOps.JailbreakPoints);
+            return h.ToHashCode();
         }
     }
 }

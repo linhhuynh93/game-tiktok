@@ -245,3 +245,11 @@ handinfo [TênPose] (vị trí đầu ngón trong không gian tay), plate synth 
      tay tự động, mic. Lớp DebugHud trong khung game giờ TẮT mặc định (F1 hoặc ô tick trong cửa sổ để bật) nên không lọt
      lên stream. Phím tắt trong game vẫn dùng được khi Game view đang được chọn.
 13. OBS + chạy thử live riêng tư; cân bằng lại theo số liệu live thật.
+
+## Hiệu năng (đo 2026-12-03, 300 lính, Unity Editor, Apple Silicon)
+- Game (PlayerLoop) ~2.9 ms/khung; script của game < 0.5 ms. Đạt 60fps.
+- Scene view mở cạnh Game view tốn ~7 ms/khung (vẽ lại bàn chơi lần nữa) → khi live đóng nó (nút trong Bảng người trực) hoặc để chung nhóm tab sau Game view.
+- HUD chỉ dựng lại chữ khi giá trị đổi (trước đây ~3.4 KB rác/khung).
+- Pool lính được tạo sẵn lúc mở game (UnitBalance.prewarm*), quà lớn đầu tiên không còn Instantiate hàng loạt.
+- Lệnh đo: `tools/unity-cmd.sh "perf start" "wait 5" "perf"` (thời gian khung + GC), `"perf deep start" "wait 4" "perf deep"` (ai cấp phát), `"perf deep time"` (ai tốn thời gian), `"component <Tên> off|on"` (tắt bớt để so).
+- Sau khi test nhớ `difficulty` + `progress` để xoá máu thành tự điều chỉnh và cấp người xem giả.

@@ -18,6 +18,7 @@ namespace TinySiege.EditorTools
         const string AutoOpenKey = "TinySiege.OperatorWindow.AutoOpen";
         Vector2 scroll;
         GUIStyle rich;
+        DebugHud hudCache;
 
         [MenuItem("Tiny Siege/Bảng người trực")]
         public static void Open() => GetWindow<OperatorWindow>(false, "Người trực", true);
@@ -49,7 +50,8 @@ namespace TinySiege.EditorTools
                 EditorGUILayout.EndScrollView();
                 return;
             }
-            var hud = FindAnyObjectByType<DebugHud>();
+            if (hudCache == null) hudCache = FindAnyObjectByType<DebugHud>();
+            var hud = hudCache;
             if (hud == null)
             {
                 EditorGUILayout.HelpBox("Không tìm thấy DebugHud trong scene (dựng lại scene: Tiny Siege → Build Main Scene).", MessageType.Warning);
@@ -58,6 +60,7 @@ namespace TinySiege.EditorTools
             }
 
             Status(hud);
+            SceneViewWarning();
             EditorGUILayout.Space();
             Viewers(hud);
             Hand(hud);
@@ -93,6 +96,21 @@ namespace TinySiege.EditorTools
                     _ => $"Hết trận ({(m.Result == MatchResult.ChatWin ? "chat thắng" : "streamer thắng")})",
                 };
                 EditorGUILayout.LabelField($"Trận #{m.MatchNumber}: {phase}   Thành: {m.Castle.Hp}/{m.Castle.MaxHp}", rich);
+            }
+        }
+
+        /// <summary>
+        /// A visible Scene view redraws the whole table again every frame in Play mode
+        /// (measured ~7 ms/frame with 300 units, more than the game itself).
+        /// </summary>
+        static void SceneViewWarning()
+        {
+            if (SceneView.sceneViews.Count == 0) return;
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.HelpBox("Scene view đang mở: vẽ lại bàn chơi thêm 1 lần mỗi khung (~7 ms). Khi live nên đóng, hoặc để nó chung nhóm tab sau Game view.", MessageType.Warning);
+                if (GUILayout.Button("Đóng\nScene view", GUILayout.Width(90), GUILayout.ExpandHeight(true)))
+                    foreach (var sv in SceneView.sceneViews.ToArray()) ((SceneView)sv).Close();
             }
         }
 

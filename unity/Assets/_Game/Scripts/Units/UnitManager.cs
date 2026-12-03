@@ -308,6 +308,44 @@ namespace TinySiege.Units
             }
         }
 
+        /// <summary>
+        /// Fill the pools ahead of time, a few per frame, so the first big gift reuses hidden
+        /// units instead of instantiating dozens in one frame (a visible hitch on stream).
+        /// </summary>
+        public System.Collections.IEnumerator Prewarm(IEnumerable<UnitTypeDef> types)
+        {
+            var infantry = new List<Unit>();
+            var siege = new List<Unit>();
+            foreach (var t in types)
+            {
+                if (t == null || t.prefabs == null) continue;
+                foreach (var p in t.prefabs)
+                {
+                    if (p == null) continue;
+                    var list = t.isSiege ? siege : infantry;
+                    if (!infantry.Contains(p) && !siege.Contains(p)) list.Add(p);
+                }
+            }
+            var plan = new List<(Unit prefab, int count)>();
+            if (infantry.Count > 0 && balance.prewarmInfantry > 0)
+                foreach (var p in infantry) plan.Add((p, Mathf.CeilToInt((float)balance.prewarmInfantry / infantry.Count)));
+            foreach (var p in siege) plan.Add((p, balance.prewarmSiegePerPrefab));
+
+            int perFrame = Mathf.Max(1, balance.prewarmPerFrame), made = 0;
+            foreach (var (prefab, count) in plan)
+            {
+                if (!pools.TryGetValue(prefab, out var pool)) pools[prefab] = pool = new Stack<Unit>();
+                while (pool.Count < count)
+                {
+                    var u = CreateUnit(prefab);
+                    u.gameObject.SetActive(false);
+                    pool.Push(u);
+                    if (++made % perFrame == 0) yield return null;
+                }
+            }
+            Debug.Log($"[TinySiege] Tạo sẵn {made} lính trong pool");
+        }
+
         Unit CreateUnit(Unit prefab)
         {
             var unit = Instantiate(prefab, unitRoot);

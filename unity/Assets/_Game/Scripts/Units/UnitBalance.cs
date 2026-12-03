@@ -16,6 +16,12 @@ namespace TinySiege.Units
         public int maxSpawnsPerFrame = 6;
         [Tooltip("Hàng đợi spawn tối đa; vượt quá thì bỏ.")]
         public int maxQueuedSpawns = 600;
+        [Tooltip("Tạo sẵn chừng này lính (ẩn) lúc mở game, để quà lớn đầu tiên không làm khựng hình. 0 = tắt.")]
+        public int prewarmInfantry = 240;
+        [Tooltip("Tạo sẵn mỗi mẫu xe công thành chừng này chiếc.")]
+        public int prewarmSiegePerPrefab = 4;
+        [Tooltip("Số lính tạo sẵn mỗi frame (rải ra cho mượt).")]
+        public int prewarmPerFrame = 6;
 
         [Header("Di chuyển")]
         public float moveSpeedJitter = 0.25f;

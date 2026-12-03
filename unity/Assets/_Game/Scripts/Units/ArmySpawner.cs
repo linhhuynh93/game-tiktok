@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using TinySiege.Bridge;
 using UnityEngine;
@@ -84,6 +85,19 @@ namespace TinySiege.Units
         void OnEnable()
         {
             if (bridge != null) bridge.EventReceived += OnBridgeEvent;
+        }
+
+        void Start()
+        {
+            if (rules != null && units != null) StartCoroutine(units.Prewarm(AllTypes()));
+        }
+
+        /// <summary>Every unit type the rules can spawn.</summary>
+        IEnumerable<UnitTypeDef> AllTypes()
+        {
+            IEnumerable<SpawnGrant> grants = rules.onJoin.Concat(rules.onLikeReward).Concat(rules.onFollow)
+                .Concat(rules.onShare).Concat(rules.onHandHit).Concat(rules.giftTiers.SelectMany(t => t.grants));
+            return grants.Where(g => g != null && g.type != null).Select(g => g.type).Distinct();
         }
 
         void OnDisable()

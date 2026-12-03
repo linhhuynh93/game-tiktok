@@ -147,7 +147,7 @@ namespace TinySiege.Director
             if (VotingOpen && t.Length >= 1 && char.IsDigit(t[0]) && (t.Length == 1 || !char.IsLetterOrDigit(t[1])))
             {
                 int opt = t[0] - '1';
-                if (opt >= 0 && opt < config.voteOptions.Length)
+                if (opt >= 0 && opt < Mathf.Min(config.voteOptions.Length, tally.Length))
                 {
                     if (votes.TryGetValue(ev.user.id, out int prev)) tally[prev]--;
                     votes[ev.user.id] = opt;
