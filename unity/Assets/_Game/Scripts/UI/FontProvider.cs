@@ -14,6 +14,10 @@ namespace TinySiege.UI
         [SerializeField] TMP_FontAsset fontAsset;
         [SerializeField] string[] systemFallbackFamilies = { "Arial", "Helvetica Neue", "Avenir Next" };
         [SerializeField] Color outlineColor = new(0f, 0f, 0f, 0.9f);
+        [Tooltip("Shader cho tên lính: \"TextMeshPro/Distance Field Overlay\" để tên luôn nằm trên tháp/thành (không bị che).")]
+        [SerializeField] Shader labelShader;
+        [Tooltip("Material dùng các biến thể shader (bóng đổ) mà font tạo lúc chạy; chỉ để bản build không bỏ mất chúng.")]
+        [SerializeField] Material[] keepShaderVariants;
         [SerializeField, Range(0f, 1f)] float outlineWidth = 0.25f;
 
         public static FontProvider Instance { get; private set; }
@@ -36,7 +40,16 @@ namespace TinySiege.UI
             LabelMaterial.EnableKeyword(ShaderUtilities.Keyword_Outline);
             LabelMaterial.SetFloat(ShaderUtilities.ID_OutlineWidth, outlineWidth);
             LabelMaterial.SetColor(ShaderUtilities.ID_OutlineColor, outlineColor);
-            LabelMaterial.SetFloat(ShaderUtilities.ID_FaceDilate, 0.1f);
+            LabelMaterial.SetFloat(ShaderUtilities.ID_FaceDilate, 0.18f);
+            // Soft shadow under the outline: names stay readable over the bright window and the pale castle.
+            LabelMaterial.EnableKeyword(ShaderUtilities.Keyword_Underlay);
+            LabelMaterial.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0f, 0.6f));
+            LabelMaterial.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0.35f);
+            LabelMaterial.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.45f);
+            LabelMaterial.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.5f);
+            // Drawn after the scene with no depth test: towers and the castle don't hide names.
+            var overlay = labelShader != null ? labelShader : Shader.Find("TextMeshPro/Distance Field Overlay");
+            if (overlay != null) LabelMaterial.shader = overlay;
 
             UiMaterial = new Material(Font.material) { name = "HudText (shadow)" };
             UiMaterial.EnableKeyword(ShaderUtilities.Keyword_Underlay);
@@ -45,6 +58,20 @@ namespace TinySiege.UI
             UiMaterial.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.6f);
             UiMaterial.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.35f);
             UiMaterial.SetFloat(ShaderUtilities.ID_FaceDilate, 0.05f);
+        }
+
+        float labelAlpha = 1f;
+
+        /// <summary>Fade every name tag at once (shared material), e.g. under the results board.</summary>
+        public void SetLabelAlpha(float a)
+        {
+            a = Mathf.Clamp01(a);
+            if (LabelMaterial == null || Mathf.Abs(a - labelAlpha) < 0.01f) return;
+            labelAlpha = a;
+            LabelMaterial.SetColor(ShaderUtilities.ID_FaceColor, new Color(1f, 1f, 1f, a));
+            var o = outlineColor;
+            LabelMaterial.SetColor(ShaderUtilities.ID_OutlineColor, new Color(o.r, o.g, o.b, o.a * a));
+            LabelMaterial.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0f, 0.6f * a));
         }
 
         TMP_FontAsset CreateFromSystem()

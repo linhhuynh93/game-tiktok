@@ -228,6 +228,10 @@ namespace TinySiege.EditorTools
                     }
                     OperatorWindow.Open();
                     return "operator window open";
+                case "reimport": // reimport <Assets/...folder or file> (fix stale in-memory assets)
+                    if (EditorApplication.isPlaying) return "ERROR stop play mode first";
+                    AssetDatabase.ImportAsset(arg, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceSynchronousImport);
+                    return $"reimported {arg}";
                 case "save": // save open scenes + assets (before quitting the Editor)
                     if (EditorApplication.isPlaying) return "ERROR stop play mode first";
                     UnityEditor.SceneManagement.EditorSceneManager.SaveOpenScenes();

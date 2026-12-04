@@ -10,6 +10,35 @@ namespace TinySiege.UI
         static Sprite rounded;
         static Sprite circle;
         static Sprite frame;
+        static Sprite triangle;
+
+        /// <summary>Anti-aliased triangle pointing down (speech bubble tail).</summary>
+        public static Sprite TriangleDown => triangle != null ? triangle : triangle = MakeTriangle(64);
+
+        static Sprite MakeTriangle(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                name = "TriangleDown",
+            };
+            var px = new Color32[size * size];
+            float h = size;
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                // Apex at the bottom centre, base along the top edge.
+                float fy = y + 0.5f, fx = x + 0.5f;
+                float halfW = 0.5f * size * (fy / h);         // width grows towards the top
+                float d = halfW - Mathf.Abs(fx - size * 0.5f); // distance inside the slanted edges
+                float a = Mathf.Clamp01(d * 0.9f + 0.5f);
+                px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255));
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 1f), 100f);
+        }
 
         /// <summary>9-sliced rounded rectangle (white; tint with Image.color).</summary>
         public static Sprite Rounded => rounded != null ? rounded : rounded = MakeRounded(64, 24);
@@ -115,6 +144,19 @@ namespace TinySiege.UI
         }
 
         /// <summary>Back-out ease for pop-ins (overshoots a little, settles at 1).</summary>
+        /// <summary>
+        /// A solid horizontal meter inside TMP text: filled part in <paramref name="color"/>, the
+        /// rest faint. Uses highlighted fixed-width spaces, so no special glyphs are needed.
+        /// </summary>
+        public static string Meter(float frac, int cells, string color, float cellPx = 9f)
+        {
+            int on = Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp01(frac) * cells), 0, cells);
+            var sb = new System.Text.StringBuilder($"<mspace={cellPx:0.#}>");
+            if (on > 0) sb.Append($"<mark={color} padding=0,0,-8,-8>").Append('\u00A0', on).Append("</mark>");
+            if (on < cells) sb.Append("<mark=#FFFFFF30 padding=0,0,-8,-8>").Append('\u00A0', cells - on).Append("</mark>");
+            return sb.Append("</mspace>").ToString();
+        }
+
         public static float Pop(float k)
         {
             k = Mathf.Clamp01(k);

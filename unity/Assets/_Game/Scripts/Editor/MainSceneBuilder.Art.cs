@@ -433,8 +433,12 @@ namespace TinySiege.EditorTools
         static AnimatorController BuildUnitAnimator()
         {
             string path = $"{ConfigDir}/UnitAnimator.controller";
-            AssetDatabase.DeleteAsset(path);
-            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(path);
+            // Rebuild the states in place: deleting and re-creating the asset leaves prefabs that are
+            // already loaded pointing at the destroyed object ("Animator does not have an AnimatorController").
+            var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (ctrl == null) ctrl = AnimatorController.CreateAnimatorControllerAtPath(path);
+            var oldSm = ctrl.layers[0].stateMachine;
+            foreach (var st in oldSm.states.ToArray()) oldSm.RemoveState(st.state);
             var clips = AssetDatabase.LoadAllAssetsAtPath($"{CharDir}/character-knight.fbx")
                 .OfType<AnimationClip>()
                 .Where(c => !c.name.StartsWith("__preview__"))

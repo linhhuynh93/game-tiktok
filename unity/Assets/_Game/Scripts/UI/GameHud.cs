@@ -33,11 +33,13 @@ namespace TinySiege.UI
         [Tooltip("Bề rộng mỗi bảng bên (cách gọi quân / bình chọn).")]
         [SerializeField] float sidePanelWidth = 332f;
         [Tooltip("Thẻ \"Chuẩn bị công thành\" (tâm, px từ trên) – dưới chồng banner quà.")]
-        [SerializeField] float lobbyY = 1250f;
+        [SerializeField] float lobbyY = 628f;
         [Tooltip("Bảng \"cách gọi quân\" bên trái: mép trên (px từ trên xuống).")]
         [SerializeField] float legendY = 250f;
         [Tooltip("Bảng bình chọn / vượt ngục bên phải: mép trên (px).")]
         [SerializeField] float opsY = 250f;
+        [Tooltip("Bảng cách gọi quân: mỗi trang hiện chừng này giây rồi lật.")]
+        [SerializeField] float legendPageSec = 7f;
         [Tooltip("Màn kết quả: sau chừng này giây chuyển sang bảng xếp hạng.")]
         [SerializeField] float leaderboardAfterSec = 6.5f;
 
@@ -91,6 +93,9 @@ namespace TinySiege.UI
         CanvasGroup legendGroup;
         RectTransform legendRt;
         TextMeshProUGUI legendText;
+        readonly List<string> legendPages = new();
+        int legendPage;
+        float legendFlipAt;
 
         CanvasGroup opsGroup;
         RectTransform opsRt;
@@ -98,6 +103,8 @@ namespace TinySiege.UI
         Image opsRim;
 
         CanvasGroup lobbyGroup;
+        const float LobbyH = 196f;
+        const float ResultsTop = 470f, ResultsH = 900f;
         TextMeshProUGUI lobbySub;
 
         CanvasGroup resultsGroup;
@@ -182,6 +189,10 @@ namespace TinySiege.UI
             phaseText.rectTransform.Stretch();
             phaseText.rectTransform.offsetMin = new Vector2(100f, 0f);
             phaseText.rectTransform.offsetMax = new Vector2(-8f, 0f);
+            phaseText.textWrappingMode = TextWrappingModes.NoWrap;
+            phaseText.enableAutoSizing = true;
+            phaseText.fontSizeMin = 20f;
+            phaseText.fontSizeMax = 29f;
             // TikTok already shows the viewer count; no room for it in the narrow pill.
             viewersText = UiKit.Text("Viewers", pill, 22f, new Color(1f, 1f, 1f, 0.8f), TextAlignmentOptions.Right);
             viewersText.gameObject.SetActive(false);
@@ -210,10 +221,12 @@ namespace TinySiege.UI
             legendRt = legend;
             legendGroup = legend.gameObject.AddComponent<CanvasGroup>();
             UiKit.Panel("Rim", legend, PanelRimGold, UiKit.Frame).rectTransform.Stretch();
-            legendText = UiKit.Text("Text", legend, 18.5f, Color.white, TextAlignmentOptions.TopLeft);
+            legendText = UiKit.Text("Text", legend, 24f, Color.white, TextAlignmentOptions.TopLeft);
             legendText.rectTransform.Stretch(12f);
-            legendText.lineSpacing = -6f;
-            legendText.text = BuildLegend();
+            legendText.lineSpacing = -4f;
+            BuildLegend(legendPages);
+            legendText.text = legendPages.Count > 0 ? legendPages[0] : "";
+            legendFlipAt = Time.time;
 
             // --- Right panel: wave vote, active bonus, jailbreak meter, golden hour ---
             var ops = UiKit.Panel("LiveOps", root, PanelFill);
@@ -221,9 +234,9 @@ namespace TinySiege.UI
             opsGroup = opsRt.gameObject.AddComponent<CanvasGroup>();
             opsRim = UiKit.Panel("Rim", opsRt, PanelRimTeal, UiKit.Frame);
             opsRim.rectTransform.Stretch();
-            opsText = UiKit.Text("Text", opsRt, 19.5f, Color.white, TextAlignmentOptions.TopLeft);
+            opsText = UiKit.Text("Text", opsRt, 23f, Color.white, TextAlignmentOptions.TopLeft);
             opsText.rectTransform.Stretch(12f);
-            opsText.lineSpacing = -6f;
+            opsText.lineSpacing = -4f;
             opsGroup.alpha = 0f;
 
             // --- Wave banner ---
@@ -236,17 +249,18 @@ namespace TinySiege.UI
             waveGroup.alpha = 0f;
 
             // --- Lobby card ---
-            var lobby = UiKit.Panel("Lobby", root, new Color(0.05f, 0.04f, 0.035f, 0.45f)).rectTransform.Place(top, new Vector2(0.5f, 0.5f), new Vector2(0f, -lobbyY), new Vector2(920f, 230f));
+            var lobby = UiKit.Panel("Lobby", root, new Color(0.05f, 0.04f, 0.035f, 0.66f)).rectTransform.Place(top, new Vector2(0.5f, 0.5f), new Vector2(0f, -lobbyY), new Vector2(900f, LobbyH));
             lobbyGroup = lobby.gameObject.AddComponent<CanvasGroup>();
-            var lt = UiKit.Text("Title", lobby, 62f, Gold, TextAlignmentOptions.Center, bold: true);
-            lt.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(880f, 90f));
+            UiKit.Panel("Rim", lobby, PanelRimGold, UiKit.Frame).rectTransform.Stretch();
+            var lt = UiKit.Text("Title", lobby, 60f, Gold, TextAlignmentOptions.Center, bold: true);
+            lt.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(860f, 80f));
             lt.text = "CHUẨN BỊ CÔNG THÀNH!";
-            lobbySub = UiKit.Text("Sub", lobby, 36f, Color.white);
-            lobbySub.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(880f, 100f));
+            lobbySub = UiKit.Text("Sub", lobby, 34f, Color.white);
+            lobbySub.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(860f, 92f));
 
             // --- Results board ---
-            var res = UiKit.Panel("Results", root, new Color(0.05f, 0.04f, 0.03f, 0.86f)).rectTransform
-                .Place(top, top, new Vector2(0f, -470f), new Vector2(960f, 900f));
+            var res = UiKit.Panel("Results", root, new Color(0.05f, 0.04f, 0.03f, 0.93f)).rectTransform
+                .Place(top, top, new Vector2(0f, -ResultsTop), new Vector2(960f, ResultsH));
             resultsGroup = res.gameObject.AddComponent<CanvasGroup>();
             resultsTitle = UiKit.Text("Title", res, 76f, Gold, TextAlignmentOptions.Center, bold: true);
             resultsTitle.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(920f, 100f));
@@ -345,10 +359,10 @@ namespace TinySiege.UI
             if (lowPriority)
             {
                 // At most one low-priority card at a time, and always leave room for a gift.
-                if (banners.Count >= maxBanners - 1) return;
+                if (banners.Count >= MaxBanners - 1) return;
                 foreach (var other in banners) if (other.lowPriority) return;
             }
-            if (banners.Count >= maxBanners) RecycleBanner(banners[0]);
+            if (banners.Count >= MaxBanners) RecycleBanner(banners[0]);
 
             var bn = bannerPool.Count > 0 ? bannerPool.Pop() : CreateBanner();
             bn.rt.gameObject.SetActive(true);
@@ -384,6 +398,25 @@ namespace TinySiege.UI
             bannerPool.Push(b);
         }
 
+        /// <summary>
+        /// Top of the free screen area below the HUD cards (px from the top): other overlays
+        /// (speech bubble) stay under it. Larger while the lobby card is up.
+        /// </summary>
+        public static float ReservedTopPx { get; private set; } = 560f;
+
+        /// <summary>Fewer banners while the lobby card is up: they hang over the table there.</summary>
+        int MaxBanners => (lobbyGroup != null && lobbyGroup.alpha > 0.5f) || (resultsGroup != null && resultsGroup.alpha > 0.5f)
+            ? Mathf.Min(2, maxBanners) : maxBanners;
+
+        /// <summary>Banners start under the lobby card while it is showing.</summary>
+        float BannerTop()
+        {
+            float underLobby = lobbyY + LobbyH * 0.5f + 14f;
+            float top = Mathf.Lerp(bannerY, Mathf.Max(bannerY, underLobby), lobbyGroup != null ? lobbyGroup.alpha : 0f);
+            // Results board: banners go under it instead of over its lists.
+            return Mathf.Lerp(top, ResultsTop + ResultsH + 14f, resultsGroup != null ? resultsGroup.alpha : 0f);
+        }
+
         void UpdateBanners()
         {
             for (int i = banners.Count - 1; i >= 0; i--)
@@ -396,7 +429,7 @@ namespace TinySiege.UI
                 b.slot = Mathf.Lerp(b.slot, i, 1f - Mathf.Exp(-12f * Time.deltaTime)); // slide up when one leaves
                 float slideIn = 1f - UiKit.Pop(age / 0.3f);                                // from the left, with a bounce
                 float fade = Mathf.Clamp01((bannerHoldSec + 0.4f - age) / 0.4f);
-                b.rt.anchoredPosition = new Vector2(-1100f * slideIn, -bannerY - b.slot * (BannerH + 12f));
+                b.rt.anchoredPosition = new Vector2(-1100f * slideIn, -BannerTop() - b.slot * (BannerH + 12f));
                 b.group.alpha = Mathf.Clamp01(age / 0.12f) * fade;
             }
         }
@@ -415,7 +448,11 @@ namespace TinySiege.UI
             waveGroup.alpha = waveOn ? Mathf.Clamp01(wa / 0.1f) * Mathf.Clamp01((waveBannerSec - wa) / 0.35f) : 0f;
             if (waveOn) waveRt.localScale = Vector3.one * Mathf.Lerp(0.5f, 1f, UiKit.Pop(wa / 0.35f));
 
-            lobbyGroup.alpha = match.State == MatchState.Lobby ? 1f : 0f;
+            lobbyGroup.alpha = Mathf.MoveTowards(lobbyGroup.alpha, match.State == MatchState.Lobby ? 1f : 0f, 5f * Time.deltaTime);
+            UpdateLegendPage();
+            ReservedTopPx = match.State == MatchState.Ended
+                ? ResultsTop + ResultsH + 16f + banners.Count * (BannerH + 12f) // under the board and its banners
+                : Mathf.Lerp(bannerY + 40f, lobbyY + LobbyH * 0.5f + 16f, lobbyGroup.alpha);
             UpdateOps();
             // Fit the panel to the text (the font may only be ready after the first frame).
             float lh = legendText.preferredHeight + 24f;
@@ -431,6 +468,8 @@ namespace TinySiege.UI
 
             bool ended = match.State == MatchState.Ended;
             resultsGroup.alpha = ended ? Mathf.Clamp01((Time.time - resultsShownAt - 1.2f) / 0.4f) : 0f; // let the castle fall first
+            // Name tags would show through the board and mix with its lists.
+            if (FontProvider.Instance != null) FontProvider.Instance.SetLabelAlpha(1f - 0.9f * resultsGroup.alpha);
             if (ended)
             {
                 int rk = Mathf.CeilToInt(match.TimeLeft) * 2 + (Time.time - resultsShownAt > leaderboardAfterSec ? 1 : 0);
@@ -476,30 +515,64 @@ namespace TinySiege.UI
         }
 
         /// <summary>Legend text from ArmyRules, so rebalancing the asset updates the screen.</summary>
-        string BuildLegend()
+        /// <summary>
+        /// Legend pages from ArmyRules (rebalancing the asset updates the screen): free ways first,
+        /// then gifts. Big enough to read on a phone, so it flips instead of listing everything.
+        /// </summary>
+        void BuildLegend(List<string> pages)
         {
+            pages.Clear();
             var r = spawner != null ? spawner.Rules : null;
-            var sb = new StringBuilder("<color=#FFC83A><b>CÁCH GỌI QUÂN</b></color>\n");
-            if (r == null) return sb.ToString();
+            if (r == null) return;
+            var sb = new StringBuilder();
             void Row(string how, List<SpawnGrant> grants, int maxNames = 2)
             {
                 string what = Names(grants, maxNames);
                 if (what.Length > 0) sb.Append($"<b>{how}</b> <color=#FFFFFFB0>→</color> {what}\n");
             }
+
+            var tiers = new List<GiftTier>(r.giftTiers);
+            tiers.Sort((a, b) => a.minCoinsPerGift.CompareTo(b.minCoinsPerGift));
+            int pageCount = tiers.Count > 0 ? 2 : 1;
+            string Header(string title, int page) =>
+                $"<color=#FFC83A><b>{title}</b></color>" +
+                (pageCount > 1 ? $" <size=70%><color=#FFFFFF90>{page}/{pageCount}</color></size>" : "") + "\n";
+
+            // Page 1: free.
+            sb.Append(Header("GỌI QUÂN MIỄN PHÍ", 1));
             string join = r.joinKeywords != null && r.joinKeywords.Length > 0 ? r.joinKeywords[0] : "join";
             Row($"Comment <color=#FFC83A>{join}</color>", r.onJoin);
             Row($"{r.likesPerReward} tim", r.onLikeReward);
             Row("Follow", r.onFollow);
             Row("Share", r.onShare);
-            var tiers = new List<GiftTier>(r.giftTiers);
-            tiers.Sort((a, b) => a.minCoinsPerGift.CompareTo(b.minCoinsPerGift));
-            foreach (var t in tiers)
-                Row($"Quà {Mathf.Max(1, t.minCoinsPerGift)}+ xu", t.grants, t.minCoinsPerGift <= 1 ? 2 : 1);
             if (r.laneLeftWords?.Length > 0 && r.laneRightWords?.Length > 0)
-                sb.Append($"<b><color=#FFC83A>{r.laneLeftWords[0]}</color> / <color=#FFC83A>{r.laneRightWords[0]}</color> / <color=#FFC83A>{(r.laneMiddleWords?.Length > 0 ? r.laneMiddleWords[0] : "giữa")}</color></b> → chọn hướng\n");
+                sb.Append($"<b><color=#FFC83A>{r.laneLeftWords[0]}</color>/<color=#FFC83A>{r.laneRightWords[0]}</color>/<color=#FFC83A>{(r.laneMiddleWords?.Length > 0 ? r.laneMiddleWords[0] : "giữa")}</color></b> → hướng\n");
             if (r.onHandHit != null && r.onHandHit.Count > 0)
-                sb.Append($"<color=#5FD3E6>Bị tay trêu → +{Names(r.onHandHit, 1)} báo thù</color>");
-            return sb.ToString().TrimEnd('\n');
+                sb.Append($"<color=#5FD3E6>Bị tay trêu → +{Names(r.onHandHit, 1)}</color>\n");
+            pages.Add(sb.ToString().TrimEnd('\n'));
+
+            // Page 2: gifts.
+            if (tiers.Count == 0) return;
+            sb.Clear();
+            sb.Append(Header("TẶNG QUÀ (xu)", 2));
+            foreach (var t in tiers)
+                Row($"{Mathf.Max(1, t.minCoinsPerGift)}+", t.grants, t.minCoinsPerGift <= 1 ? 2 : 1);
+            sb.Append("<size=85%><color=#FFFFFFB0>Tặng liên tục = combo x2</color></size>");
+            pages.Add(sb.ToString().TrimEnd('\n'));
+        }
+
+        void UpdateLegendPage()
+        {
+            if (legendPages.Count == 0) return;
+            float age = Time.time - legendFlipAt;
+            if (legendPages.Count > 1 && age > legendPageSec)
+            {
+                legendPage = (legendPage + 1) % legendPages.Count;
+                legendText.text = legendPages[legendPage];
+                legendFlipAt = Time.time;
+                age = 0f;
+            }
+            legendText.alpha = Mathf.Clamp01(age / 0.3f); // fade the new page in
         }
 
         static string Names(List<SpawnGrant> grants, int maxNames)
@@ -610,19 +683,18 @@ namespace TinySiege.UI
             }
             if (match.State == MatchState.Playing && liveOps.ActiveVote is { } active)
             {
-                sb.Append($"<color=#5FD3E6>Đang: <b>{active.label}</b></color> <color=#FFFFFFD0>({active.hint})</color>\n");
+                sb.Append($"<color=#5FD3E6><b>ĐANG:</b></color> <b>{active.label}</b>\n<size=85%><color=#FFFFFFC0>{active.hint}</color></size>\n");
                 any = true;
             }
             if (liveOps.VotingOpen && c.voteOptions.Length > 0)
             {
                 if (any) sb.Append('\n');
-                sb.Append($"<color=#FFC83A><b>BÌNH CHỌN ĐỢT {liveOps.VotingForWave}</b></color>\n<color=#FFFFFFD0>comment 1, 2 hoặc 3</color>\n");
+                sb.Append($"<color=#FFC83A><b>BÌNH CHỌN ĐỢT {liveOps.VotingForWave}</b></color>\n<size=85%><color=#FFFFFFC0>comment 1, 2 hoặc 3</color></size>\n");
                 int total = Mathf.Max(1, liveOps.TotalVotes);
                 for (int i = 0; i < c.voteOptions.Length; i++)
                 {
                     int v = liveOps.VoteCount(i);
-                    int bars = Mathf.RoundToInt(8f * v / total);
-                    sb.Append($"<b>{i + 1}</b> {c.voteOptions[i].label} <color=#5FD3E6>{new string('|', bars)}</color> <color=#FFFFFFD0>{v}</color>\n");
+                    sb.Append($"<b><color=#FFC83A>{i + 1}</color></b> {c.voteOptions[i].label}<pos=55%>{UiKit.Meter((float)v / total, 9, "#5FD3E6")} <color=#FFFFFFD0>{v}</color>\n");
                 }
                 any = true;
             }
@@ -630,9 +702,9 @@ namespace TinySiege.UI
             {
                 if (any) sb.Append('\n');
                 int p = liveOps.JailbreakPoints, need = liveOps.JailbreakNeeded;
-                int filled = Mathf.Clamp(Mathf.RoundToInt(10f * p / need), 0, 10);
-                sb.Append("<color=#5FD3E6><b>VƯỢT NGỤC</b></color>\n<color=#FFFFFFD0>comment \"vượt ngục\" · tù binh thả tim</color>\n")
-                  .Append($"<color=#5FD3E6>{new string('|', filled)}</color><color=#FFFFFF40>{new string('|', 10 - filled)}</color> {p}/{need}\n");
+                sb.Append($"<color=#5FD3E6><b>VƯỢT NGỤC</b></color> <color=#FFFFFFD0>{p}/{need}</color>\n")
+                  .Append("<size=85%><color=#FFFFFFC0>comment <b>vượt ngục</b> · tù binh thả tim</color></size>\n")
+                  .Append(UiKit.Meter((float)p / need, 28, "#5FD3E6")).Append('\n');
                 any = true;
             }
             opsText.text = sb.ToString().TrimEnd('\n');

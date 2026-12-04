@@ -56,10 +56,11 @@ namespace TinySiege.UI
 
             // Frosted (see-through) white so the battle shows behind the hand's line.
             var frost = new Color(1f, 1f, 1f, 0.78f);
-            // Tail: a rotated square peeking out under the bubble, pointing at the hand.
-            tail = UiKit.Panel("Tail", bubble, frost, UiKit.Rounded).rectTransform;
-            tail.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(40f, 40f));
-            tail.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            // Tail: a triangle hanging under the bubble, pointing at the hand.
+            var tailImg = UiKit.Panel("Tail", bubble, frost, UiKit.TriangleDown);
+            tailImg.type = UnityEngine.UI.Image.Type.Simple;
+            tail = tailImg.rectTransform;
+            tail.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(46f, 30f));
             var back = UiKit.Panel("Back", bubble, frost).rectTransform;
             back.Stretch();
             label = UiKit.Text("Line", bubble, 44f, new Color(0.1f, 0.08f, 0.08f), TextAlignmentOptions.Center, bold: true, shadow: false);
@@ -87,10 +88,11 @@ namespace TinySiege.UI
             var p = local + size * 0.5f; // bottom-left origin
             float half = bubble.sizeDelta.x * 0.5f;
             float x = Mathf.Clamp(p.x, half + 16f, size.x - half - 16f);
-            float y = Mathf.Clamp(p.y, 40f, size.y - minTopPx - bubble.sizeDelta.y);
+            float top = Mathf.Max(minTopPx, GameHud.ReservedTopPx); // stay below the lobby card / banners
+            float y = Mathf.Clamp(p.y, 70f, size.y - top - bubble.sizeDelta.y); // room for the tail
             bubble.anchoredPosition = new Vector2(x, y);
             // Keep the tail under the hand even when the bubble is clamped sideways.
-            tail.anchoredPosition = new Vector2(Mathf.Clamp(p.x - x, -half + 40f, half - 40f), 4f);
+            tail.anchoredPosition = new Vector2(Mathf.Clamp(p.x - x, -half + 44f, half - 44f), 0f);
 
             float age = Time.time - shownAt;
             bubble.localScale = Vector3.one * Mathf.Lerp(0.6f, 1f, UiKit.Pop(age / 0.25f));

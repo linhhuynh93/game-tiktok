@@ -67,5 +67,9 @@ namespace TinySiege.Units
         public float labelDeclutterSec = 0.15f;
         [Tooltip("Khoảng trống quanh mỗi tên (pixel ở khung 1080x1920).")]
         public float labelPaddingPx = 4f;
+        [Tooltip("Bù phối cảnh cho tên: 0 = tên gần camera to hẳn, 1 = mọi tên cùng cỡ trên màn hình.")]
+        [Range(0f, 1f)] public float labelDistanceCompensation = 0.7f;
+        [Tooltip("Giới hạn hệ số co/giãn tên (nhỏ nhất, lớn nhất).")]
+        public Vector2 labelScaleRange = new(0.6f, 1.5f);
     }
 }

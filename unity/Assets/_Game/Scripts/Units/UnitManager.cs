@@ -30,6 +30,8 @@ namespace TinySiege.Units
         readonly Dictionary<Unit, Stack<Unit>> pools = new(); // keyed by prefab
         readonly Dictionary<string, List<Unit>> byUser = new(); // alive units only
         Quaternion labelRotation = Quaternion.identity;
+        Vector3 camPos;
+        float labelRefDist = 10f;
         int aliveCount;
         int spawnSeq;
         float nextDeclutter;
@@ -486,7 +488,12 @@ namespace TinySiege.Units
         {
             // Labels face the camera like billboards; the camera is fixed, so one rotation fits all.
             var cam = Camera.main;
-            if (cam != null) labelRotation = cam.transform.rotation;
+            if (cam != null)
+            {
+                labelRotation = cam.transform.rotation;
+                camPos = cam.transform.position;
+                labelRefDist = Mathf.Max(0.1f, Vector3.Distance(camPos, castle.Center));
+            }
 
             float dt = Time.deltaTime;
             float t = Time.time;
@@ -507,10 +514,10 @@ namespace TinySiege.Units
                         if (!u.Frozen) Attack(u, dt);
                         break;
                     case UnitState.Held:
-                        if (u.LabelVisible && u.Label != null) u.Label.transform.rotation = labelRotation;
+                        if (u.LabelVisible && u.Label != null) OrientLabel(u);
                         continue;
                     case UnitState.Knocked:
-                        if (u.LabelVisible && u.Label != null) u.Label.transform.rotation = labelRotation;
+                        if (u.LabelVisible && u.Label != null) OrientLabel(u);
                         UpdateKnocked(u, dt);
                         continue;
                     case UnitState.Stunned:
@@ -519,14 +526,14 @@ namespace TinySiege.Units
                         break;
                     case UnitState.Prisoner:
                         UpdatePrisoner(u, dt);
-                        if (u.Label != null) u.Label.transform.rotation = labelRotation;
+                        if (u.Label != null) OrientLabel(u);
                         continue;
                     case UnitState.Away:
                         u.AwayTimer -= dt;
                         if (u.AwayTimer <= 0f) ReturnToTable(u);
                         continue;
                     case UnitState.Flung:
-                        if (u.LabelVisible && u.Label != null) u.Label.transform.rotation = labelRotation;
+                        if (u.LabelVisible && u.Label != null) OrientLabel(u);
                         if (UpdateFlight(u, dt))
                         {
                             active.RemoveAt(i);
@@ -543,7 +550,7 @@ namespace TinySiege.Units
                 }
                 UpdateAnimState(u);
                 AnimateBody(u, t, dt);
-                if (u.LabelVisible && u.Label != null) u.Label.transform.rotation = labelRotation;
+                if (u.LabelVisible && u.Label != null) OrientLabel(u);
                 if (u.Bar != null && u.Bar.Visible) u.Bar.transform.rotation = labelRotation;
             }
 
@@ -552,6 +559,19 @@ namespace TinySiege.Units
                 nextDeclutter = t + balance.labelDeclutterSec;
                 DeclutterLabels(cam);
             }
+        }
+
+        /// <summary>
+        /// Face the camera and partly undo perspective: names near the camera don't balloon,
+        /// names at the far end stay readable (same size as at the castle when compensation is 1).
+        /// </summary>
+        void OrientLabel(Unit u)
+        {
+            var lt = u.Label.transform;
+            lt.rotation = labelRotation;
+            float d = Vector3.Distance(camPos, lt.position) / labelRefDist;
+            var range = balance.labelScaleRange;
+            u.SetLabelScale(Mathf.Clamp(Mathf.Pow(Mathf.Max(0.01f, d), balance.labelDistanceCompensation), range.x, range.y));
         }
 
         void UpdatePrisoner(Unit u, float dt)

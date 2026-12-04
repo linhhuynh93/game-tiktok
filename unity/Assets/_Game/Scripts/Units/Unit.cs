@@ -224,9 +224,18 @@ namespace TinySiege.Units
             label.enabled = !culled;
         }
 
+        Vector3 labelBaseScale = Vector3.one;
+
+        /// <summary>Scale the name tag (perspective compensation); 1 = as authored.</summary>
+        public void SetLabelScale(float k)
+        {
+            if (label != null) label.transform.localScale = labelBaseScale * k;
+        }
+
         public void ConfigureLabel(TMP_FontAsset font, Material sharedMaterial, float height, float fontSize)
         {
             if (label == null) return;
+            labelBaseScale = label.transform.localScale;
             if (font != null) label.font = font;
             if (sharedMaterial != null) label.fontSharedMaterial = sharedMaterial;
             // Siege engines are taller than soldiers: never put the name inside the model.

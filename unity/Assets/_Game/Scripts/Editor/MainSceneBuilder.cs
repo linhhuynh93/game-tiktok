@@ -106,7 +106,14 @@ namespace TinySiege.EditorTools
             // --- Systems ---
             var systems = new GameObject("_Systems");
             systems.AddComponent<GameBootstrap>();
-            systems.AddComponent<FontProvider>();
+            var fonts = systems.AddComponent<FontProvider>();
+            var overlayShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/TextMesh Pro/Shaders/TMP_SDF Overlay.shader");
+            Wire(fonts, ("labelShader", overlayShader));
+            WireArray(fonts, "keepShaderVariants", new Object[]
+            {
+                VariantKeeper("TMP_Overlay_Underlay", overlayShader),
+                VariantKeeper("TMP_SDF_Underlay", Shader.Find("TextMeshPro/Distance Field")),
+            });
             var bridge = systems.AddComponent<BridgeClient>();
 
             var unitsGo = new GameObject("Units");
@@ -379,6 +386,28 @@ namespace TinySiege.EditorTools
             if (!keepCollider) Object.DestroyImmediate(go.GetComponent<Collider>());
             go.GetComponent<Renderer>().sharedMaterial = mat;
             return go;
+        }
+
+        /// <summary>
+        /// A material asset with UNDERLAY_ON so builds keep that shader_feature variant
+        /// (FontProvider turns it on at runtime for name labels and HUD shadows).
+        /// </summary>
+        static Material VariantKeeper(string name, Shader shader)
+        {
+            if (shader == null) return null;
+            const string dir = "Assets/_Game/Art/Materials";
+            Directory.CreateDirectory(dir);
+            string path = $"{dir}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader) { name = name };
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.shader = shader;
+            mat.EnableKeyword("UNDERLAY_ON");
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         static void Wire(Object target, params (string field, Object value)[] refs)
