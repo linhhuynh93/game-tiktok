@@ -263,3 +263,13 @@ handinfo [TênPose] (vị trí đầu ngón trong không gian tay), plate synth 
 - Bridge trên Windows/Linux giữ MP3 của giọng Google (không có afconvert); Unity phát MP3.
 - Sau khi cài module build mới phải khởi động lại Unity, nếu không Unity báo build OK mà không xuất file.
 - Bản Windows CHƯA chạy thử trên máy Windows thật (chỉ thử bản macOS cùng mã nguồn).
+
+## Lính tự do (2026-12-05)
+Khi phòng vắng, game tự gọi vài tốp "lính tự do" (tên xám: Lính tự do / Quân đánh thuê / Lính hoang) để bàn không trống.
+- KHÔNG giả người xem: tên rõ là quân của game, id nội bộ bắt đầu `npc:`. Không vào thống kê, XP, cấp, bảng xếp hạng, không đổi máu thành thích ứng, không kéo dài sảnh chờ, không được "trả thù".
+- Rút dần: số tốp = maxSquads × (1 − người xem thật đang có lính / fullAtViewers); đủ người thì không gọi thêm.
+- Không phá được thành: sát thương × 0.5 và không đánh thành xuống dưới 50% máu (chỉ người xem thật mới thắng).
+- Người xem comment join → nhận ngay 1 tốp đang đứng trên bàn (đổi tên, hồi đầy máu), banner "X thay chỗ …".
+- Lời mời "Comment join để thay chỗ lính tự do!" mỗi 25s; tay trêu lính tự do (scenarios/free_army_tease.json, trigger `only_free_army`, target `free_army_unit`).
+- Chỉnh trong EngagementConfig → "Lính tự do". Lệnh tự động: `freearmy on|off` (status có dòng freeArmy).
+- `--simulate` của bridge tạo tên người xem giả: chỉ để test, KHÔNG bật khi live thật.

@@ -71,6 +71,58 @@ namespace TinySiege.Units
         public int CountFor(string userId) =>
             byUser.TryGetValue(userId, out var list) ? list.Count : 0;
 
+        /// <summary>Distinct owners with soldiers alive: real viewers and free-army squads.</summary>
+        public void CountOwners(out int viewers, out int botSquads)
+        {
+            viewers = botSquads = 0;
+            foreach (var kv in byUser)
+                if (Unit.IsBotId(kv.Key)) botSquads++;
+                else viewers++;
+        }
+
+        /// <summary>The free-army squad with the most soldiers standing on the table (not flying, held or
+        /// targeted by the hand), so a viewer never takes over a soldier that is about to die. Null if none.</summary>
+        public string FindAdoptableBotSquad()
+        {
+            string best = null;
+            int bestCount = 0;
+            foreach (var kv in byUser)
+            {
+                if (!Unit.IsBotId(kv.Key)) continue;
+                int n = 0;
+                foreach (var u in kv.Value)
+                    if (!u.Frozen && (u.State == UnitState.Marching || u.State == UnitState.AtCastle || u.State == UnitState.Climbing)) n++;
+                if (n > bestCount) { bestCount = n; best = kv.Key; }
+            }
+            return best;
+        }
+
+        readonly List<Unit> moving = new();
+
+        /// <summary>Move every non-prisoner soldier of one owner to another (free army → viewer).
+        /// Raises UnitSpawned for each so stats and levels count them as the viewer's. Returns how many.</summary>
+        public int Reassign(string fromUserId, string toUserId, string toName)
+        {
+            if (!byUser.TryGetValue(fromUserId, out var from) || string.IsNullOrEmpty(toUserId)) return 0;
+            moving.Clear();
+            foreach (var u in from)
+                if (!u.Frozen && (u.State == UnitState.Marching || u.State == UnitState.AtCastle || u.State == UnitState.Climbing))
+                    moving.Add(u);
+            foreach (var u in moving) ReleaseFromUser(u);
+            if (!byUser.TryGetValue(toUserId, out var to)) byUser[toUserId] = to = new List<Unit>();
+            foreach (var u in moving)
+            {
+                u.Reassign(toUserId, toName);
+                to.Add(u);
+                u.SetLeader(!balance.labelLeaderOnly || to.Count == 1);
+                if (u.IsLeader) u.ShowNameTag(true); // the swap should be seen
+                UnitSpawned?.Invoke(u);
+            }
+            int n = moving.Count;
+            moving.Clear();
+            return n;
+        }
+
         // ------------------------------------------------------------------ spawn / kill
 
         /// <summary>Spawn a unit at a table-top position. With climbOutward set, it first climbs

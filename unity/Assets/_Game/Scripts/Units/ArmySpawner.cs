@@ -68,7 +68,7 @@ namespace TinySiege.Units
         /// </summary>
         public int GrantRevenge(string userId, string name)
         {
-            if (rules == null || string.IsNullOrEmpty(userId) || rules.onHandHit == null || rules.onHandHit.Count == 0) return 0;
+            if (rules == null || string.IsNullOrEmpty(userId) || Unit.IsBotId(userId) || rules.onHandHit == null || rules.onHandHit.Count == 0) return 0;
             revenge.TryGetValue(userId, out var r);
             if (r.count > 0 && Time.time - r.lastAt < rules.revengeCooldownSec) return 0;
             if (rules.revengeMaxPerMatch > 0 && r.count >= rules.revengeMaxPerMatch) return 0;
@@ -119,17 +119,17 @@ namespace TinySiege.Units
                     {
                         lanes[user.id] = lane;
                         LaneChosen?.Invoke(user.id, user.name, lane);
-                        if (units.CountFor(user.id) == 0 && !HasQueued(user.id)) Grant(user, rules.onJoin);
+                        if (units.CountFor(user.id) == 0 && !HasQueued(user.id)) JoinGrant(user);
                         return;
                     }
                     if (units.CountFor(user.id) > 0 || HasQueued(user.id)) return;
                     if (rules.anyCommentSpawns || IsJoinCommand(ev.comment?.text, rules.joinKeywords))
-                        Grant(user, rules.onJoin);
+                        JoinGrant(user);
                     break;
                 }
                 case "join":
                     if (rules.roomJoinSpawns && units.CountFor(user.id) == 0 && !HasQueued(user.id))
-                        Grant(user, rules.onJoin);
+                        JoinGrant(user);
                     break;
                 case "like":
                 {
@@ -159,6 +159,37 @@ namespace TinySiege.Units
                     GiftSpawned?.Invoke(ev, tier.label, n);
                     break;
                 }
+            }
+        }
+
+        /// <summary>Set by FreeArmy: hand a fighting free-army squad to this viewer instead of spawning (true = done).</summary>
+        public System.Func<BridgeUser, bool> TryAdopt;
+
+        void JoinGrant(BridgeUser user)
+        {
+            if (TryAdopt != null && TryAdopt(user)) return;
+            Grant(user, rules.onJoin);
+        }
+
+        /// <summary>Queue one free-army squad (times × the units of a comment join). Returns units queued.</summary>
+        public int SpawnSquad(string id, string name, int times = 1)
+        {
+            if (rules == null) return 0;
+            var user = new BridgeUser { id = id, name = name };
+            int n = 0;
+            for (int i = 0; i < Mathf.Max(1, times); i++) n += Grant(user, rules.onJoin);
+            return n;
+        }
+
+        /// <summary>Free-army soldiers waiting in the spawn queue.</summary>
+        public int QueuedBots
+        {
+            get
+            {
+                int n = 0;
+                foreach (var r in queue)
+                    if (Unit.IsBotId(r.userId)) n++;
+                return n;
             }
         }
 

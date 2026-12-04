@@ -10,7 +10,7 @@ namespace TinySiege.Director
     {
         /// <summary>
         /// Viewer events: comment | gift | like | follow | share | join.
-        /// Game events: siege_arrived | castle_hp_below | crowd | idle | wave_start | match_won | match_lost.
+        /// Game events: siege_arrived | castle_hp_below | crowd | idle | only_free_army | wave_start | match_won | match_lost.
         /// </summary>
         public string @event = "";
         /// <summary>gift: total coins of the gift event must be within [minCoins, maxCoins] (0 = no max).</summary>
@@ -24,7 +24,7 @@ namespace TinySiege.Director
         public float value;
         /// <summary>crowd: units attacking the castle; like: likes in one event.</summary>
         public int minCount;
-        /// <summary>idle: seconds without any hand action.</summary>
+        /// <summary>idle / only_free_army: seconds without any hand action (only_free_army: and no viewer has soldiers).</summary>
         public float seconds;
     }
 
@@ -35,7 +35,7 @@ namespace TinySiege.Director
         public bool enabled = true;
         public ScenarioTrigger trigger = new();
         /// <summary>event_user_unit | event_unit | random_unit | random_infantry | biggest_siege |
-        /// crowd | top_damage_user | none</summary>
+        /// crowd | top_damage_user | free_army_unit | none</summary>
         public string target = "none";
         /// <summary>flick | pinch | slam | point | wave | thumbs_up | grab_to_tower (capture onto a watchtower)</summary>
         public string action = "point";

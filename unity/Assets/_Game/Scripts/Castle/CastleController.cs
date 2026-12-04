@@ -66,9 +66,13 @@ namespace TinySiege.Castle
             Hp = Mathf.Min(MaxHp, Hp + Mathf.Max(0, amount));
         }
 
+        /// <summary>Optional: adjusts incoming damage (amount, userId) → amount. Used to keep the free army from winning.</summary>
+        public System.Func<int, string, int> DamageFilter;
+
         public void Damage(int amount, string userId, string displayName)
         {
             if (!Vulnerable || IsDestroyed || amount <= 0) return;
+            if (DamageFilter != null && (amount = DamageFilter(amount, userId)) <= 0) return;
             Hp = Mathf.Max(0, Hp - amount);
             shakeTimer = 0.12f;
             Damaged?.Invoke(amount, userId, displayName);

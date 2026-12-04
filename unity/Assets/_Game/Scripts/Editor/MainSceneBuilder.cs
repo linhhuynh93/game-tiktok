@@ -193,10 +193,14 @@ namespace TinySiege.EditorTools
             Wire(liveOps, ("config", engagement), ("bridge", bridge), ("match", match), ("units", manager),
                 ("spawner", spawner), ("prisoners", prisoners));
 
+            // Free army: game-run filler soldiers while the room is quiet (clearly not viewers).
+            var freeArmy = systems.AddComponent<FreeArmy>();
+            Wire(freeArmy, ("config", engagement), ("match", match), ("units", manager), ("spawner", spawner), ("castle", castle));
+
             // Step 7: real uGUI HUD (replaces the IMGUI placeholder).
             var gameHud = systems.AddComponent<GameHud>();
             Wire(gameHud, ("match", match), ("spawner", spawner), ("units", manager), ("bridge", bridge),
-                ("liveOps", liveOps), ("progress", progress));
+                ("liveOps", liveOps), ("progress", progress), ("freeArmy", freeArmy));
 
             // Person on duty: hotkeys from scenarios/_operator.json, automatic on/off, mic ducking.
             var op = systems.AddComponent<OperatorConsole>();

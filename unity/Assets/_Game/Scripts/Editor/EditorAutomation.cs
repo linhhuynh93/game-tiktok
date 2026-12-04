@@ -174,6 +174,14 @@ namespace TinySiege.EditorTools
                     if (System.IO.File.Exists(f)) System.IO.File.Delete(f);
                     return "viewer progress file deleted";
                 }
+                case "freearmy":
+                {
+                    // "freearmy on|off": switch the free army for this Play session.
+                    var fa2 = UnityEngine.Object.FindAnyObjectByType<FreeArmy>();
+                    if (fa2 == null) return "ERROR no FreeArmy";
+                    if (arg == "on" || arg == "off") fa2.Enabled = arg == "on";
+                    return fa2.Status();
+                }
                 case "difficulty":
                     // "difficulty reset": forget the remembered adaptive castle HP (takes effect next Play).
                     UnityEngine.PlayerPrefs.DeleteKey("TinySiege.AdaptiveCastleHp");
@@ -379,6 +387,8 @@ namespace TinySiege.EditorTools
                 var ops = UnityEngine.Object.FindAnyObjectByType<LiveOps>();
                 if (ops != null)
                     sb.AppendLine($"liveops: voteOpen={ops.VotingOpen} forWave={ops.VotingForWave} votes={ops.VoteCount(0)}/{ops.VoteCount(1)}/{ops.VoteCount(2)} active={ops.ActiveVote?.label ?? "-"} jail={ops.JailbreakPoints}/{ops.JailbreakNeeded} golden={ops.GoldenHour} lastCombo={ops.LastCombo} lastMul={ops.LastGiftMultiplier:0.##}");
+                var fa = UnityEngine.Object.FindAnyObjectByType<FreeArmy>();
+                if (fa != null) sb.AppendLine(fa.Status());
                 sb.AppendLine($"operatorWindow open={EditorWindow.HasOpenInstances<OperatorWindow>()} inGameOverlay={UnityEngine.Object.FindAnyObjectByType<TinySiege.UI.DebugHud>()?.Visible}");
                 var opc = UnityEngine.Object.FindAnyObjectByType<OperatorConsole>();
                 var dir = UnityEngine.Object.FindAnyObjectByType<HandDirector>();

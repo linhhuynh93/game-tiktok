@@ -231,6 +231,22 @@
     {
       "id": "capture_full_01",
       "text": "Hết chỗ nhốt rồi… bay đi {name}!"
+    },
+    {
+      "id": "free_army_01",
+      "text": "Không ai vô cứu tụi nó hả? Comment join đi!"
+    },
+    {
+      "id": "free_army_02",
+      "text": "Lính tự do yếu xìu, chat vô thay chỗ đi nè!"
+    },
+    {
+      "id": "free_army_03",
+      "text": "Còn trống chỗ đó, ai join làm tướng không?"
+    },
+    {
+      "id": "free_army_04",
+      "text": "Một mình tao chơi với lính hoang buồn quá!"
     }
   ]
 }

@@ -23,6 +23,7 @@ namespace TinySiege.UI
         [SerializeField] BridgeClient bridge;
         [SerializeField] LiveOps liveOps;
         [SerializeField] ViewerProgress progress;
+        [SerializeField] FreeArmy freeArmy;
 
         [Header("Vị trí (pixel ở khung 1080x1920, tính từ mép trên)")]
         [SerializeField] float topY = 250f;
@@ -134,6 +135,11 @@ namespace TinySiege.UI
                 liveOps.JailbreakDone += OnJailbreak;
                 liveOps.GoldenHourStarted += OnGoldenHour;
             }
+            if (freeArmy != null)
+            {
+                freeArmy.Invite += OnFreeArmyInvite;
+                freeArmy.Adopted += OnFreeArmyAdopted;
+            }
         }
 
         void OnDestroy()
@@ -154,6 +160,11 @@ namespace TinySiege.UI
                 liveOps.VoteApplied -= OnVoteApplied;
                 liveOps.JailbreakDone -= OnJailbreak;
                 liveOps.GoldenHourStarted -= OnGoldenHour;
+            }
+            if (freeArmy != null)
+            {
+                freeArmy.Invite -= OnFreeArmyInvite;
+                freeArmy.Adopted -= OnFreeArmyAdopted;
             }
         }
 
@@ -339,8 +350,21 @@ namespace TinySiege.UI
             ShowBanner($"rev:{userId}", $"<b>{name}</b> bị bàn tay trêu!", $"+{n} {unit} báo thù", Teal, lowPriority: true);
         }
 
-        void OnCaptured(Unit u) =>
+        void OnCaptured(Unit u)
+        {
+            if (u.IsBot) return; // free army: no news
             ShowBanner($"cap:{u.UserId}:{u.SpawnSeq}", $"<b>{u.DisplayName}</b> bị bắt làm tù binh!", "Bắn tên cho thành · thả tim để tháo dây", Green);
+        }
+
+        static readonly Color Grey = new(0.7f, 0.7f, 0.7f, 1f);
+
+        void OnFreeArmyInvite(string joinWord) =>
+            ShowBanner("freearmy:invite", $"Comment <color=#FFC83A>{joinWord}</color> để thay chỗ lính tự do!",
+                "Lính xám là quân của game · vào là có lính mang tên bạn", Grey, lowPriority: true);
+
+        void OnFreeArmyAdopted(string viewer, string botName, int n) =>
+            ShowBanner($"freearmy:adopt:{viewer}", $"<b>{viewer}</b> thay chỗ {botName}!",
+                $"Nhận ngay {n} lính đang đánh", Teal);
 
         // ------------------------------------------------------------------ banners
 
@@ -452,7 +476,8 @@ namespace TinySiege.UI
             UpdateLegendPage();
             ReservedTopPx = match.State == MatchState.Ended
                 ? ResultsTop + ResultsH + 16f + banners.Count * (BannerH + 12f) // under the board and its banners
-                : Mathf.Lerp(bannerY + 40f, lobbyY + LobbyH * 0.5f + 16f, lobbyGroup.alpha);
+                : Mathf.Max(Mathf.Lerp(bannerY + 40f, lobbyY + LobbyH * 0.5f + 16f, lobbyGroup.alpha),
+                    banners.Count > 0 ? BannerTop() + banners.Count * (BannerH + 12f) + 4f : 0f); // never over a banner
             UpdateOps();
             // Fit the panel to the text (the font may only be ready after the first frame).
             float lh = legendText.preferredHeight + 24f;

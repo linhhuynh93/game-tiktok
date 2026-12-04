@@ -187,7 +187,7 @@ namespace TinySiege.Director
 
         void OnCastleDamaged(int amount, string userId, string name)
         {
-            if (State != MatchState.Playing) return;
+            if (State != MatchState.Playing || Unit.IsBotId(userId)) return; // free army: no score, no difficulty change
             Stats.AddDamage(userId, name, amount);
             matchDamage += amount;
         }
@@ -199,6 +199,7 @@ namespace TinySiege.Director
 
         void OnUnitSpawned(Unit u)
         {
+            if (u.IsBot) return; // free army: not a viewer (no stats, no lobby extension)
             Stats.AddSpawn(u.UserId, u.DisplayName);
             // People still arriving: give the lobby a little longer (capped), so late joiners make the start.
             if (State == MatchState.Lobby && lobbyViewers.Add(u.UserId))
@@ -215,17 +216,17 @@ namespace TinySiege.Director
 
         void OnUnitKilled(Unit u)
         {
-            if (State == MatchState.Playing) Stats.AddLoss(u.UserId, u.DisplayName);
+            if (State == MatchState.Playing && !u.IsBot) Stats.AddLoss(u.UserId, u.DisplayName);
         }
 
         void OnUnitCaptured(Unit u)
         {
-            if (State == MatchState.Playing) Stats.AddCapture(u.UserId, u.DisplayName);
+            if (State == MatchState.Playing && !u.IsBot) Stats.AddCapture(u.UserId, u.DisplayName);
         }
 
         void OnShooterKill(string userId, string name, Unit victim)
         {
-            if (State == MatchState.Playing) Stats.AddPrisonerKill(userId, name);
+            if (State == MatchState.Playing && !Unit.IsBotId(userId)) Stats.AddPrisonerKill(userId, name);
         }
 
         // ------------------------------------------------------------------ operator / debug

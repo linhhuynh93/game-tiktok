@@ -50,8 +50,14 @@ namespace TinySiege.Units
         public UnitTypeDef Type { get; private set; }
         public bool HasAnimator => animator != null;
 
+        /// <summary>User ids of the game's own "free army" (not real viewers) start with this.</summary>
+        public const string BotPrefix = "npc:";
+        public static bool IsBotId(string userId) => userId != null && userId.StartsWith(BotPrefix, System.StringComparison.Ordinal);
+
         public string UserId { get; private set; }
         public string DisplayName { get; private set; }
+        /// <summary>Belongs to the free army (game-run filler soldiers, never a viewer).</summary>
+        public bool IsBot => IsBotId(UserId);
         public UnitState State { get; set; }
         public Vector3 Target { get; set; }
         public float Speed { get; set; }
@@ -190,6 +196,18 @@ namespace TinySiege.Units
             Hidden = hidden;
             if (body != null) body.gameObject.SetActive(!hidden);
             if (hidden && Bar != null) Bar.Hide();
+            RefreshLabel();
+        }
+
+        /// <summary>A viewer takes over this (free-army) soldier: new owner and name, white tag, full HP.</summary>
+        public void Reassign(string userId, string displayName)
+        {
+            UserId = userId;
+            DisplayName = displayName;
+            Level = 1;
+            Hp = MaxHp; // a fresh start for the viewer
+            if (Bar != null) Bar.Hide();
+            if (!IsPrisoner) SetLabelColor(Color.white);
             RefreshLabel();
         }
 

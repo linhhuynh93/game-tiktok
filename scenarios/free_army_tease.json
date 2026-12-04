@@ -1,0 +1,20 @@
+{
+  "id": "free_army_tease",
+  "trigger": {
+    "event": "only_free_army",
+    "seconds": 3
+  },
+  "target": "free_army_unit",
+  "action": "flick",
+  "lines": [
+    "free_army_01",
+    "free_army_02",
+    "free_army_03",
+    "free_army_04"
+  ],
+  "vfx": "dust_poof",
+  "cooldownSec": 14,
+  "weight": 1.0,
+  "priority": 1,
+  "waitSec": 3
+}

@@ -189,6 +189,8 @@ namespace TinySiege.Director
             float hp = match.Castle.HpFraction;
             int crowd = units.CrowdAtCastle(out _);
             float idle = Time.time - lastActionTime;
+            units.CountOwners(out int viewers, out int botSquads);
+            bool onlyFreeArmy = viewers == 0 && botSquads > 0;
             foreach (var sc in library.Scenarios)
             {
                 if (!sc.enabled || !Ready(sc)) continue;
@@ -198,6 +200,7 @@ namespace TinySiege.Director
                     "castle_hp_below" => hp < t.value,
                     "crowd" => crowd >= t.minCount,
                     "idle" => idle >= t.seconds,
+                    "only_free_army" => onlyFreeArmy && idle >= t.seconds,
                     _ => false,
                 };
                 if (hit) Enqueue(sc, null, null, null, 0, null);
@@ -343,6 +346,8 @@ namespace TinySiege.Director
                     return units.BiggestSiege();
                 case "random_infantry":
                     return units.PickRandom(u => !u.IsHeavy && units.IsOverTable(u.transform.position));
+                case "free_army_unit":
+                    return units.PickRandom(u => u.IsBot && !u.IsHeavy && units.IsOverTable(u.transform.position));
                 case "random_unit":
                     return units.PickRandom(u => units.IsOverTable(u.transform.position) && (!infantryOnly || !u.IsHeavy));
                 case "top_damage_user":

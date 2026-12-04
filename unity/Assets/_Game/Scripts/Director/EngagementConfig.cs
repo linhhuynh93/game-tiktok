@@ -83,6 +83,31 @@ namespace TinySiege.Director
         public float comboStep = 0.25f;
         public float comboMaxMultiplier = 2f;
 
+        [Header("Lính tự do (quân của game khi phòng vắng, KHÔNG giả người xem)")]
+        public bool freeArmyEnabled = true;
+        [Tooltip("Tên hiện trên lính tự do (rõ là quân của game, không đặt tên giống người thật).")]
+        public string[] freeArmyNames = { "Lính tự do", "Quân đánh thuê", "Lính hoang" };
+        [Tooltip("Màu tên lính tự do (khác màu trắng của người xem).")]
+        public Color freeArmyLabelColor = new(0.72f, 0.72f, 0.72f, 1f);
+        [Tooltip("Số tốp lính tự do tối đa trên bàn khi không có ai chơi.")]
+        public int freeArmyMaxSquads = 5;
+        [Tooltip("Mỗi tốp = chừng này lần lính của 1 comment join (người xem vào thay chỗ nhận cả tốp).")]
+        public int freeArmySquadSize = 2;
+        [Tooltip("Có chừng này người xem thật đang có lính thì không gọi thêm lính tự do (rút dần theo tỉ lệ).")]
+        public int freeArmyFullAtViewers = 6;
+        [Tooltip("Giây giữa 2 lần gọi thêm 1 tốp.")]
+        public float freeArmySpawnIntervalSec = 4f;
+        [Tooltip("Gọi lính tự do cả lúc chuẩn bị (sảnh chờ) để bàn không trống.")]
+        public bool freeArmyInLobby = true;
+        [Tooltip("Nhân sát thương lính tự do gây cho thành.")]
+        public float freeArmyCastleDamageMultiplier = 0.5f;
+        [Tooltip("Lính tự do không đánh được thành xuống dưới mức máu này (0.5 = 50%): chỉ người xem thật mới phá được thành.")]
+        [Range(0f, 1f)] public float freeArmyCastleFloor = 0.5f;
+        [Tooltip("Người xem mới comment join thì nhận luôn 1 tốp lính tự do đang đánh (đổi tên ngay).")]
+        public bool freeArmyAdopt = true;
+        [Tooltip("Mỗi chừng này giây hiện 1 lời mời khi còn lính tự do trên bàn (0 = tắt).")]
+        public float freeArmyInviteEverySec = 25f;
+
         public int LevelForXp(long xp)
         {
             if (xpLevelBase <= 0) return 1;
