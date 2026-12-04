@@ -646,6 +646,8 @@ namespace TinySiege.UI
             var lost = s.MostLost();
             var spawned = s.MostSpawned();
             var avenged = s.MostAvenged();
+            var flown = s.MostFlown();
+            if (flown != null) sb.Append($"<color=#FFC83A>Bay xa nhất:</color> <b>{flown.name}</b> <color=#FFFFFFAA>({FunFx.FormatCm(flown.flightCm)})</color>\n");
             Title("Tù binh trung thành", loyal, loyal?.prisonerKills ?? 0);
             Title("Bị tay trêu nhiều nhất", avenged, avenged?.revenge ?? 0);
             Title("Bị bắt nhiều nhất", captured, captured?.captured ?? 0);

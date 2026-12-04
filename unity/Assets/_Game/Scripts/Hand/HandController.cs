@@ -34,6 +34,8 @@ namespace TinySiege.Hand
         [SerializeField] PrisonerTowers prisoners;
 
         public bool Busy { get; private set; }
+        /// <summary>The last flick was a "super flick" (extra power).</summary>
+        public bool LastFlickSuper { get; private set; }
         /// <summary>Runtime switch for the random demo (initialised from HandConfig.autoDemo).</summary>
         public bool AutoDemoEnabled { get; set; }
         public HandAction? CurrentAction { get; private set; }
@@ -288,7 +290,10 @@ namespace TinySiege.Hand
             if (!Valid(unit, gen)) yield break;
 
             // Snap!
-            var vel = dir * config.flickSpeed + Vector3.up * config.flickUpSpeed;
+            bool super = Random.value < config.superFlickChance;
+            float power = super ? config.superFlickMultiplier : Random.Range(config.flickPowerRange.x, config.flickPowerRange.y);
+            LastFlickSuper = super;
+            var vel = dir * (config.flickSpeed * power) + Vector3.up * (config.flickUpSpeed * Mathf.Lerp(1f, power, 0.6f));
             var spin = new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), Random.Range(-1f, 1f)).normalized * config.flickSpinDeg;
             yield return PoseTo(HandPose.FlickRelease, 0.035f);
             ReleaseTarget();

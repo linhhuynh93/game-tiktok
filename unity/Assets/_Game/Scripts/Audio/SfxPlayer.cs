@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TinySiege.Audio
 {
-    public enum Sfx { Flick, Slam, Pinch, Capture, Gift, BigGift, Wave, Win, Lose, CastleHit }
+    public enum Sfx { Flick, Slam, Pinch, Capture, Gift, BigGift, Wave, Win, Lose, CastleHit, Whee, Boing, Pop, Record }
 
     /// <summary>One-shot sound effects with a small voice pool and per-sound spam guard.</summary>
     public class SfxPlayer : MonoBehaviour

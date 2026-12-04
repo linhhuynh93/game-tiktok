@@ -273,3 +273,13 @@ Khi phòng vắng, game tự gọi vài tốp "lính tự do" (tên xám: Lính 
 - Lời mời "Comment join để thay chỗ lính tự do!" mỗi 25s; tay trêu lính tự do (scenarios/free_army_tease.json, trigger `only_free_army`, target `free_army_unit`).
 - Chỉnh trong EngagementConfig → "Lính tự do". Lệnh tự động: `freearmy on|off` (status có dòng freeArmy).
 - `--simulate` của bridge tạo tên người xem giả: chỉ để test, KHÔNG bật khi live thật.
+
+## Lớp hài hước – FunFx (2026-12-05)
+`UI/FunFx.cs` + `Config/FunConfig.asset` (chỉnh chữ, tỉ lệ, giới hạn trong asset):
+- Comment của người xem hiện thành bóng thoại trên đầu lính của họ (đã lọc tục ở bridge, comment bị gắn cờ thì không hiện; chặn markup).
+- Lính bị búng/đập la hét ("Áaaa!", "Mẹ ơiii!"…), tiếng huýt sáo bay + "boing" khi rơi xuống; bị nhón thì kêu "Thả tui ra!".
+- Chữ tượng thanh: BÚNG!/TẠCH! (búng), RẦM!!/UỲNH!! (đập), "TRÚNG N ĐỨA!" khi đập trúng ≥3.
+- Đo bay xa theo cm bàn thật (10cm/đơn vị), "RỚT KHỎI BÀN!"; kỷ lục ván → banner + dòng "Bay xa nhất" ở màn kết quả (chỉ người xem thật).
+- Lực búng ngẫu nhiên + 12% "SIÊU BÚNG!!!" (HandConfig flickPowerRange / superFlickChance) để kỷ lục có đua.
+- Số sát thương "-N" gộp mỗi 0.35s trên thành.
+- Âm thanh mới (tools/audio/make_sfx.py): whee, boing, pop, record.

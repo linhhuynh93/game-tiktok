@@ -19,6 +19,8 @@ namespace TinySiege.Director
             public int prisonerKills;
             /// <summary>Revenge units this viewer got for being picked on by the hand.</summary>
             public int revenge;
+            /// <summary>Longest flight of one of this viewer's soldiers (cm on the real table).</summary>
+            public float flightCm;
         }
 
         readonly Dictionary<string, Entry> entries = new();
@@ -67,6 +69,21 @@ namespace TinySiege.Director
 
         public int TotalRevenge { get; private set; }
 
+        /// <summary>Returns true if this is a new longest flight for the match.</summary>
+        public bool AddFlight(string userId, string name, float cm)
+        {
+            var e = Get(userId, name);
+            if (cm > e.flightCm) e.flightCm = cm;
+            if (cm <= BestFlightCm) return false;
+            BestFlightCm = cm;
+            return true;
+        }
+
+        public float BestFlightCm { get; private set; }
+
+        public Entry MostFlown() =>
+            entries.Values.Where(e => e.flightCm > 0f).OrderByDescending(e => e.flightCm).FirstOrDefault();
+
         public Entry MostAvenged() =>
             entries.Values.Where(e => e.revenge > 0).OrderByDescending(e => e.revenge).FirstOrDefault();
 
@@ -89,6 +106,7 @@ namespace TinySiege.Director
         {
             entries.Clear();
             TotalDamage = TotalSpawned = TotalLost = TotalRevenge = 0;
+            BestFlightCm = 0f;
         }
     }
 }

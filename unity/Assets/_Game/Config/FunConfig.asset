@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 886b6274df7834deca1a10c6ab3b0f31, type: 3}
+  m_Name: FunConfig
+  m_EditorClassIdentifier: Assembly-CSharp::TinySiege.UI.FunConfig
+  commentBubbles: 1
+  commentMaxChars: 42
+  commentSec: 3.5
+  commentUserCooldownSec: 2.5
+  maxCommentBubbles: 6
+  screamChance: 0.8
+  screams:
+  - "\xC1aaa!"
+  - "M\u1EB9 \u01A1iii!"
+  - "C\u1EE9u tuiii!"
+  - Wheee~
+  - "Bay n\xE8ee!"
+  - "\u1ED0i gi\u1EDDi \u01A1i!"
+  - "T\u1EA1m bi\u1EC7t!"
+  - "\xC1 \u0111\xF9!"
+  pinchedLines:
+  - "Th\u1EA3 tui ra!"
+  - "\xCA \xEA \xEA!"
+  - "Nh\u1ED9t qu\xE1!"
+  - "B\u1ECF xu\u1ED1ng!"
+  flickWords:
+  - "B\xDANG!"
+  - "T\u1EA0CH!"
+  - "V\xC8O!"
+  - "P\u1EB6C!"
+  slamWords:
+  - "R\u1EA6M!!"
+  - "B\u1ED0P!!"
+  - "U\u1EF2NH!!"
+  - "B\u1EB8P!!"
+  pinchWords:
+  - "T\xD3M!"
+  - "B\u1EAET N\xC8!"
+  slamComboMin: 3
+  flightDistance: 1
+  cmPerUnit: 10
+  minShowCm: 15
+  minRecordCm: 40
+  offTableText: "R\u1EDAT KH\u1ECEI B\xC0N!"
+  damageNumbers: 1
+  damageGroupSec: 0.35

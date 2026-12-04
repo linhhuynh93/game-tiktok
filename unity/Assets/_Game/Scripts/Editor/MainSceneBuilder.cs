@@ -202,6 +202,12 @@ namespace TinySiege.EditorTools
             Wire(gameHud, ("match", match), ("spawner", spawner), ("units", manager), ("bridge", bridge),
                 ("liveOps", liveOps), ("progress", progress), ("freeArmy", freeArmy));
 
+            // Comedy layer: comment bubbles over soldiers, screams, comic words, flight records, damage numbers.
+            var funConfig = LoadOrCreate<FunConfig>($"{ConfigDir}/FunConfig.asset");
+            var fun = systems.AddComponent<FunFx>();
+            Wire(fun, ("config", funConfig), ("units", manager), ("hand", handCtl), ("bridge", bridge), ("castle", castle),
+                ("match", match), ("sfx", Object.FindAnyObjectByType<TinySiege.Audio.SfxPlayer>()), ("hud", gameHud));
+
             // Person on duty: hotkeys from scenarios/_operator.json, automatic on/off, mic ducking.
             var op = systems.AddComponent<OperatorConsole>();
             Wire(op, ("director", director), ("music", Object.FindAnyObjectByType<TinySiege.Audio.MusicPlayer>()));

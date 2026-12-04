@@ -142,3 +142,34 @@ write("lose", lowpass(mix(*[at(i * 0.38, tone(note(n), 0.45 if i < 3 else 1.2, 0
 
 # Castle hit: dull stone knock.
 write("castle_hit", mix(tone(130, 0.18, 0.05, 0.8, f_end=90, attack=0.001), lowpass(noise(0.12, 0.025, 0.7, attack=0.001), 1600)))
+
+
+# ---- comedy layer (FunFx) ----
+
+def wobble(f0, f1, sec, rate, depth, decay, amp=1.0, attack=0.005):
+    """Sine gliding f0 -> f1 with a fast wobble (cartoon spring / slide whistle)."""
+    n = int(sec * SR)
+    e = env(n, attack, decay)
+    out, ph = [], 0.0
+    for i in range(n):
+        t = i / n
+        f = f0 * (f1 / f0) ** t
+        f *= 1 + depth * math.sin(2 * math.pi * rate * i / SR)
+        ph += 2 * math.pi * f / SR
+        out.append(math.sin(ph) * e[i] * amp)
+    return out
+
+
+# Whee: slide whistle up then down (a soldier flying away).
+write("whee", mix(wobble(700, 1700, 0.28, 7, 0.02, 0.5, 0.8), at(0.26, wobble(1700, 520, 0.5, 7, 0.025, 0.45, 0.8))), peak=0.7)
+
+# Boing: wobbly spring as a flying soldier lands.
+write("boing", mix(wobble(190, 150, 0.45, 19, 0.18, 0.18, 1.0), at(0.0, tone(95, 0.12, 0.04, 0.5, f_end=70))), peak=0.8)
+
+# Bubble pop: a viewer's comment pops up over their soldier.
+write("pop", mix(tone(520, 0.07, 0.025, 1.0, f_end=1300)), peak=0.5)
+
+# Record: short "ta-da!" for a new flying-distance record.
+write("record", mix(at(0.0, tone(note(79), 0.14, 0.08, 0.6, "square", attack=0.005)),
+                    at(0.13, tone(note(84), 0.6, 0.35, 0.6, "square", attack=0.005)),
+                    *[at(0.15 + i * 0.04, bell(note(n), 0.5, 0.2, 0.25)) for i, n in enumerate([96, 100, 103])]))

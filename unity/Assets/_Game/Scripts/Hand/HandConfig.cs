@@ -52,6 +52,11 @@ namespace TinySiege.Hand
         public float flickUpSpeed = 6f;
         public float flickSpinDeg = 900f;
         public float flickWindupSec = 0.22f;
+        [Tooltip("Lực búng ngẫu nhiên: nhân tốc độ trong khoảng này (bay xa gần khác nhau, có kỷ lục để đua).")]
+        public Vector2 flickPowerRange = new(0.75f, 1.25f);
+        [Tooltip("Thỉnh thoảng búng cực mạnh (SIÊU BÚNG).")]
+        [Range(0f, 1f)] public float superFlickChance = 0.12f;
+        public float superFlickMultiplier = 1.6f;
 
         [Header("Nhón (pinch)")]
         public float pinchLiftHeight = 2.4f;

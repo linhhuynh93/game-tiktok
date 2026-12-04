@@ -28,6 +28,10 @@ namespace TinySiege.EditorTools
             (Sfx.Win, "win", 0.8f, 0f),
             (Sfx.Lose, "lose", 0.8f, 0f),
             (Sfx.CastleHit, "castle_hit", 0.35f, 0.12f),
+            (Sfx.Whee, "whee", 0.45f, 0.15f),
+            (Sfx.Boing, "boing", 0.5f, 0.12f),
+            (Sfx.Pop, "pop", 0.35f, 0.2f),
+            (Sfx.Record, "record", 0.7f, 0f),
         };
 
         static VoicePlayer BuildAudio(GameObject systems, BridgeClient bridge, HandController hand, MatchDirector match,
