@@ -126,6 +126,7 @@ namespace TinySiege.UI
                 sb.Append($"\n[{op.AutoKeyName}] tay {(auto ? "<color=#6f6>TỰ ĐỘNG</color>" : "<color=#ff6>CHỈ THEO PHÍM</color>")}" +
                           $"   [{op.MicKeyName}] mic {(op.MicOn ? $"<color=#6f6>BẬT</color> {op.MicLevel:0.000}" : "tắt")}" +
                           (op.Talking ? "  <color=#ff6>đang nói</color>" : "") +
+                          $"   [{op.LoopKeyName}] vòng chơi: {(op.Match != null && (op.Match.Halted || op.Match.StopAfterThisMatch) ? $"<color=#ff6>{op.LoopState()}</color>" : op.LoopState())}" +
                           (string.IsNullOrEmpty(op.LastMessage) ? "" : $"   · {op.LastMessage}"));
                 text += sb.ToString();
                 lines += 3;

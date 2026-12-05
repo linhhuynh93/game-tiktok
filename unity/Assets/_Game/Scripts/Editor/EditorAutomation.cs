@@ -160,10 +160,11 @@ namespace TinySiege.EditorTools
                     if (op == null) return "ERROR no OperatorConsole";
                     var opArgs = arg.Split(' ');
                     if (opArgs[0] == "auto") { op.ToggleAutomatic(); return op.LastMessage; }
+                    if (opArgs[0] == "loop") { op.ToggleLoop(); return $"{op.LastMessage} · {op.LoopState()}"; }
                     if (opArgs[0] == "talk" && opArgs.Length > 1 && float.TryParse(opArgs[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float lv))
                     { op.SimulateLevel(lv); return $"mic level {lv}"; }
                     if (int.TryParse(opArgs[0], out int idx)) return op.FireIndex(idx) ? op.LastMessage : "ERROR no hotkey";
-                    return "ERROR usage: operator <n> | auto | talk <level>";
+                    return "ERROR usage: operator <n> | auto | loop | talk <level>";
                 }
                 case "progress":
                 {
@@ -395,7 +396,7 @@ namespace TinySiege.EditorTools
                 var opc = UnityEngine.Object.FindAnyObjectByType<OperatorConsole>();
                 var dir = UnityEngine.Object.FindAnyObjectByType<HandDirector>();
                 if (opc != null)
-                    sb.AppendLine($"operator: hotkeys={opc.Hotkeys.Count} auto={dir?.Automatic} mic={opc.MicOn} talking={opc.Talking} last=[{opc.LastMessage}] lobbyExtended={m.LobbyExtendedSec:0}s");
+                    sb.AppendLine($"operator: hotkeys={opc.Hotkeys.Count} auto={dir?.Automatic} mic={opc.MicOn} talking={opc.Talking} loop=[{opc.LoopState()}] matchNo={m.MatchNumber} last=[{opc.LastMessage}] lobbyExtended={m.LobbyExtendedSec:0}s");
                 var prog = UnityEngine.Object.FindAnyObjectByType<ViewerProgress>();
                 if (prog != null)
                 {

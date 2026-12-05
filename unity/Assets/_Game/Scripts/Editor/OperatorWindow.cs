@@ -192,6 +192,10 @@ namespace TinySiege.EditorTools
             {
                 if (Btn($"[{op.AutoKeyName}] Tay tự động bật/tắt")) op.ToggleAutomatic();
                 if (Btn($"[{op.MicKeyName}] Mic bật/tắt")) op.ToggleMic();
+                if (Btn(op.Match != null && op.Match.Halted ? $"[{op.LoopKeyName}] Chạy tiếp ván mới"
+                        : op.Match != null && op.Match.StopAfterThisMatch ? $"[{op.LoopKeyName}] Bỏ dừng (tự chạy lại)"
+                        : $"[{op.LoopKeyName}] Dừng sau ván này")) op.ToggleLoop();
+                EditorGUILayout.LabelField($"Vòng chơi: {op.LoopState()}");
             }
             if (!string.IsNullOrEmpty(op.LastMessage)) EditorGUILayout.LabelField(op.LastMessage, rich);
         }

@@ -154,12 +154,15 @@ LIVE THAT
 PHIM TAT (bam khi cua so game dang duoc chon)
 - F1  : hien/an lop debug (CHU Y: lop nay lot len stream)
 - F2  : doi cua so: vua man hinh <-> dung 1080x1920 (net nhat cho OBS, can man hinh doc)
+- F4  : vong choi: dang chay = DUNG sau van nay (bam lai de bo) / dang dung = CHAY TIEP van moi
 - F5-F10 : ban tay lam hanh dong (xem scenarios\_operator.json)
 - F11 : bat/tat mic (nhac nho lai khi ban noi)
 - F12 : ban tay tu dong bat/tat
 
 SUA NOI DUNG KHONG CAN BUILD LAI
 - scenarios\*.json : kich ban ban tay, cau thoai (scenarios\_lines.json), phim tat (_operator.json)
+- scenarios\_operator.json : autoRestart (het van tu chay van moi, mac dinh true),
+  stopAfterMatches (tu dung sau N van, 0 = chay mai den khi bam F4)
 - assets\audio\lines\ : file thu am cau thoai (ten = id cau thoai, .wav/.ogg/.mp3)
 - bridge\config\ : giong doc (tts.json), tu cam (banned-words.txt)
 

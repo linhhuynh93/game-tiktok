@@ -44,6 +44,19 @@ namespace TinySiege.Director
         /// <summary>Seconds the lobby was stretched because new viewers kept joining.</summary>
         public float LobbyExtendedSec { get; private set; }
 
+        // ---- auto-restart loop (settings in scenarios/_operator.json, key F4 by default)
+        /// <summary>After the results screen, go straight into a new match. Off: stop on the results screen.</summary>
+        public bool AutoRestart { get; set; } = true;
+        /// <summary>Stop by itself after this many matches in a row (0 = run until stopped).</summary>
+        public int StopAfterMatches { get; set; }
+        /// <summary>The operator asked to stop once the current match ends.</summary>
+        public bool StopAfterThisMatch { get; set; }
+        /// <summary>Stopped on the results screen, waiting for <see cref="ContinueLoop"/>.</summary>
+        public bool Halted { get; private set; }
+        /// <summary>Matches started since the loop last (re)started.</summary>
+        public int MatchesThisRun { get; private set; }
+        public event Action<bool> HaltedChanged;
+
         public event Action<MatchState> StateChanged;
         public event Action<int> WaveStarted;
         public event Action<MatchResult> MatchEnded;
@@ -79,6 +92,7 @@ namespace TinySiege.Director
 
         void Update()
         {
+            if (Halted) return;
             TimeLeft -= Time.deltaTime;
             if (State == MatchState.Playing) matchElapsed += Time.deltaTime;
             else if (State == MatchState.Lobby) lobbyElapsed += Time.deltaTime;
@@ -94,9 +108,37 @@ namespace TinySiege.Director
                     else EndMatch(MatchResult.StreamerWin);
                     break;
                 case MatchState.Ended:
-                    EnterLobby();
+                    if (ShouldHalt())
+                    {
+                        Halted = true;
+                        TimeLeft = 0f;
+                        Debug.Log($"[TinySiege] Dừng sau ván {MatchNumber} ({HaltReason})");
+                        HaltedChanged?.Invoke(true);
+                    }
+                    else EnterLobby();
                     break;
             }
+        }
+
+        bool ShouldHalt() =>
+            StopAfterThisMatch || !AutoRestart || (StopAfterMatches > 0 && MatchesThisRun >= StopAfterMatches);
+
+        /// <summary>Why the loop stops (or will stop) after this match; "" when it keeps going.</summary>
+        public string HaltReason =>
+            StopAfterThisMatch ? "người trực bấm dừng"
+            : !AutoRestart ? "tắt tự chạy lại"
+            : StopAfterMatches > 0 && MatchesThisRun >= StopAfterMatches ? $"đủ {StopAfterMatches} ván"
+            : "";
+
+        /// <summary>Leave the stopped results screen and start a new lobby (also clears a pending stop).</summary>
+        public void ContinueLoop()
+        {
+            StopAfterThisMatch = false;
+            if (!Halted) return;
+            Halted = false;
+            MatchesThisRun = 0;
+            HaltedChanged?.Invoke(false);
+            EnterLobby();
         }
 
         // ------------------------------------------------------------------ phases
@@ -124,6 +166,7 @@ namespace TinySiege.Director
         void StartMatch()
         {
             MatchNumber++;
+            MatchesThisRun++;
             matchDamage = 0;
             matchElapsed = 0f;
             castle.Vulnerable = true;

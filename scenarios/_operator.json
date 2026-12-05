@@ -2,6 +2,10 @@
   "_comment": "Phím nóng cho người trực (bàn phím máy chạy game). key = tên phím Unity Input System (F5, F6, Numpad1...). scenario = id kịch bản trong scenarios/. Sửa xong bấm Play lại.",
   "autoToggleKey": "F12",
   "micToggleKey": "F11",
+  "_loop": "Hết ván tự chạy ván mới. autoRestart=false: dừng ở màn kết quả. stopAfterMatches=N: tự dừng sau N ván liên tiếp (0 = chạy mãi). Phím loopToggleKey: đang chạy = dừng sau ván này (bấm lại để bỏ), đang dừng = chạy tiếp.",
+  "autoRestart": true,
+  "stopAfterMatches": 0,
+  "loopToggleKey": "F4",
   "hotkeys": [
     { "key": "F5", "scenario": "idle_flick_random", "label": "Búng 1 lính" },
     { "key": "F6", "scenario": "idle_pinch_random", "label": "Nhón 1 lính" },

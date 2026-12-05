@@ -497,7 +497,7 @@ namespace TinySiege.UI
             if (FontProvider.Instance != null) FontProvider.Instance.SetLabelAlpha(1f - 0.9f * resultsGroup.alpha);
             if (ended)
             {
-                int rk = Mathf.CeilToInt(match.TimeLeft) * 2 + (Time.time - resultsShownAt > leaderboardAfterSec ? 1 : 0);
+                int rk = Mathf.CeilToInt(match.TimeLeft) * 2 + (Time.time - resultsShownAt > leaderboardAfterSec ? 1 : 0) + (match.Halted ? 100000 : 0);
                 if (rk != resultsKey)
                 {
                     resultsKey = rk;
@@ -654,8 +654,12 @@ namespace TinySiege.UI
             Title("Bị hạ nhiều nhất", lost, lost?.unitsLost ?? 0);
             Title("Đông quân nhất", spawned, spawned?.unitsSpawned ?? 0);
             resultsTitles.text = sb.ToString();
-            resultsFooter.text = $"Ván mới sau {Mathf.CeilToInt(match.TimeLeft)}s · comment <b>join</b>";
+            resultsFooter.text = ResultsFooter();
         }
+
+        string ResultsFooter() => match.Halted
+            ? "Nghỉ giải lao · ván mới sắp bắt đầu"
+            : $"Ván mới sau {Mathf.CeilToInt(match.TimeLeft)}s · comment <b>join</b>";
 
         void UpdateLeaderboard()
         {
@@ -681,7 +685,7 @@ namespace TinySiege.UI
             for (int i = 0; i < week.Count; i++)
                 sb.Append($"{i + 1}. <color=#FFC83A>Lv{progress.Config.LevelForXp(week[i].xp)}</color> <b>{week[i].name}</b>  <color=#FFFFFFAA>— {week[i].weekXp} XP</color>\n");
             resultsTitles.text = sb.ToString();
-            resultsFooter.text = $"Ván mới sau {Mathf.CeilToInt(match.TimeLeft)}s · comment <b>join</b>";
+            resultsFooter.text = ResultsFooter();
         }
 
         /// <summary>Right panel: what chat can do right now besides joining.</summary>
