@@ -9,7 +9,9 @@
   "lines": [
     "crowd_01",
     "crowd_02",
-    "crowd_03"
+    "crowd_03",
+    "crowd_04",
+    "crowd_05"
   ],
   "vfx": "dust_poof",
   "cooldownSec": 14,

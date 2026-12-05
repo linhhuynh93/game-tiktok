@@ -1,0 +1,26 @@
+{
+  "id": "comment_thach",
+  "trigger": {
+    "event": "comment",
+    "keywords": [
+      "dám",
+      "ngon thì",
+      "ra đây",
+      "solo",
+      "1vs1",
+      "1v1"
+    ]
+  },
+  "target": "event_user_unit",
+  "action": "slam",
+  "lines": [
+    "thach_01",
+    "thach_02",
+    "thach_03"
+  ],
+  "vfx": "shake",
+  "cooldownSec": 12,
+  "weight": 1.0,
+  "priority": 5,
+  "waitSec": 8
+}

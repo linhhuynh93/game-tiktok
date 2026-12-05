@@ -1,0 +1,25 @@
+{
+  "id": "comment_doi_an",
+  "trigger": {
+    "event": "comment",
+    "keywords": [
+      "đói",
+      "ăn cơm",
+      "ăn gì",
+      "chưa ăn",
+      "đói bụng"
+    ]
+  },
+  "target": "event_user_unit",
+  "action": "pinch",
+  "lines": [
+    "an_01",
+    "an_02",
+    "an_03"
+  ],
+  "vfx": "none",
+  "cooldownSec": 12,
+  "weight": 1.0,
+  "priority": 3,
+  "waitSec": 8
+}

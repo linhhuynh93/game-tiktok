@@ -1,0 +1,25 @@
+{
+  "id": "comment_chay",
+  "trigger": {
+    "event": "comment",
+    "keywords": [
+      "chạy",
+      "rút",
+      "trốn",
+      "chạy đi",
+      "rút lui"
+    ]
+  },
+  "target": "event_user_unit",
+  "action": "flick",
+  "lines": [
+    "chay_01",
+    "chay_02",
+    "chay_03"
+  ],
+  "vfx": "dust_poof",
+  "cooldownSec": 12,
+  "weight": 1.0,
+  "priority": 3,
+  "waitSec": 8
+}

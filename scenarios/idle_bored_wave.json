@@ -1,0 +1,19 @@
+{
+  "id": "idle_bored_wave",
+  "trigger": {
+    "event": "idle",
+    "seconds": 5
+  },
+  "target": "none",
+  "action": "wave",
+  "lines": [
+    "chan_01",
+    "chan_02",
+    "chan_03"
+  ],
+  "vfx": "none",
+  "cooldownSec": 40,
+  "weight": 0.35,
+  "priority": 0,
+  "waitSec": 8
+}

@@ -7,7 +7,9 @@
   "action": "thumbs_up",
   "lines": [
     "win_01",
-    "win_02"
+    "win_02",
+    "win_03",
+    "win_04"
   ],
   "vfx": "sparkle",
   "cooldownSec": 5,

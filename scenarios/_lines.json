@@ -247,6 +247,242 @@
     {
       "id": "free_army_04",
       "text": "Một mình tao chơi với lính hoang buồn quá!"
+    },
+    {
+      "id": "an_01",
+      "text": "Đói hả {name}? Tay cho ăn búng nè!"
+    },
+    {
+      "id": "an_02",
+      "text": "Ăn cơm chưa {name}? Tay còn chưa ăn nè!"
+    },
+    {
+      "id": "an_03",
+      "text": "{name} đói thì ngồi lên tháp ăn gió nha!"
+    },
+    {
+      "id": "ngu_01",
+      "text": "Ngủ hả {name}? Bay một cái cho tỉnh!"
+    },
+    {
+      "id": "ngu_02",
+      "text": "Đi ngủ sớm vậy? Ở lại ăn búng đã {name}!"
+    },
+    {
+      "id": "ngu_03",
+      "text": "Chúc {name} ngủ ngon… trên không trung!"
+    },
+    {
+      "id": "yeu_01",
+      "text": "{name} thả thính tay hả? Tay ngại quá à!"
+    },
+    {
+      "id": "yeu_02",
+      "text": "Thương tay thì đứng yên cho tay búng nha {name}!"
+    },
+    {
+      "id": "yeu_03",
+      "text": "Tay cũng thương {name}… thương kiểu này nè!"
+    },
+    {
+      "id": "che_tay_01",
+      "text": "Chê tay hả {name}? Ăn đập!"
+    },
+    {
+      "id": "che_tay_02",
+      "text": "Tay này mới làm nail đó nha {name}!"
+    },
+    {
+      "id": "che_tay_03",
+      "text": "Tay to mới đập trúng nhiều đứa chứ {name}!"
+    },
+    {
+      "id": "gian_01",
+      "text": "Ăn gian gì? Bàn này luật của tay đó {name}!"
+    },
+    {
+      "id": "gian_02",
+      "text": "Hack hả? Tay là admin nha {name}!"
+    },
+    {
+      "id": "gian_03",
+      "text": "Bug nè: {name} bay khỏi bàn!"
+    },
+    {
+      "id": "cuu_01",
+      "text": "Cứu hả? Lên tháp ngồi cho an toàn nè {name}!"
+    },
+    {
+      "id": "cuu_02",
+      "text": "Tay cứu {name} nè… cứu lên phe tay luôn!"
+    },
+    {
+      "id": "cuu_full_01",
+      "text": "Tháp hết chỗ rồi, tự bơi đi {name}!"
+    },
+    {
+      "id": "chay_01",
+      "text": "Chạy đi đâu {name}? Bàn có mấy mét!"
+    },
+    {
+      "id": "chay_02",
+      "text": "Trốn hả {name}? Tay dài lắm nha!"
+    },
+    {
+      "id": "chay_03",
+      "text": "Rút lui kiểu bay luôn nè {name}!"
+    },
+    {
+      "id": "chao_01",
+      "text": "Chào {name}! Chào xong là bị búng nha!"
+    },
+    {
+      "id": "chao_02",
+      "text": "Alo alo, {name} nghe rõ không? Bay nè!"
+    },
+    {
+      "id": "chao_03",
+      "text": "Hi {name}! Vẫy tay cái rồi tính sổ sau!"
+    },
+    {
+      "id": "bye_01",
+      "text": "Đi hả {name}? Tiễn một búng!"
+    },
+    {
+      "id": "bye_02",
+      "text": "Bye {name}! Bay thẳng về nhà luôn nè!"
+    },
+    {
+      "id": "hang_01",
+      "text": "Đầu hàng hả? Lên tháp làm lính tay nha {name}!"
+    },
+    {
+      "id": "hang_02",
+      "text": "Ngoan vậy {name}? Thưởng một chỗ trên tháp!"
+    },
+    {
+      "id": "hang_full_01",
+      "text": "Hết chỗ nhận hàng binh rồi… bay nha {name}!"
+    },
+    {
+      "id": "thach_01",
+      "text": "Ngon thì ra đây hả? Ra rồi nè {name}!"
+    },
+    {
+      "id": "thach_02",
+      "text": "{name} đòi solo với tay hả? Úp!"
+    },
+    {
+      "id": "thach_03",
+      "text": "Dám thách tay hả {name}? Can đảm đó!"
+    },
+    {
+      "id": "khoc_01",
+      "text": "Đừng khóc {name}, tay dỗ nè… bằng cách nhấc lên!"
+    },
+    {
+      "id": "khoc_02",
+      "text": "Huhu cái gì, mới bay có một lần mà {name}!"
+    },
+    {
+      "id": "tay_ai_01",
+      "text": "Tay của bàn này chứ của ai! Đừng hỏi nhiều!"
+    },
+    {
+      "id": "tay_ai_02",
+      "text": "Tay tự lái đó, giỏi chưa?"
+    },
+    {
+      "id": "nghi_01",
+      "text": "Đứa này nhìn mặt gian gian…"
+    },
+    {
+      "id": "nghi_02",
+      "text": "Ê, {name}! Đúng rồi, chính mày đó!"
+    },
+    {
+      "id": "nghi_03",
+      "text": "{name} đi đứng kiểu gì kỳ vậy?"
+    },
+    {
+      "id": "nghi_04",
+      "text": "Tay để ý {name} lâu rồi nha!"
+    },
+    {
+      "id": "chan_01",
+      "text": "Chán quá, comment gì đi chat ơi!"
+    },
+    {
+      "id": "chan_02",
+      "text": "Tay rảnh quá, ai cho tay búng với!"
+    },
+    {
+      "id": "chan_03",
+      "text": "Tim cho tay đi, tay hứa búng nhẹ!"
+    },
+    {
+      "id": "tim_big_01",
+      "text": "Tim dữ vậy? Tay đỏ mặt luôn rồi nè!"
+    },
+    {
+      "id": "tim_big_02",
+      "text": "Mưa tim! Tay cảm động muốn búng bớt luôn!"
+    },
+    {
+      "id": "idle_flick_04",
+      "text": "Vèo! Chúc thượng lộ bình an!"
+    },
+    {
+      "id": "idle_flick_05",
+      "text": "Bay chậm thôi, nhớ thắt dây an toàn!"
+    },
+    {
+      "id": "idle_flick_06",
+      "text": "Tạm biệt {name}, hẹn gặp ở cuối bàn!"
+    },
+    {
+      "id": "idle_pinch_03",
+      "text": "Ủa con này ai sinh ra mà nhỏ xíu vậy?"
+    },
+    {
+      "id": "idle_pinch_04",
+      "text": "Để tay cân thử coi nặng nhiêu…"
+    },
+    {
+      "id": "crowd_04",
+      "text": "Họp chợ trước cổng hả? Giải tán!"
+    },
+    {
+      "id": "crowd_05",
+      "text": "Đông vui quá ha… UỲNH!"
+    },
+    {
+      "id": "win_03",
+      "text": "Tay vô địch! Chat về luyện thêm nha!"
+    },
+    {
+      "id": "win_04",
+      "text": "Thành còn nguyên, tay đi rửa tay đây!"
+    },
+    {
+      "id": "lose_03",
+      "text": "Thành sập rồi… tay đi khóc một chút!"
+    },
+    {
+      "id": "lose_04",
+      "text": "Chat ăn may thôi, ván sau biết tay!"
+    },
+    {
+      "id": "wave_03",
+      "text": "Đợt mới! Tay khởi động ngón tay rồi nè!"
+    },
+    {
+      "id": "wave_04",
+      "text": "Vô nữa hả? Tay chưa mỏi đâu!"
+    },
+    {
+      "id": "capture_04",
+      "text": "{name} lên tháp! Bắn trật là bị búng nha!"
     }
   ]
 }

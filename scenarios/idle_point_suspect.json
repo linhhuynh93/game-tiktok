@@ -1,0 +1,20 @@
+{
+  "id": "idle_point_suspect",
+  "trigger": {
+    "event": "idle",
+    "seconds": 5
+  },
+  "target": "random_unit",
+  "action": "point",
+  "lines": [
+    "nghi_01",
+    "nghi_02",
+    "nghi_03",
+    "nghi_04"
+  ],
+  "vfx": "none",
+  "cooldownSec": 18,
+  "weight": 0.6,
+  "priority": 0,
+  "waitSec": 8
+}

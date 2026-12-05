@@ -1,0 +1,25 @@
+{
+  "id": "comment_chao",
+  "trigger": {
+    "event": "comment",
+    "keywords": [
+      "hello",
+      "chào",
+      "xin chào",
+      "hi",
+      "alo"
+    ]
+  },
+  "target": "event_user_unit",
+  "action": "wave",
+  "lines": [
+    "chao_01",
+    "chao_02",
+    "chao_03"
+  ],
+  "vfx": "none",
+  "cooldownSec": 15,
+  "weight": 0.8,
+  "priority": 1,
+  "waitSec": 8
+}

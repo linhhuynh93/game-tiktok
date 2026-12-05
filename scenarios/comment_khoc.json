@@ -1,0 +1,23 @@
+{
+  "id": "comment_khoc",
+  "trigger": {
+    "event": "comment",
+    "keywords": [
+      "khóc",
+      "huhu",
+      "😭",
+      "tội"
+    ]
+  },
+  "target": "event_user_unit",
+  "action": "pinch",
+  "lines": [
+    "khoc_01",
+    "khoc_02"
+  ],
+  "vfx": "none",
+  "cooldownSec": 14,
+  "weight": 1.0,
+  "priority": 2,
+  "waitSec": 8
+}

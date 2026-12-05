@@ -421,7 +421,7 @@ namespace TinySiege.EditorTools
             var hand = UnityEngine.Object.FindAnyObjectByType<HandController>();
             if (hand != null) sb.AppendLine($"hand busy={hand.Busy} action={hand.CurrentAction}");
             var director = UnityEngine.Object.FindAnyObjectByType<HandDirector>();
-            if (director != null) sb.AppendLine($"director last={director.LastFired} scenarios={director.Library.Scenarios.Count}");
+            if (director != null) sb.AppendLine($"director last={director.LastFired} scenarios={director.Library.Scenarios.Count} recent=[{string.Join(" ", director.Recent)}]");
             var speech = UnityEngine.Object.FindAnyObjectByType<TinySiege.UI.SpeechBubble>();
             if (speech != null && speech.Current != null) sb.AppendLine($"speech=\"{speech.Current}\"");
             var voice = UnityEngine.Object.FindAnyObjectByType<TinySiege.Audio.VoicePlayer>();

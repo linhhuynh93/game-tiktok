@@ -9,7 +9,8 @@
   "lines": [
     "capture_01",
     "capture_02",
-    "capture_03"
+    "capture_03",
+    "capture_04"
   ],
   "fallbackLines": [
     "capture_full_01"

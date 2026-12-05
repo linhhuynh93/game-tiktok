@@ -7,7 +7,9 @@
   "action": "wave",
   "lines": [
     "lose_01",
-    "lose_02"
+    "lose_02",
+    "lose_03",
+    "lose_04"
   ],
   "vfx": "none",
   "cooldownSec": 5,

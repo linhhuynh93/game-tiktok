@@ -1,0 +1,26 @@
+{
+  "id": "comment_dau_hang",
+  "trigger": {
+    "event": "comment",
+    "keywords": [
+      "đầu hàng",
+      "thua rồi",
+      "chịu thua",
+      "xin hàng"
+    ]
+  },
+  "target": "event_user_unit",
+  "action": "grab_to_tower",
+  "lines": [
+    "hang_01",
+    "hang_02"
+  ],
+  "vfx": "none",
+  "cooldownSec": 14,
+  "weight": 1.0,
+  "priority": 3,
+  "waitSec": 8,
+  "fallbackLines": [
+    "hang_full_01"
+  ]
+}

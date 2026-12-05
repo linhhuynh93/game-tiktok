@@ -1,0 +1,25 @@
+{
+  "id": "comment_ngu",
+  "trigger": {
+    "event": "comment",
+    "keywords": [
+      "ngủ",
+      "buồn ngủ",
+      "đi ngủ",
+      "ngủ đây",
+      "ngủ ngon"
+    ]
+  },
+  "target": "event_user_unit",
+  "action": "flick",
+  "lines": [
+    "ngu_01",
+    "ngu_02",
+    "ngu_03"
+  ],
+  "vfx": "dust_poof",
+  "cooldownSec": 12,
+  "weight": 1.0,
+  "priority": 3,
+  "waitSec": 8
+}

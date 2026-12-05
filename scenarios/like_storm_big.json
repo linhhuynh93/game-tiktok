@@ -1,0 +1,18 @@
+{
+  "id": "like_storm_big",
+  "trigger": {
+    "event": "like",
+    "minCount": 60
+  },
+  "target": "none",
+  "action": "thumbs_up",
+  "lines": [
+    "tim_big_01",
+    "tim_big_02"
+  ],
+  "vfx": "none",
+  "cooldownSec": 30,
+  "weight": 1.0,
+  "priority": 2,
+  "waitSec": 8
+}

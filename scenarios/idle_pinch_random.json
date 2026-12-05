@@ -8,7 +8,9 @@
   "action": "pinch",
   "lines": [
     "idle_pinch_01",
-    "idle_pinch_02"
+    "idle_pinch_02",
+    "idle_pinch_03",
+    "idle_pinch_04"
   ],
   "vfx": "dust_poof",
   "cooldownSec": 12,

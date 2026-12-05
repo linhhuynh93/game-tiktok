@@ -1,0 +1,27 @@
+{
+  "id": "comment_cuu",
+  "trigger": {
+    "event": "comment",
+    "keywords": [
+      "cứu",
+      "help",
+      "sos",
+      "cứu với",
+      "cứu tui"
+    ]
+  },
+  "target": "event_user_unit",
+  "action": "grab_to_tower",
+  "lines": [
+    "cuu_01",
+    "cuu_02"
+  ],
+  "vfx": "none",
+  "cooldownSec": 14,
+  "weight": 1.0,
+  "priority": 3,
+  "waitSec": 8,
+  "fallbackLines": [
+    "cuu_full_01"
+  ]
+}

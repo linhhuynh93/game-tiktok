@@ -1,0 +1,26 @@
+{
+  "id": "comment_che_tay",
+  "trigger": {
+    "event": "comment",
+    "keywords": [
+      "tay xấu",
+      "tay bẩn",
+      "tay mập",
+      "tay to",
+      "tay hôi",
+      "móng tay"
+    ]
+  },
+  "target": "event_user_unit",
+  "action": "slam",
+  "lines": [
+    "che_tay_01",
+    "che_tay_02",
+    "che_tay_03"
+  ],
+  "vfx": "shake",
+  "cooldownSec": 12,
+  "weight": 1.0,
+  "priority": 5,
+  "waitSec": 8
+}

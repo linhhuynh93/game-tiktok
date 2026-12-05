@@ -1,0 +1,24 @@
+{
+  "id": "comment_tam_biet",
+  "trigger": {
+    "event": "comment",
+    "keywords": [
+      "bye",
+      "tạm biệt",
+      "đi đây",
+      "out đây",
+      "bai"
+    ]
+  },
+  "target": "event_user_unit",
+  "action": "flick",
+  "lines": [
+    "bye_01",
+    "bye_02"
+  ],
+  "vfx": "dust_poof",
+  "cooldownSec": 12,
+  "weight": 1.0,
+  "priority": 3,
+  "waitSec": 8
+}

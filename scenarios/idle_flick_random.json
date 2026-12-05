@@ -9,7 +9,10 @@
   "lines": [
     "idle_flick_01",
     "idle_flick_02",
-    "idle_flick_03"
+    "idle_flick_03",
+    "idle_flick_04",
+    "idle_flick_05",
+    "idle_flick_06"
   ],
   "vfx": "dust_poof",
   "cooldownSec": 6,

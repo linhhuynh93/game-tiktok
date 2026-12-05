@@ -104,6 +104,9 @@ namespace TinySiege.Director
         }
 
         /// <summary>Fire a scenario by id right away (operator hotkeys / testing).</summary>
+        /// <summary>Last scenarios run, oldest first (automation / debugging).</summary>
+        public readonly System.Collections.Generic.Queue<string> Recent = new();
+
         public bool Fire(string id, string userId = null, string userName = null)
         {
             var sc = library.Scenarios.Find(s => s.id == id);
@@ -318,11 +321,15 @@ namespace TinySiege.Director
                 // keep the scenario pending until it shows up or the wait expires.
                 if (sc.target != "none" && unit == null) return false;
                 started = hand.Perform(action, unit);
+                // Random / game-event targets have no event user: lines say the picked soldier's name.
+                if (started && unit != null && string.IsNullOrEmpty(p.userName)) p.userName = unit.DisplayName;
             }
             if (!started) return false;
 
             current = p;
             LastFired = sc.id;
+            Recent.Enqueue($"{sc.id}({p.userName ?? "-"})");
+            while (Recent.Count > 16) Recent.Dequeue();
             lastActionTime = Time.time;
             nextAction = Time.time + config.minGapSec;
             scenarioReady[sc.id] = Time.time + sc.cooldownSec;
