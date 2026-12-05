@@ -241,6 +241,21 @@ namespace TinySiege.EditorTools
                     if (EditorApplication.isPlaying) return "ERROR stop play mode first";
                     AssetDatabase.ImportAsset(arg, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceSynchronousImport);
                     return $"reimported {arg}";
+                case "labels": // dump name-label materials of live units (readability debugging)
+                {
+                    if (!EditorApplication.isPlaying) return "ERROR not playing";
+                    var sbl = new System.Text.StringBuilder();
+                    foreach (var u in UnityEngine.Object.FindObjectsByType<Unit>(FindObjectsSortMode.None))
+                    {
+                        var l = u.Label;
+                        if (l == null || !l.gameObject.activeInHierarchy) continue;
+                        var mr = l.GetComponent<Renderer>();
+                        sbl.Append($"{u.DisplayName}: enabled={l.enabled} color={l.color} shared={l.fontSharedMaterial?.name} shader={l.fontSharedMaterial?.shader?.name} kw=[{string.Join(",", l.fontSharedMaterial?.shaderKeywords ?? new string[0])}] mr={mr?.sharedMaterial?.name} subs={l.GetComponentsInChildren<TMPro.TMP_SubMesh>().Length} scale={l.transform.lossyScale.x:0.000}\n");
+                    }
+                    return sbl.ToString();
+                }
+                case "table": // table light [lightness] [grain] | table walnut
+                    return TableLook.Command(arg);
                 case "save": // save open scenes + assets (before quitting the Editor)
                     if (EditorApplication.isPlaying) return "ERROR stop play mode first";
                     UnityEditor.SceneManagement.EditorSceneManager.SaveOpenScenes();

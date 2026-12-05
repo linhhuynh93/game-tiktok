@@ -4032,12 +4032,12 @@ MonoBehaviour:
   - Arial
   - Helvetica Neue
   - Avenir Next
-  outlineColor: {r: 0, g: 0, b: 0, a: 0.9}
+  outlineColor: {r: 0, g: 0, b: 0, a: 1}
   labelShader: {fileID: 4800000, guid: dd89cf5b9246416f84610a006f916af7, type: 3}
   keepShaderVariants:
   - {fileID: 2100000, guid: 2e420c568952e4ae2a3dfe58dec259c5, type: 2}
   - {fileID: 2100000, guid: 0188120596aa64cbb8c7891a0d1a9600, type: 2}
-  outlineWidth: 0.25
+  outlineWidth: 0.35
 --- !u!114 &1733145670
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -13,12 +13,15 @@ namespace TinySiege.UI
         [Tooltip("Font asset hỗ trợ tiếng Việt (vd. Be Vietnam Pro SDF). Để trống = dùng font hệ thống.")]
         [SerializeField] TMP_FontAsset fontAsset;
         [SerializeField] string[] systemFallbackFamilies = { "Arial", "Helvetica Neue", "Avenir Next" };
-        [SerializeField] Color outlineColor = new(0f, 0f, 0f, 0.9f);
+        [SerializeField] Color outlineColor = new(0f, 0f, 0f, 1f);
         [Tooltip("Shader cho tên lính: \"TextMeshPro/Distance Field Overlay\" để tên luôn nằm trên tháp/thành (không bị che).")]
         [SerializeField] Shader labelShader;
         [Tooltip("Material dùng các biến thể shader (bóng đổ) mà font tạo lúc chạy; chỉ để bản build không bỏ mất chúng.")]
         [SerializeField] Material[] keepShaderVariants;
-        [SerializeField, Range(0f, 1f)] float outlineWidth = 0.25f;
+        [Tooltip("Viền đen quanh tên lính: dày hơn thì đọc rõ trên mặt bàn sáng.")]
+        [SerializeField, Range(0f, 1f)] float outlineWidth = 0.35f;
+
+        const float UnderlayAlpha = 0.8f; // soft shadow under names (light table needs it darker)
 
         public static FontProvider Instance { get; private set; }
 
@@ -43,7 +46,7 @@ namespace TinySiege.UI
             LabelMaterial.SetFloat(ShaderUtilities.ID_FaceDilate, 0.18f);
             // Soft shadow under the outline: names stay readable over the bright window and the pale castle.
             LabelMaterial.EnableKeyword(ShaderUtilities.Keyword_Underlay);
-            LabelMaterial.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0f, 0.6f));
+            LabelMaterial.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0f, UnderlayAlpha));
             LabelMaterial.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0.35f);
             LabelMaterial.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.45f);
             LabelMaterial.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.5f);
@@ -71,7 +74,7 @@ namespace TinySiege.UI
             LabelMaterial.SetColor(ShaderUtilities.ID_FaceColor, new Color(1f, 1f, 1f, a));
             var o = outlineColor;
             LabelMaterial.SetColor(ShaderUtilities.ID_OutlineColor, new Color(o.r, o.g, o.b, o.a * a));
-            LabelMaterial.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0f, 0.6f * a));
+            LabelMaterial.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0f, UnderlayAlpha * a));
         }
 
         TMP_FontAsset CreateFromSystem()

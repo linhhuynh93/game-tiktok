@@ -84,10 +84,9 @@ namespace TinySiege.EditorTools
         static Material WoodTableMaterial()
         {
             var m = Mat("WoodTable", "Universal Render Pipeline/Lit");
-            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{EnvDir}/wood_table_001_diff_2k.jpg"));
-            m.SetColor("_BaseColor", new Color(0.78f, 0.72f, 0.68f)); // a touch darker, like the walnut table in the reference
             m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{EnvDir}/wood_table_001_nor_gl_2k.jpg"));
-            m.SetFloat("_BumpScale", 0.6f);
+            // Light honey oak made from the walnut texture: small dark soldiers stand out (TableLook).
+            TableLook.ApplyLight(m, regenerate: false);
             m.EnableKeyword("_NORMALMAP");
             var smooth = SmoothnessFromRoughness($"{EnvDir}/wood_table_001_rough_2k.jpg", $"{EnvDir}/wood_table_001_smooth_2k.png");
             if (smooth != null)
