@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Nghe thử giọng MC</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background: #150c2e; color: #fff; padding: 28px; max-width: 760px; margin: auto; }
+  h1 { margin: 0 0 6px; } .muted { color: #b9a8e6; }
+  .v { background: #241a4a; border-radius: 14px; padding: 14px 16px; margin: 10px 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .v.best { outline: 3px solid #ffd23f; }
+  .name { flex: 1 1 260px; font-weight: 700; } .tag { font-size: 12px; background: #ffd23f; color: #3a1a00; border-radius: 8px; padding: 2px 8px; margin-left: 6px; }
+  button { background: #ff4f8b; color: #fff; border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 700; cursor: pointer; }
+  button.alt { background: #5a48a8; }
+  textarea { width: 100%; height: 70px; border-radius: 10px; border: 0; padding: 10px; font-size: 16px; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<h1>🎙️ Nghe thử giọng MC</h1>
+<p class="muted">Trang này liệt kê giọng tiếng Việt mà trình duyệt đang có. Màn hình game tự chọn giọng được đánh dấu ⭐. Bấm nút để nghe.</p>
+<textarea id="txt">Xin chào cả nhà! Mình là MC Bông. Trời ơi, cảm ơn Lan đã tặng Ngân hà, cả phòng vỗ tay nào!</textarea>
+<div id="list" class="muted">Đang tải danh sách giọng…</div>
+<h2>🇬🇧 Nghe thử tiếng Anh (game Đố vui IELTS)</h2>
+<p class="muted">Cùng một câu tiếng Anh, so giọng Việt với giọng bản xứ. Giọng ⭐ là giọng game đang dùng, đổi bằng <b>tts.englishVoice</b> trong config.json.</p>
+<textarea id="en">The government should allocate more funds to environmental research.</textarea>
+<div id="enlist"></div>
+<script>
+// cùng cách chấm điểm với core/engine.js (Speaker.setConfig)
+const score = (v) => (/natural|neural|online/i.test(v.name) ? 40 : 0) + (/hoaimy|hoài my/i.test(v.name) ? 10 : 0) + (/google/i.test(v.name) ? 25 : 0) + (/premium|enhanced|nâng cao/i.test(v.name) ? 20 : 0) + (v.localService ? 0 : 5);
+function speak(v, mood) {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(document.getElementById('txt').value);
+  u.lang = 'vi-VN'; u.voice = v;
+  const P = { normal: [1.08, 1.12], hype: [1.14, 1.25] }[mood];
+  u.rate = P[0]; u.pitch = P[1];
+  speechSynthesis.speak(u);
+}
+function render() {
+  const all = speechSynthesis.getVoices();
+  const vs = all.filter((v) => v.lang?.toLowerCase().replace('_', '-').startsWith('vi')).sort((a, b) => score(b) - score(a));
+  const el = document.getElementById('list');
+  if (!all.length) return;
+  el.className = '';
+  el.innerHTML = vs.length ? '' : '<p class="muted">Không có giọng tiếng Việt nào.</p>';
+  vs.forEach((v, i) => {
+    const d = document.createElement('div'); d.className = 'v' + (i === 0 ? ' best' : '');
+    d.innerHTML = `<div class="name">${i === 0 ? '⭐ ' : ''}${v.name}${/natural|online|neural/i.test(v.name) ? '<span class="tag">AI tự nhiên</span>' : ''}<div class="muted" style="font-weight:400;font-size:13px">${v.lang} · ${v.localService ? 'cục bộ' : 'online'}</div></div>`;
+    const b1 = document.createElement('button'); b1.textContent = '▶ Bình thường'; b1.onclick = () => speak(v, 'normal');
+    const b2 = document.createElement('button'); b2.className = 'alt'; b2.textContent = '🎉 Hò reo'; b2.onclick = () => speak(v, 'hype');
+    d.append(b1, b2); el.append(d);
+  });
+  // báo về server để kiểm tra từ xa
+  fetch('/api/state/voice_probe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ value: { ua: navigator.userAgent, voices: vs.map((v) => ({ name: v.name, local: v.localService })), at: Date.now() } }) }).catch(() => {});
+}
+// ---- so sánh giọng đọc tiếng Anh ----
+let enWant = 'Sonia', viWant = 'Nam Minh';
+function speakEn(v, rate) {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(document.getElementById('en').value);
+  u.voice = v; u.lang = v.lang; u.rate = rate; speechSynthesis.speak(u);
+}
+function renderEn() {
+  const all = speechSynthesis.getVoices(); if (!all.length) return;
+  const find = (n) => all.find((v) => v.name.toLowerCase().includes(n.toLowerCase()));
+  const vi = find(viWant) || all.find((v) => /^vi/i.test(v.lang));
+  const en = [enWant, 'Sonia', 'Ryan', 'Aria', 'Guy', 'Daniel', 'Samantha'].map(find).filter((v, i, a) => v && /^en/i.test(v.lang) && a.indexOf(v) === i);
+  const el = document.getElementById('enlist'); el.innerHTML = '';
+  [[vi, '🇻🇳 giọng Việt đọc tiếng Anh'], ...en.map((v, i) => [v, i === 0 ? '⭐ game đang dùng' : v.lang])].forEach(([v, note], i) => {
+    if (!v) return;
+    const d = document.createElement('div'); d.className = 'v' + (i === 1 ? ' best' : '');
+    const n = document.createElement('div'); n.className = 'name'; n.textContent = v.name;
+    const m = document.createElement('div'); m.className = 'muted'; m.style.cssText = 'font-weight:400;font-size:13px'; m.textContent = note; n.append(m);
+    const b1 = document.createElement('button'); b1.textContent = '▶ Bình thường'; b1.onclick = () => speakEn(v, 0.95);
+    const b2 = document.createElement('button'); b2.className = 'alt'; b2.textContent = '🐢 Chậm'; b2.onclick = () => speakEn(v, 0.8);
+    d.append(n, b1, b2); el.append(d);
+  });
+}
+const all2 = () => { render(); renderEn(); };
+speechSynthesis.onvoiceschanged = all2;
+all2(); setTimeout(all2, 1500);
+fetch('/api/config').then((r) => r.json()).then((c) => { const t = c.full?.tts || c.tts || {}; enWant = t.englishVoice || enWant; viWant = t.browserVoice || viWant; renderEn(); }).catch(() => {});
+</script>
+</body>
+</html>

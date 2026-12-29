@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TikTok Live Game</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas#c, canvas#fx { display: block; width: 100vw; height: 100vh; object-fit: contain; }
+  #audio { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); font: 600 14px system-ui; color: #fff;
+    background: rgba(0,0,0,.7); padding: 8px 14px; border-radius: 20px; cursor: pointer; display: none; }
+</style>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<script src="/vendor/matter.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="audio">🔊 Bấm để bật âm thanh</div>
+<script type="module">
+  import { Engine } from '/core/engine.js';
+  import { createPost } from '/core/post.js';
+  const params = new URLSearchParams(location.search);
+  const fixed = params.get('g'); // ?g=tug -> cố định 1 game; không có -> theo game đang chọn ở bảng điều khiển
+  const E = new Engine(document.getElementById('c'));
+  window.E = E; // để debug/test
+  // hậu kỳ WebGL (bloom, chỉnh màu); ?fx=0 để tắt nếu máy yếu
+  if (params.get('fx') !== '0') {
+    const post = createPost(E.canvas);
+    if (post) { E.post = post; post.canvas.id = 'fx'; E.canvas.style.display = 'none'; E.canvas.after(post.canvas); }
+  }
+  let loaded = null;
+  async function load(id) {
+    if (loaded === id) return;
+    loaded = id;
+    try {
+      const mod = await import(`/games/${id}.js`);
+      const game = mod.default();
+      game.id = id;
+      E.setGame(game);
+      document.title = game.title || id;
+    } catch (e) {
+      E.reportError(e);
+    }
+  }
+  // chế độ thử bật/tắt -> nạp lại game hiện tại với kho dữ liệu tương ứng
+  E.reloadGame = () => { const id = loaded; if (!id) return; loaded = null; load(id); };
+  E.connect((serverGame, isHello) => {
+    if (fixed) { load(fixed); return; }
+    if (isHello) load(serverGame);
+    else if (serverGame !== loaded) location.reload(); // đổi game: tải lại sạch sẽ
+  });
+  // chờ font tiếng Việt (canvas không tự vẽ lại khi font tải xong)
+  try {
+    await Promise.race([
+      Promise.all(['800 40px "Baloo 2"', '700 40px "Baloo 2"', '500 40px "Be Vietnam Pro"', '700 40px "Be Vietnam Pro"', '800 40px "Be Vietnam Pro"'].map((f) => document.fonts.load(f, 'Đà Nẵng ộ'))),
+      new Promise((r) => setTimeout(r, 2500)),
+    ]);
+  } catch { /* dùng font dự phòng */ }
+  // ?safe=1: hiện vùng giao diện TikTok trên điện thoại che mất (để căn bố cục)
+  if (params.has('safe')) {
+    const fr = E.frame.bind(E);
+    E.frame = (dt) => {
+      fr(dt);
+      const g = E.g;
+      g.fillStyle = 'rgba(255,0,80,0.28)';
+      g.fillRect(0, 0, 1080, 120);
+      g.fillRect(0, 1500, 760, 330);
+      g.fillRect(0, 1830, 1080, 90);
+      g.fillRect(960, 1300, 120, 530);
+      g.fillStyle = '#fff'; g.font = '700 28px sans-serif'; g.textAlign = 'left';
+      g.fillText('TikTok che: thông tin chủ phòng', 20, 70);
+      g.fillText('TikTok che: bình luận', 20, 1560);
+    };
+  }
+  // ?dev=1: window.show('boss', 10) = nạp lại 1 game + giả lập 10 giây tương tác (dùng khi thiết kế)
+  if (params.has('dev')) {
+    window.show = async (id, sec = 10) => {
+      E.ns = 'test_'; E.forceTest = true; E.tts.setConfig({ mode: 'off' });
+      const mod = await import(`/games/${id}.js?v=${Date.now()}`);
+      const game = mod.default(); game.id = id; E.setGame(game);
+      await new Promise((r) => setTimeout(r, 500));
+      const d = await import('/core/devtools.js'); d.pump(E, sec);
+      return E.errors.length;
+    };
+  }
+  // ?shot=N: chụp ảnh kiểm tra bằng Chrome headless (bơm N giây sự kiện giả rồi dừng)
+  if (params.has('shot')) {
+    E.ns = 'test_'; E.forceTest = true; E.tts.setConfig({ mode: 'off' }); E.sfx.play = () => {};
+    (async () => {
+      while (!E.game) await new Promise((r) => setTimeout(r, 50));
+      await new Promise((r) => setTimeout(r, 300));
+      const d = await import('/core/devtools.js');
+      d.pump(E, Number(params.get('shot')) || 8);
+      E.simulate(Number(params.get('extra')) || 0.5);
+      E.banners = []; E.intro = 0; E.cam.trauma = 0;
+      E.start = () => {};
+      E.simulate(1 / 30); E.post?.render();
+      document.title = 'SHOT_READY';
+    })();
+  } else E.start();
+  const audioBtn = document.getElementById('audio');
+  if (!params.has('obs')) {
+    setInterval(() => {
+      const st = E.sfx.ctx?.state;
+      audioBtn.style.display = !E.sfx.ctx || st === 'suspended' ? 'block' : 'none';
+    }, 1000);
+  }
+  if (!params.has('shot')) E.sfx.ensure(); // tạo sẵn để nhạc nền chạy ngay nếu trình duyệt cho tự phát tiếng
+  addEventListener('pointerdown', () => { E.sfx.ensure(); E.sfx.play('ding'); });
+</script>
+</body>
+</html>

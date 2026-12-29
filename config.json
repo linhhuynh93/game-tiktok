@@ -1,0 +1,149 @@
+{
+  "port": 3939,
+  "tiktok": {
+    "username": "",
+    "autoConnect": false,
+    "signApiKey": ""
+  },
+  "defaultGame": "tug",
+  "tiers": [
+    {
+      "tier": 1,
+      "minCoins": 1
+    },
+    {
+      "tier": 2,
+      "minCoins": 5
+    },
+    {
+      "tier": 3,
+      "minCoins": 30
+    },
+    {
+      "tier": 4,
+      "minCoins": 500
+    }
+  ],
+  "tts": {
+    "mode": "auto",
+    "provider": "auto",
+    "azureVoice": "vi-VN-HoaiMyNeural",
+    "googleVoice": "vi-VN-Neural2-A",
+    "voice": "vi-VN",
+    "readGifts": true,
+    "readFollows": true,
+    "minTierToRead": 1,
+    "systemVoice": "Linh",
+    "browserVoice": "Nam Minh",
+    "englishVoice": "Sonia",
+    "music": {
+      "enabled": true,
+      "volume": 0.5
+    }
+  },
+  "moderation": {
+    "bannedWords": [
+      "đm",
+      "dm",
+      "đụ",
+      "địt",
+      "lồn",
+      "cặc",
+      "buồi",
+      "vcl",
+      "vl",
+      "đéo",
+      "fuck",
+      "shit",
+      "bitch",
+      "đĩ",
+      "điếm",
+      "óc chó",
+      "con chó",
+      "mẹ mày",
+      "bố mày",
+      "dmm",
+      "đmm",
+      "clm",
+      "cl",
+      "vãi lồn",
+      "khốn nạn",
+      "súc vật",
+      "thằng ngu",
+      "con ngu",
+      "ngu như chó",
+      "dit me",
+      "dit con",
+      "djt",
+      "đjt",
+      "vkl",
+      "cmm",
+      "đcm",
+      "dcm",
+      "nứng",
+      "fck",
+      "fuk",
+      "wtf",
+      "porn",
+      "sex",
+      "nigga",
+      "nigger",
+      "dick",
+      "pussy",
+      "cave"
+    ],
+    "mask": "***",
+    "maxCommentLength": 80
+  },
+  "mc": {
+    "enabled": true,
+    "name": "MC Bông",
+    "ai": true,
+    "model": "claude-haiku-5-5",
+    "talkEvery": 20
+  },
+  "ai": {
+    "enabled": true,
+    "model": "claude-opus-5-5",
+    "effort": "low",
+    "maxTokens": 1200
+  },
+  "hardware": {
+    "enabled": false,
+    "deviceUrl": "http://192.168.1.50/cmd",
+    "cooldownMs": 3000
+  },
+  "schedule": {
+    "enabled": false,
+    "slots": [
+      {
+        "from": "11:00",
+        "to": "13:00",
+        "game": "quiz"
+      },
+      {
+        "from": "19:00",
+        "to": "20:00",
+        "game": "boss"
+      },
+      {
+        "from": "20:00",
+        "to": "23:00",
+        "game": "tug"
+      },
+      {
+        "from": "23:00",
+        "to": "23:59",
+        "game": "aquarium"
+      },
+      {
+        "from": "00:00",
+        "to": "01:00",
+        "game": "aquarium"
+      }
+    ]
+  },
+  "demo": {
+    "eventsPerSecond": 3
+  }
+}

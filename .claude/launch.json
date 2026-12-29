@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "live-games", "runtimeExecutable": "node", "runtimeArgs": ["--watch", "server/index.js"], "port": 3939 }
+  ]
+}

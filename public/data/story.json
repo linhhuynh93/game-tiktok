@@ -1,0 +1,18 @@
+{
+  "start": "s1",
+  "nodes": {
+    "s1": { "text": "Mèo hiệp sĩ Mochi tỉnh dậy trong một khu rừng phát sáng. Trước mặt có ba con đường: một lối đầy nấm khổng lồ, một cây cầu treo lắc lư, và một hang động có tiếng hát vọng ra.", "choices": [["Đi lối nấm khổng lồ", "s2"], ["Băng qua cầu treo", "s3"], ["Vào hang động có tiếng hát", "s4"]] },
+    "s2": { "text": "Những cây nấm biết nói! Chúng than phiền rằng một con sâu tham ăn đang gặm hết mũ nấm. Mochi thấy con sâu to bằng chiếc xe buýt đang ngủ say.", "choices": [["Đánh thức sâu và nói chuyện", "s5"], ["Gọi bạn bè đến giúp", "s6"], ["Lén lấy chiếc lá thần trên lưng sâu", "s7"]] },
+    "s3": { "text": "Giữa cầu, một bầy chim cánh cụt đội mũ bảo hiểm chặn đường. Chúng nói: 'Muốn qua thì phải thắng cuộc thi nhảy!'", "choices": [["Nhận lời thi nhảy", "s8"], ["Kể chuyện cười cho chúng", "s9"], ["Hỏi đường vòng", "s6"]] },
+    "s4": { "text": "Trong hang, một nàng rồng nhỏ đang tập hát nhưng cứ hắt xì ra lửa. Nàng buồn vì không ai dám nghe mình hát.", "choices": [["Ngồi nghe nàng hát", "s10"], ["Dạy nàng cách thở", "s10"], ["Mời nàng gia nhập đội", "s6"]] },
+    "s5": { "text": "Con sâu tỉnh dậy, ngáp một cái thật dài rồi xin lỗi. Nó chỉ đói vì chưa tìm được vườn rau nào. Mochi nhớ ra có một vườn rau bí mật phía bên kia đồi.", "choices": [["Dẫn sâu đi tìm vườn rau", "s11"], ["Dạy sâu tự trồng rau", "s11"], ["Mở tiệc cho cả rừng", "s12"]] },
+    "s6": { "text": "Mochi thổi chiếc tù và bạc. Từ khắp nơi, những người bạn trong phòng livestream xuất hiện, mỗi người mang theo một món đồ kỳ lạ: chảo chiên, đèn pin, và một chiếc ô màu cầu vồng.", "choices": [["Lập đội thám hiểm", "s11"], ["Dựng trại nghỉ đêm", "s12"], ["Đi tìm kho báu", "s13"]] },
+    "s7": { "text": "Mochi vừa chạm vào chiếc lá thì nó bay vút lên trời và biến thành tấm bản đồ phát sáng! Bản đồ chỉ tới một hòn đảo bay trên mây.", "choices": [["Đóng thuyền bay", "s13"], ["Nhờ chim chở đi", "s13"], ["Cất bản đồ, về hỏi trưởng làng", "s12"]] },
+    "s8": { "text": "Mochi nhảy điệu 'mèo xoay vòng' khiến cả bầy cánh cụt vỗ tay rần rần. Chúng tặng Mochi một chiếc mũ bảo hiểm và hứa sẽ theo phò tá.", "choices": [["Dẫn bầy cánh cụt đi tiếp", "s11"], ["Mở lớp dạy nhảy", "s12"], ["Hỏi chúng về kho báu", "s13"]] },
+    "s9": { "text": "Câu chuyện cười về con cá biết đi xe đạp khiến bầy cánh cụt cười lăn lộn, có con cười đến mức rơi xuống sông. Mochi phải nhảy xuống cứu!", "choices": [["Nhảy xuống cứu ngay", "s11"], ["Ném phao", "s11"], ["Gọi rồng nhỏ bay xuống", "s10"]] },
+    "s10": { "text": "Nhờ Mochi kiên nhẫn, nàng rồng hát được trọn một bài mà không hắt xì. Giọng hát vang khắp rừng, làm hoa nở rộ giữa đêm.", "choices": [["Tổ chức buổi hoà nhạc", "s12"], ["Cùng nàng rồng bay đi phiêu lưu", "s13"], ["Viết bài hát mới", "s12"]] },
+    "s11": { "text": "Cả đội đến bên kia đồi và phát hiện một ngôi làng nhỏ đang bị cơn mưa kẹo dẻo nhấn chìm. Dân làng kêu cứu!", "choices": [["Ăn bớt kẹo dẻo", "s12"], ["Xây đường ống dẫn kẹo", "s12"], ["Tìm nguồn gốc cơn mưa", "s13"]] },
+    "s12": { "text": "Một bữa tiệc thật lớn diễn ra. Ai cũng nhảy múa, ăn bánh và kể chuyện. Mochi được phong làm 'Hiệp sĩ của mọi người'. Nhưng giữa bữa tiệc, mặt trăng bỗng chuyển sang màu tím…", "choices": [["Điều tra mặt trăng tím", "s13"], ["Tiếp tục tiệc tùng", "s1"], ["Hỏi nàng rồng chuyện gì xảy ra", "s13"]] },
+    "s13": { "text": "Mochi đến hòn đảo trên mây và tìm thấy kho báu: một chiếc hộp nhỏ đựng… thật nhiều lời cảm ơn của những người bạn đã đồng hành. Hành trình mới lại bắt đầu!", "choices": [["Bắt đầu cuộc phiêu lưu mới", "s1"], ["Quay về khu rừng", "s1"], ["Đi tìm đảo tiếp theo", "s1"]] }
+  }
+}

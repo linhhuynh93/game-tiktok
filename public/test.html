@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Test tự động các game</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<script src="/vendor/matter.js"></script>
+<style>body{font:14px system-ui;background:#111;color:#eee;padding:16px} .ok{color:#5f5} .bad{color:#f66} canvas{width:135px;height:240px;margin:4px;border:1px solid #333}</style>
+</head>
+<body>
+<h2>Test tự động</h2>
+<div id="out">Đang chạy…</div>
+<div id="thumbs"></div>
+<script type="module">
+import { Engine } from '/core/engine.js';
+const params = new URLSearchParams(location.search);
+const ALL = ['tug','marble','army','boss','plinko','tower','breakout','quiz','ielts','school','word','emoji','pet','village','farm','lantern','aquarium','story','vtuber','claw'];
+const ids = params.get('only') ? params.get('only').split(',') : ALL;
+const SECONDS = Number(params.get('sec') || 40);
+const users = Array.from({ length: 12 }, (_, i) => ({ id: 'test' + i, name: 'Người ' + i, avatar: '' }));
+const gifts = [{ name: 'Hoa hồng', coins: 1 }, { name: 'Tim ngón tay', coins: 5 }, { name: 'Donut', coins: 30 }, { name: 'Ngân hà', coins: 1000 }];
+const tierOf = (c) => (c >= 500 ? 4 : c >= 30 ? 3 : c >= 5 ? 2 : 1);
+const comments = ['1','2','3','a','b','c','d','vn','thai','chơi','ăn','tưới','tắm','ten Bông','chúc cả nhà vui vẻ','Mochi ơi hôm nay thế nào?','phở bò','hồ gươm','trái','phải','gắp'];
+let n = 0;
+function ev(type, extra = {}) {
+  const user = users[Math.floor(Math.random() * users.length)];
+  const e = { id: 't' + n++, type, source: 'test', ts: Date.now(), user, count: 1, power: 1, ...extra };
+  if (type === 'gift') { const g = extra.g || gifts[Math.floor(Math.random() * gifts.length)]; e.gift = { ...g, tier: tierOf(g.coins) }; e.power = g.coins; }
+  if (type === 'comment' && !e.text) e.text = comments[Math.floor(Math.random() * comments.length)];
+  if (type === 'like') e.count = 1 + Math.floor(Math.random() * 30);
+  return e;
+}
+const results = [];
+for (const id of ids) {
+  const cv = document.createElement('canvas');
+  document.getElementById('thumbs').appendChild(cv);
+  const E = new Engine(cv);
+  E.ns = 'test_'; E.forceTest = true;
+  E.config = { tiers: [], tts: { mode: 'off' } };
+  E.tts.mode = 'off';
+  E.sfx.volume = 0;
+  const t0 = performance.now();
+  let err = '';
+  try {
+    const mod = await import(`/games/${id}.js`);
+    const game = mod.default(); game.id = id;
+    E.setGame(game);
+    await new Promise((r) => setTimeout(r, 150)); // cho init async (load state)
+    for (let s = 0; s < SECONDS; s++) {
+      for (const t of ['like','like','comment','comment','comment','follow','share','join','gift']) if (Math.random() < 0.7) E.dispatch(ev(t));
+      if (s % 10 === 5) E.dispatch(ev('gift', { g: gifts[3] }));
+      E.simulate(1);
+      if (E.errors.length) break;
+    }
+    E.command('new-round');
+    E.simulate(2);
+  } catch (e) { err = String(e?.stack || e); }
+  if (E.errors.length) err = E.errors[0];
+  const ms = Math.round(performance.now() - t0);
+  results.push({ id, ok: !err, err, ms, particles: E.particles.length });
+  document.getElementById('out').innerHTML = results.map((r) => `<div class="${r.ok ? 'ok' : 'bad'}">${r.ok ? '✔' : '✘'} ${r.id} (${r.ms} ms)${r.err ? '<pre>' + r.err.replace(/</g, '&lt;') + '</pre>' : ''}</div>`).join('');
+}
+window.__results = results;
+document.getElementById('out').insertAdjacentHTML('beforeend', `<p><b>${results.filter((r) => r.ok).length}/${results.length} đạt</b></p>`);
+</script>
+</body>
+</html>

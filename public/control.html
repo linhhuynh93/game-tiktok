@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bảng điều khiển Live</title>
+<style>
+  :root { --bg:#0f1220; --card:#181c30; --line:#2a3050; --tx:#e8ebff; --mut:#98a0c8; --acc:#ff3d7f; --ok:#35d07f; --warn:#ffb020; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--tx); }
+  header { display:flex; gap:16px; align-items:center; padding:14px 20px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:2; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  .pill { padding:4px 10px; border-radius:20px; background:var(--card); border:1px solid var(--line); font-size:12px; }
+  .pill.ok { border-color:var(--ok); color:var(--ok); } .pill.bad { border-color:var(--acc); color:var(--acc); } .pill.warn { border-color:var(--warn); color:var(--warn); }
+  main { display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:16px; padding:16px 20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  section h2 { font-size:15px; margin:0 0 10px; }
+  button { background:#262c4a; color:var(--tx); border:1px solid var(--line); border-radius:10px; padding:8px 12px; cursor:pointer; font:inherit; }
+  button:hover { border-color:var(--acc); }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; }
+  button.on { background:var(--ok); border-color:var(--ok); color:#06210f; font-weight:700; }
+  input, select { background:#0c0f1c; color:var(--tx); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font:inherit; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+  .games { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
+  .games button { text-align:left; }
+  .games button.cur { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .stat { background:#0c0f1c; border-radius:10px; padding:8px; text-align:center; } .stat b { display:block; font-size:20px; }
+  .muted { color:var(--mut); font-size:12px; }
+  #log { height:180px; overflow:auto; background:#0c0f1c; border-radius:10px; padding:8px; font:12px ui-monospace,Menlo,monospace; }
+  a { color:#7fb2ff; }
+  iframe { width:100%; aspect-ratio:9/16; border:0; border-radius:12px; background:#000; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎮 Bảng điều khiển Live</h1>
+  <span id="pTik" class="pill">TikTok: —</span>
+  <span id="pDemo" class="pill">Demo: tắt</span>
+  <span id="pAi" class="pill">AI: —</span>
+  <span id="pScr" class="pill">Màn hình: 0</span>
+  <a href="/game.html" target="_blank">Mở màn hình game ↗</a>
+</header>
+<main>
+  <section>
+    <h2>1. Kết nối TikTok LIVE</h2>
+    <div class="row"><input id="user" placeholder="@username" style="flex:1"><button class="primary" id="btnConn">Kết nối</button><button id="btnDisc">Ngắt</button></div>
+    <div class="muted" id="tikErr">Bạn phải đang LIVE thì mới kết nối được. Thư viện đọc sự kiện là không chính thức, đôi khi TikTok đổi API sẽ lỗi.</div>
+  </section>
+
+  <section style="grid-column: 1 / -1">
+    <h2>2. Chọn chương trình đang phát</h2>
+    <div class="games" id="games"></div>
+    <div class="row" id="school" style="margin-top:10px; display:none">
+      <span>🎒 Lớp học:</span><button data-cmd="school-next">⏭ Bài kế tiếp</button>
+      <span class="muted">Nhảy tới chặng</span>
+      <button data-lv="0">🌱 Vỡ lòng</button><button data-lv="1">🚲 Căn bản</button><button data-lv="2">🛵 Sơ cấp</button><button data-lv="3">🚗 Trung cấp</button><button data-lv="4">🚄 Khá</button><button data-lv="5">🚀 Nâng cao</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnSched">Lịch tự đổi game: tắt</button>
+      <button id="btnMc">🎙️ MC bình luận: BẬT</button>
+      <button data-mc="demo">🤖 MC chơi mẫu khi vắng</button>
+      <button data-mc="challenge">🎯 Thử thách cả phòng</button>
+      <button data-mc="greet">👋 Thẻ chào người mới</button>
+      <button data-mc="follow">➕ Mời follow kênh</button>
+      <button id="btnMusic">🎵 Nhạc nền: BẬT</button>
+      <label class="muted">Âm lượng nhạc <input id="musicVol" type="range" min="0" max="100" value="50" style="vertical-align:middle;width:120px"></label>
+      <button id="btnTtsTest">🔊 Nghe thử giọng</button>
+      <button data-cmd="new-round">Vòng mới</button>
+      <button data-cmd="reset-board">Xoá bảng xếp hạng tuần</button>
+      <button data-cmd="reload">Tải lại màn hình</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Giả lập tương tác (thử nghiệm)</h2>
+    <div class="row"><input id="simName" value="Lan" style="width:110px" title="Tên người xem"><input id="simText" value="1" style="flex:1" title="Nội dung comment"><button id="btnCmt">💬 Comment</button></div>
+    <div class="row">
+      <button data-like="1">❤️ 1 like</button><button data-like="50">❤️ 50 like</button>
+      <button data-sim="follow">➕ Follow</button><button data-sim="share">🔁 Share</button><button data-sim="join">👋 Vào phòng</button>
+    </div>
+    <div class="row" id="gifts"></div>
+    <div class="row"><button id="btnRand">🎲 20 sự kiện ngẫu nhiên</button><button id="btnDemo">▶ Chế độ demo tự động</button></div>
+    <div class="muted">Demo và các nút giả lập chạy ở <b>chế độ thử</b>: không lưu vào điểm, bảng xếp hạng hay nông trại thật. Đừng bật khi đang live thật.</div>
+  </section>
+
+  <section>
+    <h2>Thống kê phiên</h2>
+    <div class="stats" id="stats"></div>
+    <h2 style="margin-top:14px">Cài đặt nhanh</h2>
+    <div class="row">
+      <label>Đọc tên (TTS):</label>
+      <select id="ttsMode"><option value="auto">Tự động: giọng AI tự nhiên nếu có key, không thì trình duyệt</option><option value="browser">Trình duyệt</option><option value="system">Loa máy tính (hệ thống)</option><option value="off">Tắt</option></select>
+    </div>
+    <div class="row"><label><input type="checkbox" id="hwOn"> Bật phần cứng (máy gắp ESP32)</label><input id="hwUrl" style="flex:1" placeholder="http://192.168.1.50/cmd"></div>
+    <div class="row"><button id="btnSave">Lưu cài đặt</button><span class="muted" id="saveMsg"></span></div>
+  </section>
+
+  <section>
+    <h2>Xem trước</h2>
+    <iframe id="prev" src="/game.html?obs=1"></iframe>
+  </section>
+
+  <section>
+    <h2>Nhật ký</h2>
+    <div id="log"></div>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const post = (u, b) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b || {}) }).then((r) => r.json());
+const log = (t) => { const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString() + '  ' + t; $('#log').prepend(d); while ($('#log').children.length > 150) $('#log').lastChild.remove(); };
+let status = {}; let cfg = {}; let music = { enabled: true, volume: 0.5 };
+let mcOpt = {};
+const showMc = () => document.querySelectorAll('[data-mc]').forEach((b) => { const on = mcOpt[b.dataset.mc] !== false; b.className = on ? 'on' : ''; b.textContent = b.textContent.replace(/: (BẬT|tắt)$/, '') + ': ' + (on ? 'BẬT' : 'tắt'); });
+const showMusic = () => { $('#btnMusic').textContent = '🎵 Nhạc nền: ' + (music.enabled ? 'BẬT' : 'tắt'); $('#btnMusic').className = music.enabled ? 'on' : ''; $('#musicVol').value = Math.round(music.volume * 100); };
+const saveMusic = (p) => { music = { ...music, ...p }; showMusic(); return post('/api/config', { tts: { music } }); };
+const user = () => { const n = $('#simName').value.trim() || 'Lan'; return { id: 'sim_' + n, name: n }; };
+
+async function init() {
+  cfg = await (await fetch('/api/config')).json();
+  $('#user').value = cfg.full.tiktok.username || '';
+  $('#ttsMode').value = cfg.full.tts.mode;
+  music = { enabled: true, volume: 0.5, ...(cfg.full.tts.music || {}) }; showMusic();
+  mcOpt = { ...(cfg.full.mc || {}) }; showMc();
+  $('#hwOn').checked = cfg.full.hardware.enabled;
+  $('#hwUrl').value = cfg.full.hardware.deviceUrl;
+  $('#games').innerHTML = cfg.games.map(([id, name]) => `<button data-game="${id}">${name}<br><span class="muted">${id}</span></button>`).join('');
+  $('#gifts').innerHTML = cfg.gifts.map((g, i) => `<button data-gift="${i}">${g.icon} ${g.name} <span class="muted">${g.coins}</span></button>`).join('');
+}
+function render() {
+  const t = status.tiktok || {};
+  $('#pTik').textContent = 'TikTok: ' + (t.connected ? '● @' + t.username : t.username ? 'đang thử lại…' : 'chưa kết nối');
+  $('#pTik').className = 'pill ' + (t.connected ? 'ok' : t.error ? 'bad' : '');
+  if (t.error) $('#tikErr').textContent = 'Lỗi: ' + t.error;
+  else if (t.connected) $('#tikErr').textContent = '';
+  $('#pDemo').textContent = 'Demo: ' + (status.demo ? 'BẬT' : 'tắt');
+  $('#pDemo').className = 'pill ' + (status.demo ? 'warn' : '');
+  $('#btnDemo').className = status.demo ? 'on' : '';
+  $('#btnDemo').textContent = status.demo ? '■ Tắt demo' : '▶ Chế độ demo tự động';
+  $('#pAi').textContent = 'AI: ' + (status.ai || '—') + ' · Giọng: ' + (status.voice || '—');
+  $('#pScr').textContent = 'Kết nối WS: ' + (status.clients || 0);
+  $('#btnSched').textContent = 'Lịch tự đổi game: ' + (status.schedule ? 'BẬT' : 'tắt');
+  $('#btnSched').className = status.schedule ? 'on' : '';
+  $('#btnMc').textContent = '🎙️ MC bình luận: ' + (status.mc ? 'BẬT' : 'tắt');
+  $('#btnMc').className = status.mc ? 'on' : '';
+  document.querySelectorAll('[data-game]').forEach((b) => b.classList.toggle('cur', b.dataset.game === status.game));
+  $('#school').style.display = status.game === 'school' ? '' : 'none';
+  const s = status.stats || {};
+  $('#stats').innerHTML = [['❤️ Like', s.like], ['💬 Comment', s.comment], ['➕ Follow', s.follow], ['🔁 Share', s.share], ['🎁 Quà', s.gift], ['🪙 Xu', s.coins], ['👋 Vào', s.join]]
+    .map(([k, v]) => `<div class="stat">${k}<b>${(v || 0).toLocaleString('vi-VN')}</b></div>`).join('');
+}
+function ws() {
+  const w = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+  w.onmessage = (m) => {
+    const msg = JSON.parse(m.data);
+    if (msg.kind === 'status') { status = msg; render(); }
+    if (msg.kind === 'switch') log('Đổi game → ' + msg.game);
+    if (msg.kind === 'event' && msg.ev.source !== 'demo') {
+      const e = msg.ev;
+      log(`[${e.source}] ${e.type} ${e.user.name}${e.text ? ': ' + e.text : ''}${e.gift ? ' ' + e.count + '× ' + e.gift.name + ' (tier ' + e.gift.tier + ')' : ''}${e.type === 'like' ? ' ×' + e.count : ''}`);
+    }
+  };
+  w.onclose = () => setTimeout(ws, 1500);
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.game) await post('/api/game', { game: b.dataset.game });
+  if (b.dataset.cmd) { await post('/api/command', { cmd: b.dataset.cmd }); log('Lệnh: ' + b.dataset.cmd); }
+  if (b.dataset.lv) { await post('/api/command', { cmd: 'school-level', arg: Number(b.dataset.lv) }); log('Lớp học: ' + b.textContent.trim()); }
+  if (b.dataset.mc) { const k = b.dataset.mc; mcOpt[k] = mcOpt[k] === false; showMc(); await post('/api/config', { mc: { [k]: mcOpt[k] } }); }
+  if (b.dataset.like) await post('/api/sim', { type: 'like', user: user(), count: Number(b.dataset.like) });
+  if (b.dataset.sim) await post('/api/sim', { type: b.dataset.sim, user: user() });
+  if (b.dataset.gift) { const g = cfg.gifts[b.dataset.gift]; await post('/api/sim', { type: 'gift', user: user(), count: 1, gift: g }); }
+});
+$('#btnCmt').onclick = () => post('/api/sim', { type: 'comment', user: user(), text: $('#simText').value });
+$('#simText').onkeydown = (e) => { if (e.key === 'Enter') $('#btnCmt').click(); };
+$('#btnRand').onclick = () => post('/api/sim', { random: true, repeat: 20 });
+$('#btnDemo').onclick = () => post('/api/demo', { on: !status.demo });
+$('#btnConn').onclick = async () => { log('Đang kết nối ' + $('#user').value + '…'); const r = await post('/api/connect', { username: $('#user').value }); log(r.ok ? 'Đã kết nối TikTok' : 'Lỗi: ' + r.error); };
+$('#btnDisc').onclick = () => post('/api/disconnect');
+$('#btnSched').onclick = () => post('/api/config', { schedule: { enabled: !status.schedule } });
+$('#btnMusic').onclick = () => saveMusic({ enabled: !music.enabled });
+$('#musicVol').onchange = (e) => saveMusic({ volume: Number(e.target.value) / 100 });
+$('#btnTtsTest').onclick = () => post('/api/command', { cmd: 'tts-test' });
+$('#btnMc').onclick = () => post('/api/config', { mc: { enabled: !status.mc } });
+$('#btnSave').onclick = async () => {
+  await post('/api/config', { tts: { mode: $('#ttsMode').value }, hardware: { enabled: $('#hwOn').checked, deviceUrl: $('#hwUrl').value } });
+  $('#saveMsg').textContent = 'Đã lưu ✓'; setTimeout(() => ($('#saveMsg').textContent = ''), 2000);
+};
+init().then(ws);
+</script>
+</body>
+</html>

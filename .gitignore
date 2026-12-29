@@ -1,0 +1,8 @@
+node_modules/
+# tiến độ và tên người xem thật, chỉ giữ trên máy
+data/
+!public/data/
+.env*
+*.log
+.DS_Store
+.claude/settings.local.json
